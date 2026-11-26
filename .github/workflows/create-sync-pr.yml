@@ -1,0 +1,14 @@
+# Modified 2026-11-26 for the standalone Plane import.
+# Upstream used this path to mirror branches into a separate repository.
+name: Retired upstream sync
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  retired:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Repository synchronization is disabled in the standalone import.'

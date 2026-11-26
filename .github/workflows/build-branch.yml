@@ -1,0 +1,123 @@
+# Modified 2026-11-26 for the standalone Plane import.
+name: Core CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Build Web and Space
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      SENTRYCLI_CDNURL: https://github.com/getsentry/sentry-cli/releases/download
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '18.20.8'
+      - name: Install the pinned Yarn version
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/plane-yarn" yarn@1.22.19
+          echo "$RUNNER_TEMP/plane-yarn/bin" >> "$GITHUB_PATH"
+      - name: Install frontend dependencies
+        run: yarn install --frozen-lockfile --non-interactive
+      - name: Build Web
+        run: yarn build --filter=web
+      - name: Build Space
+        run: yarn build --filter=space
+
+  api:
+    name: Smoke test Django API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apiserver
+    env:
+      DJANGO_SETTINGS_MODULE: plane.settings.test
+      DATABASE_URL: postgresql://plane:plane@127.0.0.1:5432/plane
+      REDIS_URL: redis://127.0.0.1:6379/0
+      PSYCOPG_IMPL: binary
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_USER: plane
+          POSTGRES_PASSWORD: plane
+          POSTGRES_DB: plane
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plane -d plane"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: apiserver/requirements/*.txt
+      - name: Install API dependencies
+        run: |
+          # Use the pinned psycopg-binary wheel already in the requirements.
+          # psycopg-c is a second implementation that needs a native build.
+          ci_requirements="$RUNNER_TEMP/plane-requirements"
+          cp -R requirements "$ci_requirements"
+          sed -i '/^psycopg-c==/d' "$ci_requirements/base.txt"
+
+          ci_venv="$RUNNER_TEMP/plane-venv"
+          python -m venv "$ci_venv"
+          # Simple JWT 5.3 imports pkg_resources, which setuptools 81 removed.
+          install_log="$RUNNER_TEMP/plane-pip.log"
+          if ! "$ci_venv/bin/python" -m pip install --no-input setuptools==80.9.0 \
+              -r "$ci_requirements/test.txt" > "$install_log" 2>&1; then
+            cat "$install_log"
+            {
+              echo '### API dependency installation failed'
+              echo '```text'
+              tail -n 25 "$install_log"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          cat "$install_log"
+          echo "$ci_venv/bin" >> "$GITHUB_PATH"
+      - name: Check Django configuration
+        run: python manage.py check
+      - name: Apply database migrations
+        run: python manage.py migrate --noinput
+      - name: Check the configuration endpoint and Redis
+        run: |
+          python manage.py shell <<'PYTHON'
+          from django.test import Client
+          from plane.settings.redis import redis_instance
+
+          assert redis_instance().ping(), 'Redis did not respond to PING'
+          response = Client().get('/api/configs/')
+          assert response.status_code == 200, f'Configuration API returned {response.status_code}'
+          assert response.json()['email_password_login'] is True, 'Expected email/password login to be enabled'
+          print('Redis responded and the configuration API returned the expected defaults.')
+          PYTHON

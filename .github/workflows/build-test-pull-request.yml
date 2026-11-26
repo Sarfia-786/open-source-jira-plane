@@ -1,0 +1,12 @@
+# Modified 2026-11-26 for the standalone Plane import.
+name: Pull request CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    uses: ./.github/workflows/build-branch.yml
