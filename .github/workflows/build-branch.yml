@@ -107,6 +107,8 @@ jobs:
           echo "$ci_venv/bin" >> "$GITHUB_PATH"
       - name: Check Django configuration
         run: python manage.py check
+      - name: Test Jira importer destinations
+        run: python manage.py test plane.tests.api.test_jira_import
       - name: Apply database migrations
         run: python manage.py migrate --noinput
       - name: Check the configuration endpoint and Redis

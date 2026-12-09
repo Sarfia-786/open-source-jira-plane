@@ -14,6 +14,7 @@ from sentry_sdk import capture_exception
 
 # Module imports
 from plane.app.serializers import ImporterSerializer
+from plane.utils.importers.jira import validated_jira_metadata
 from plane.db.models import (
     Importer,
     WorkspaceMember,
@@ -32,6 +33,8 @@ from plane.db.models import (
 def service_importer(service, importer_id):
     try:
         importer = Importer.objects.get(pk=importer_id)
+        if service == "jira":
+            importer.metadata = validated_jira_metadata(importer.metadata)
         importer.status = "processing"
         importer.save()
 
