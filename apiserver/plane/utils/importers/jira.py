@@ -83,7 +83,7 @@ def validated_jira_metadata(metadata):
 
 
 def _jira_get(pool, path, **params):
-    target = "/rest/api/3/" + path
+    target = "/rest/api/" + path
     if params:
         target += "?" + urlencode(params)
     response = pool.urlopen("GET", target, redirect=False, retries=False)
@@ -92,6 +92,71 @@ def _jira_get(pool, path, **params):
     if not 200 <= response.status < 300:
         raise JiraDestinationError("Jira rejected the request.")
     return json.loads(response.data)
+
+
+def _project_issues(pool, cloud, project_key):
+    params = {
+        "jql": f"project={project_key} ORDER BY key",
+        "fields": "issuetype,labels",
+        "maxResults": 100,
+    }
+    seen_tokens = set()
+    offset = 0
+    while True:
+        if not cloud:
+            params["startAt"] = offset
+        page = _jira_get(
+            pool, "3/search/jql" if cloud else "2/search", **params
+        )
+        batch = page["issues"]
+        if not cloud and page["startAt"] != offset:
+            raise JiraDestinationError("Unexpected Jira search page offset.")
+        yield from batch
+        if cloud:
+            if page.get("isLast") is True:
+                return
+            token = page.get("nextPageToken")
+            if not token and page.get("isLast") is not False:
+                return
+            if not token or token in seen_tokens:
+                raise JiraDestinationError(
+                    "Jira issue pagination did not advance."
+                )
+            seen_tokens.add(token)
+            params["nextPageToken"] = token
+        else:
+            offset += len(batch)
+            if offset >= page["total"]:
+                return
+            if not batch:
+                raise JiraDestinationError(
+                    "Jira issue pagination did not advance."
+                )
+
+
+def _project_users(pool, cloud, project_key):
+    path = (
+        "3/users/search" if cloud else "2/user/assignable/multiProjectSearch"
+    )
+    params = {} if cloud else {"projectKeys": project_key}
+    users = {}
+    offset = 0
+    while True:
+        batch = _jira_get(pool, path, startAt=offset, maxResults=50, **params)
+        previous = len(users)
+        for user in batch:
+            identity = user["accountId"] if cloud else user["key"]
+            users[identity] = user
+        if len(batch) < 50:
+            break
+        if previous == len(users):
+            raise JiraDestinationError("Jira user pagination did not advance.")
+        offset += len(batch)
+    return [
+        user
+        for user in users.values()
+        if not cloud or user.get("accountType") == "atlassian"
+    ]
 
 
 def jira_project_issue_summary(email, api_token, project_key, hostname):
@@ -116,26 +181,34 @@ def jira_project_issue_summary(email, api_token, project_key, hostname):
             timeout=urllib3.Timeout(connect=5, read=15),
             headers=headers,
         ) as pool:
-            project = f"project={project_key}"
-            issues = _jira_get(
-                pool, "search", jql=f"{project} AND issuetype!=Epic"
-            )["total"]
-            modules = _jira_get(
-                pool, "search", jql=f"{project} AND issuetype=Epic"
-            )["total"]
-            statuses = _jira_get(pool, f"project/{project_key}/statuses")
-            labels = _jira_get(pool, "label/", jql=project)["total"]
-            users = _jira_get(pool, "users/search", jql=project)
+            deployment = _jira_get(pool, "2/serverInfo")[
+                "deploymentType"
+            ].lower()
+            if deployment not in ("cloud", "server", "data center"):
+                raise JiraDestinationError("Unsupported Jira deployment.")
+            cloud = deployment == "cloud"
+            issues = modules = 0
+            labels = set()
+            for issue in _project_issues(pool, cloud, project_key):
+                fields = issue["fields"]
+                if fields["issuetype"]["name"].casefold() == "epic":
+                    modules += 1
+                else:
+                    issues += 1
+                labels.update(fields.get("labels") or [])
+            statuses = _jira_get(pool, f"2/project/{project_key}/statuses")
+            state_ids = {
+                state["id"]
+                for group in statuses
+                for state in group["statuses"]
+            }
+            users = _project_users(pool, cloud, project_key)
         return {
             "issues": issues,
             "modules": modules,
-            "labels": labels,
-            "states": len(statuses),
-            "users": [
-                user
-                for user in users
-                if user.get("accountType") == "atlassian"
-            ],
+            "labels": len(labels),
+            "states": len(state_ids),
+            "users": users,
         }
     except JiraDestinationError as exc:
         return {"error": str(exc)}
