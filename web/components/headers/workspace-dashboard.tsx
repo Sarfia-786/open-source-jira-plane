@@ -41,7 +41,7 @@ export const WorkspaceDashboardHeader = () => {
                 element: "navbar",
               })
             }
-            href="https://plane.so/changelog"
+            href="https://github.com/Sarfia-786/open-source-jira-plane/releases"
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-shrink-0 items-center gap-1.5 rounded bg-custom-background-80 px-3 py-1.5"
@@ -56,7 +56,7 @@ export const WorkspaceDashboardHeader = () => {
               })
             }
             className="flex flex-shrink-0 items-center gap-1.5 rounded bg-custom-background-80 px-3 py-1.5"
-            href="https://github.com/makeplane/plane"
+            href="https://github.com/Sarfia-786/open-source-jira-plane"
             target="_blank"
             rel="noopener noreferrer"
           >

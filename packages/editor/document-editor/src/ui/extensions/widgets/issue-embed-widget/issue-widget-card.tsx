@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { Button } from "@plane/ui";
 import { NodeViewWrapper } from "@tiptap/react";
 import { Crown } from "lucide-react";
 
@@ -20,12 +19,9 @@ export const IssueWidgetCard = (props) => (
               <Crown className="m-2" size={16} color="#FFBA18" />
             </div>
             <div className="text-custom-text text-sm">
-              Embed and access issues in pages seamlessly, upgrade to plane pro now.
+              This instance does not support embedded issue details.
             </div>
           </div>
-          <a href="https://plane.so/pricing" target="_blank" rel="noreferrer">
-            <Button>Upgrade</Button>
-          </a>
         </div>
       </div>
     </div>

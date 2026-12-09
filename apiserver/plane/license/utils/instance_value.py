@@ -41,6 +41,21 @@ def get_configuration_value(keys):
     return tuple(environment_list)
 
 
+def get_posthog_configuration():
+    if not settings.POSTHOG_ENABLED:
+        return None, None
+
+    api_key, host = get_configuration_value(
+        [
+            {"key": "POSTHOG_API_KEY", "default": os.environ.get("POSTHOG_API_KEY")},
+            {"key": "POSTHOG_HOST", "default": os.environ.get("POSTHOG_HOST")},
+        ]
+    )
+    api_key = (api_key or "").strip()
+    host = (host or "").strip()
+    return (api_key, host) if api_key and host else (None, None)
+
+
 def get_email_configuration():
     return get_configuration_value(
         [
@@ -67,7 +82,7 @@ def get_email_configuration():
             {
                 "key": "EMAIL_FROM",
                 "default": os.environ.get(
-                    "EMAIL_FROM", "Team Plane <team@mailer.plane.so>"
+                    "EMAIL_FROM", "Open Source Jira Plane <noreply@example.com>"
                 ),
             },
         ]

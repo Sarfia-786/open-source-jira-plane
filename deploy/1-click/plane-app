@@ -145,27 +145,32 @@ function prepare_environment() {
     show_message "" >&2
     return 0
 }
+function plane_compose() {
+    sudo env PLANE_SOURCE_DIR="$PLANE_INSTALL_DIR/source" docker compose \
+        --env-file "$PLANE_INSTALL_DIR/.env" \
+        -f "$PLANE_INSTALL_DIR/docker-compose.yaml" "$@"
+}
 function download_plane() {
-    # Download Docker Compose File from github url 
-    show_message "Downloading Plane Setup Files ✋"  >&2
-    sudo curl -H 'Cache-Control: no-cache, no-store' \
-        -s -o $PLANE_INSTALL_DIR/docker-compose.yaml  \
-        https://raw.githubusercontent.com/makeplane/plane/$DEPLOY_BRANCH/deploy/selfhost/docker-compose.yml?token=$(date +%s) 
+    local repo=https://github.com/Sarfia-786/open-source-jira-plane.git
+    local source="$PLANE_INSTALL_DIR/source"
+    show_message "Downloading Plane source ✋" >&2
 
-    sudo curl -H 'Cache-Control: no-cache, no-store' \
-        -s -o $PLANE_INSTALL_DIR/variables-upgrade.env \
-        https://raw.githubusercontent.com/makeplane/plane/$DEPLOY_BRANCH/deploy/selfhost/variables.env?token=$(date +%s) 
-
-    # if .env does not exists rename variables-upgrade.env to .env
-    if [ ! -f "$PLANE_INSTALL_DIR/.env" ]; then
-        sudo mv $PLANE_INSTALL_DIR/variables-upgrade.env $PLANE_INSTALL_DIR/.env
+    if [[ -d "$source/.git" ]]; then
+        sudo git -C "$source" fetch --depth 1 "$repo" "$DEPLOY_BRANCH" &&
+            sudo git -C "$source" checkout --detach FETCH_HEAD || return 1
+    else
+        sudo git clone --branch "$DEPLOY_BRANCH" --single-branch --depth 1 "$repo" "$source" || return 1
     fi
 
-    show_message "Plane Setup Files Downloaded ✅" "replace_last_line"  >&2
-    show_message ""  >&2
+    sudo cp "$source/deploy/selfhost/docker-compose.yml" "$PLANE_INSTALL_DIR/docker-compose.yaml" || return 1
+    sudo cp "$source/deploy/selfhost/variables.env" "$PLANE_INSTALL_DIR/variables-upgrade.env" || return 1
+    if [ ! -f "$PLANE_INSTALL_DIR/.env" ]; then
+        sudo mv "$PLANE_INSTALL_DIR/variables-upgrade.env" "$PLANE_INSTALL_DIR/.env" || return 1
+    fi
 
-    echo "PLANE_DOWNLOADED"
-    return 0
+    sudo sed -i -e "s|- pgdata:|- $DATA_DIR/postgres:|g" \
+        -e "s|- redisdata:|- $DATA_DIR/redis:|g" \
+        -e "s|- uploads:|- $DATA_DIR/minio:|g" "$PLANE_INSTALL_DIR/docker-compose.yaml"
 }
 function printUsageInstructions() {
     show_message ""  >&2
@@ -200,63 +205,10 @@ function printUsageInstructions() {
     show_message "----------------------------------" >&2
     show_message ""  >&2
 }
-function build_local_image() {
-    show_message "- Downloading Plane Source Code ✋" >&2
-    REPO=https://github.com/makeplane/plane.git
-    CURR_DIR=$PWD
-    PLANE_TEMP_CODE_DIR=$PLANE_INSTALL_DIR/temp
-    sudo rm -rf $PLANE_TEMP_CODE_DIR > /dev/null
-
-    sudo git clone $REPO $PLANE_TEMP_CODE_DIR  --branch $DEPLOY_BRANCH --single-branch -q > /dev/null
-
-    sudo cp $PLANE_TEMP_CODE_DIR/deploy/selfhost/build.yml $PLANE_TEMP_CODE_DIR/build.yml
-
-    show_message "- Plane Source Code Downloaded ✅" "replace_last_line" >&2
-    
-    show_message "- Building Docker Images ✋" >&2
-    sudo docker compose --env-file=$PLANE_INSTALL_DIR/.env -f $PLANE_TEMP_CODE_DIR/build.yml build --no-cache
-}
-function check_for_docker_images() {
-    show_message "" >&2
-    # show_message "Building Plane Images" >&2
-    
-    CURR_DIR=$(pwd)
-    
-    if [ "$DEPLOY_BRANCH" == "master" ]; then
-        update_env "APP_RELEASE" "latest"
-        export APP_RELEASE=latest
-    else
-        update_env "APP_RELEASE" "$DEPLOY_BRANCH"
-        export APP_RELEASE=$DEPLOY_BRANCH    
-    fi
-
-    if [ $USE_GLOBAL_IMAGES == 1 ]; then
-        # show_message "Building Plane Images for $CPU_ARCH is not required. Skipping... ✅" "replace_last_line" >&2
-        export DOCKERHUB_USER=makeplane
-        update_env "DOCKERHUB_USER" "$DOCKERHUB_USER"
-        update_env "PULL_POLICY" "always"
-        echo "Building Plane Images for $CPU_ARCH is not required. Skipping..."
-    else
-        export DOCKERHUB_USER=myplane
-        show_message "Building Plane Images for $CPU_ARCH " >&2
-        update_env "DOCKERHUB_USER" "$DOCKERHUB_USER"
-        update_env "PULL_POLICY" "never"
-
-        build_local_image
-
-        sudo rm -rf $PLANE_INSTALL_DIR/temp > /dev/null
-
-        show_message "- Docker Images Built ✅" "replace_last_line" >&2
-        sudo cd $CURR_DIR
-    fi
-
-    sudo sed -i "s|- pgdata:|- $DATA_DIR/postgres:|g" $PLANE_INSTALL_DIR/docker-compose.yaml
-    sudo sed -i "s|- redisdata:|- $DATA_DIR/redis:|g" $PLANE_INSTALL_DIR/docker-compose.yaml
-    sudo sed -i "s|- uploads:|- $DATA_DIR/minio:|g" $PLANE_INSTALL_DIR/docker-compose.yaml
-
-    show_message "Downloading Plane Images for $CPU_ARCH ✋" >&2
-    sudo docker compose -f $PLANE_INSTALL_DIR/docker-compose.yaml --env-file=$PLANE_INSTALL_DIR/.env pull
-    show_message "Plane Images Downloaded ✅" "replace_last_line" >&2
+function build_plane_images() {
+    show_message "Building Plane images ✋" >&2
+    plane_compose build || return 1
+    show_message "Plane images built ✅" "replace_last_line" >&2
 }
 function configure_plane() {
     show_message "" >&2
@@ -489,13 +441,11 @@ function install() {
             if [ $? -eq 0 ]; then
                 download_plane
                 if [ $? -eq 0 ]; then
-                    # create_service
-                    check_for_docker_images
-
                     last_installed_on=$(read_config "INSTALLATION_DATE")
                     if [ "$last_installed_on" == "" ]; then
                         configure_plane
                     fi
+                    build_plane_images || exit 1
                     printUsageInstructions
 
                     update_config "INSTALLATION_DATE" "$(date)"
@@ -541,8 +491,8 @@ function upgrade() {
             if [ $? -eq 0 ]; then
                 download_plane
                 if [ $? -eq 0 ]; then
-                    check_for_docker_images
                     upgrade_configuration
+                    build_plane_images || exit 1
                     update_config "UPGRADE_DATE" "$(date)"
                 
                     show_message ""
@@ -635,11 +585,11 @@ function start_server() {
     # check if both the files exits 
     if [ -f "$docker_compose_file" ] && [ -f "$env_file" ]; then
         show_message "Starting Plane Server ($APP_RELEASE) ✋"
-        sudo docker compose -f $docker_compose_file --env-file=$env_file up -d
+        plane_compose up -d --build || return 1
 
         # Wait for containers to be running
         echo "Waiting for containers to start..."
-        while ! sudo docker compose -f "$docker_compose_file" --env-file="$env_file" ps --services --filter "status=running" --quiet | grep -q "."; do
+        while ! plane_compose ps --services --filter "status=running" --quiet | grep -q "."; do
             sleep 1
         done
         show_message "Plane Server Started ($APP_RELEASE) ✅" "replace_last_line" >&2
@@ -653,7 +603,7 @@ function stop_server() {
     # check if both the files exits 
     if [ -f "$docker_compose_file" ] && [ -f "$env_file" ]; then
         show_message "Stopping Plane Server ($APP_RELEASE) ✋"
-        sudo docker compose -f $docker_compose_file --env-file=$env_file down
+        plane_compose down || return 1
         show_message "Plane Server Stopped ($APP_RELEASE) ✅" "replace_last_line" >&2
     else
         show_message "Plane Server not installed [Skipping] ✅" "replace_last_line" >&2
@@ -665,49 +615,44 @@ function restart_server() {
     # check if both the files exits 
     if [ -f "$docker_compose_file" ] && [ -f "$env_file" ]; then
         show_message "Restarting Plane Server ($APP_RELEASE) ✋"
-        sudo docker compose -f $docker_compose_file --env-file=$env_file restart
+        plane_compose restart || return 1
         show_message "Plane Server Restarted ($APP_RELEASE) ✅" "replace_last_line" >&2
     else
         show_message "Plane Server not installed. Please install Plane first ❌" "replace_last_line" >&2
     fi
 }
 function show_help() {
-    # print_header
-    show_message "Usage: plane-app [OPTION]" >&2
-    show_message "" >&2
-    show_message "  start                       Start Server" >&2
-    show_message "  stop                        Stop Server" >&2
-    show_message "  restart                     Restart Server" >&2
-    show_message "" >&2
-    show_message "other options" >&2
-    show_message "  -i, --install               Install Plane" >&2
-    show_message "  -c, --configure             Configure Plane" >&2
-    show_message "  -up, --upgrade              Upgrade Plane" >&2
-    show_message "  -un, --uninstall            Uninstall Plane" >&2
-    show_message "  -ui, --update-installer     Update Plane Installer" >&2
-    show_message "  -h, --help                  Show help" >&2
-    show_message "" >&2
-    exit 1
-    
+    cat <<'HELP'
+Usage: plane-app [OPTION]
+
+  start                       Start server
+  stop                        Stop server
+  restart                     Restart server
+  -i, --install               Install Plane
+  -c, --configure             Configure Plane
+  -up, --upgrade              Upgrade Plane
+  -un, --uninstall            Uninstall Plane
+  -ui, --update-installer     Update the installer
+  -h, --help                  Show help
+HELP
 }
 function update_installer() {
+    local installer
+    installer=$(mktemp) || return 1
     show_message "Updating Plane Installer ✋" >&2
-    sudo curl -H 'Cache-Control: no-cache, no-store' \
-        -s -o /usr/local/bin/plane-app  \
-        https://raw.githubusercontent.com/makeplane/plane/$DEPLOY_BRANCH/deploy/1-click/plane-app?token=$(date +%s) 
-
-    sudo chmod +x /usr/local/bin/plane-app > /dev/null&> /dev/null
-    show_message "Plane Installer Updated ✅" "replace_last_line" >&2
+    if curl -fsSL -o "$installer" \
+        "https://raw.githubusercontent.com/Sarfia-786/open-source-jira-plane/$DEPLOY_BRANCH/deploy/1-click/plane-app" &&
+        sudo install -m 755 "$installer" /usr/local/bin/plane-app; then
+        rm -f "$installer"
+        show_message "Plane Installer Updated ✅" "replace_last_line" >&2
+    else
+        rm -f "$installer"
+        return 1
+    fi
 }
 
-export DEPLOY_BRANCH=${BRANCH:-master}
-export APP_RELEASE=$DEPLOY_BRANCH
-export DOCKERHUB_USER=makeplane
-export PULL_POLICY=always
-
-if [ "$DEPLOY_BRANCH" == "master" ]; then
-    export APP_RELEASE=latest
-fi
+DEPLOY_BRANCH=${BRANCH:-main}
+APP_RELEASE=$DEPLOY_BRANCH
 
 PLANE_INSTALL_DIR=/opt/plane
 DATA_DIR=$PLANE_INSTALL_DIR/data
@@ -715,14 +660,14 @@ LOG_DIR=$PLANE_INSTALL_DIR/log
 OS_SUPPORTED=false
 CPU_ARCH=$(uname -m)
 PROGRESS_MSG=""
-USE_GLOBAL_IMAGES=0
 PACKAGE_MANAGER=""
 
-if [[ $CPU_ARCH == "amd64" || $CPU_ARCH == "x86_64" || ( $DEPLOY_BRANCH == "master" && ( $CPU_ARCH == "arm64" || $CPU_ARCH == "aarch64" ) ) ]]; then
-    USE_GLOBAL_IMAGES=1
+if [[ $# -eq 0 || "$1" == "--help" || "$1" == "-h" ]]; then
+    show_help
+    exit 0
 fi
 
-sudo mkdir -p $PLANE_INSTALL_DIR/{data,log}
+sudo mkdir -p "$PLANE_INSTALL_DIR"/{data,log} || exit 1
 
 if command -v apt-get &> /dev/null; then
     PACKAGE_MANAGER="apt-get"

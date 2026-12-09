@@ -5,32 +5,31 @@ import { FileText, HelpCircle, MessagesSquare, MoveLeft } from "lucide-react";
 // hooks
 import { useApplication } from "hooks/store";
 // icons
-import { DiscordIcon, GithubIcon } from "@plane/ui";
+import { GithubIcon } from "@plane/ui";
 // assets
 import packageJson from "package.json";
 
 const helpOptions = [
   {
     name: "Documentation",
-    href: "https://docs.plane.so/",
+    href: "https://github.com/Sarfia-786/open-source-jira-plane#readme",
     Icon: FileText,
   },
   {
-    name: "Join our Discord",
-    href: "https://discord.com/invite/A92xrEGCge",
-    Icon: DiscordIcon,
-  },
-  {
     name: "Report a bug",
-    href: "https://github.com/makeplane/plane/issues/new/choose",
+    href: "https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose",
     Icon: GithubIcon,
   },
-  {
-    name: "Chat with us",
-    href: null,
-    onClick: () => (window as any).$crisp.push(["do", "chat:show"]),
-    Icon: MessagesSquare,
-  },
+  ...(process.env.NEXT_PUBLIC_CRISP_ID?.trim()
+    ? [
+        {
+          name: "Chat with us",
+          href: null,
+          onClick: () => window.$crisp?.push(["do", "chat:show"]),
+          Icon: MessagesSquare,
+        },
+      ]
+    : []),
 ];
 
 export const InstanceHelpSection: FC = () => {

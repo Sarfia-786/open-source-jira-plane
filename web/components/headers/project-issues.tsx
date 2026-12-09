@@ -104,7 +104,7 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
   const inboxesMap = currentProjectDetails?.inbox_view ? getInboxesByProjectId(currentProjectDetails.id) : undefined;
   const inboxDetails = inboxesMap && inboxesMap.length > 0 ? getInboxById(inboxesMap[0]) : undefined;
 
-  const deployUrl = process.env.NEXT_PUBLIC_DEPLOY_URL;
+  const deployUrl = process.env.NEXT_PUBLIC_DEPLOY_URL || "/spaces";
   const canUserCreateIssue =
     currentProjectRole && [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER].includes(currentProjectRole);
 
@@ -158,7 +158,7 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
                 />
               </Breadcrumbs>
             </div>
-            {currentProjectDetails?.is_deployed && deployUrl && (
+            {currentProjectDetails?.is_deployed && (
               <a
                 href={`${deployUrl}/${workspaceSlug}/${currentProjectDetails?.id}`}
                 className="group flex items-center gap-1.5 rounded bg-custom-primary-100/10 px-2.5 py-1 text-xs font-medium text-custom-primary-100"

@@ -1,61 +1,36 @@
-FROM node:18-alpine AS builder
-RUN apk add --no-cache libc6-compat
+FROM node:18.20.8-bookworm-slim AS base
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN yarn global add turbo
+FROM base AS builder
+RUN yarn global add turbo@1.11.3
 COPY . .
-
 RUN turbo prune --scope=space --docker
 
-FROM node:18-alpine AS installer
-
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-
+FROM base AS installer
 COPY .gitignore .gitignore
 COPY --from=builder /app/out/json/ .
 COPY --from=builder /app/out/yarn.lock ./yarn.lock
-RUN yarn install --network-timeout 500000
+ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
+RUN yarn install --frozen-lockfile --non-interactive --network-timeout 500000
 
 COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
-USER root
-
-ARG NEXT_PUBLIC_API_BASE_URL=""
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_ENABLE_SENTRY
+ARG NEXT_PUBLIC_SENTRY_DSN
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
 ARG NEXT_PUBLIC_DEPLOY_WITH_NGINX=1
-
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL 
-ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=$NEXT_PUBLIC_DEPLOY_WITH_NGINX
-
+ARG NEXT_PUBLIC_WEB_URL
 RUN yarn turbo run build --filter=space
 
-FROM node:18-alpine AS runner
-WORKDIR /app
+FROM base AS runner
+ENV NODE_ENV=production HOSTNAME=0.0.0.0
+COPY --from=installer --chown=node:node /app/space/.next/standalone ./
+COPY --from=installer --chown=node:node /app/space/.next/static ./space/.next/static
+COPY --from=installer --chown=node:node /app/space/public ./space/public
+COPY --chmod=755 start.sh /usr/local/bin/start.sh
 
-RUN addgroup --system --gid 1001 plane
-RUN adduser --system --uid 1001 captain
-USER captain
-
-COPY --from=installer /app/space/next.config.js .
-COPY --from=installer /app/space/package.json .
-
-COPY --from=installer --chown=captain:plane /app/space/.next/standalone ./
-
-COPY --from=installer --chown=captain:plane /app/space/.next ./space/.next
-COPY --from=installer --chown=captain:plane /app/space/public ./space/public
-
-ARG NEXT_PUBLIC_API_BASE_URL=""
-ARG NEXT_PUBLIC_DEPLOY_WITH_NGINX=1
-
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL 
-ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=$NEXT_PUBLIC_DEPLOY_WITH_NGINX
-
-USER root
-COPY start.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/start.sh
-
-USER captain
-
-ENV NEXT_TELEMETRY_DISABLED 1
-
+USER node
 EXPOSE 3000
+CMD ["/usr/local/bin/start.sh", "space/server.js"]

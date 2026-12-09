@@ -1,17 +1,14 @@
 #!/bin/bash
+set -e
 
-# Check if the user has sudo access
-if command -v curl &> /dev/null; then
-    sudo curl -sSL \
-        -o /usr/local/bin/plane-app \
-        https://raw.githubusercontent.com/makeplane/plane/${BRANCH:-master}/deploy/1-click/plane-app?token=$(date +%s)
-else 
-    sudo wget -q \
-        -O /usr/local/bin/plane-app \
-        https://raw.githubusercontent.com/makeplane/plane/${BRANCH:-master}/deploy/1-click/plane-app?token=$(date +%s)
+branch=${BRANCH:-main}
+url="https://raw.githubusercontent.com/Sarfia-786/open-source-jira-plane/$branch/deploy/1-click/plane-app"
+installer=$(mktemp)
+trap 'rm -f "$installer"' EXIT
+if command -v curl >/dev/null; then
+    curl -fsSL -o "$installer" "$url"
+else
+    wget -q -O "$installer" "$url"
 fi
-
-sudo chmod +x /usr/local/bin/plane-app
-sudo sed -i 's/export DEPLOY_BRANCH=${BRANCH:-master}/export DEPLOY_BRANCH='${BRANCH:-master}'/' /usr/local/bin/plane-app
-
-plane-app --help
+sudo install -m 755 "$installer" /usr/local/bin/plane-app
+BRANCH="$branch" plane-app --help

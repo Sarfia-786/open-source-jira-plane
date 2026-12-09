@@ -143,19 +143,13 @@ const HomePage: NextPage = () => {
               >
                 {isSubmitting ? "Signing in..." : "Continue"}
               </Button>
-              <p className="text-xs text-onboarding-text-200">
-                When you click the button above, you agree with our{" "}
-                <Link href="https://plane.so/terms-and-conditions" target="_blank" rel="noopener noreferrer">
-                  <span className="font-semibold underline">terms and conditions of service.</span>
-                </Link>
-              </p>
             </form>
           </div>
           <div className="mx-auto mt-16 flex rounded-[3.5px] border border-onboarding-border-200 bg-onboarding-background-100 py-2 sm:w-96">
             <Lightbulb className="mx-3 mr-2 h-7 w-7" />
             <p className="text-left text-sm text-onboarding-text-100">
               Try the latest features, like Tiptap editor, to write compelling responses.{" "}
-              <Link href="https://plane.so/changelog" target="_blank" rel="noopener noreferrer">
+              <Link href="https://github.com/Sarfia-786/open-source-jira-plane/releases" target="_blank" rel="noopener noreferrer">
                 <span className="text-sm font-medium underline hover:cursor-pointer">See new features</span>
               </Link>
             </p>

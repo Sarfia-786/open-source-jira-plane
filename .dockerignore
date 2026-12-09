@@ -1,6 +1,7 @@
 .git
 *.pyc
-.env
+**/.env
+**/.env.*
 venv
 node_modules/
 **/node_modules/

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 // ui
 import { Button, Input } from "@plane/ui";
@@ -90,14 +89,6 @@ export const OptionalSetPasswordForm: React.FC<Props> = (props) => {
             {isOnboarded ? "Go to board" : "Set up profile"}
           </Button>
         </div>
-        <p className="text-xs text-onboarding-text-200">
-          When you click{" "}
-          <span className="text-custom-primary-100">{isOnboarded ? "Go to board" : "Set up profile"}</span> above, you
-          agree with our{" "}
-          <Link href="https://plane.so/terms-and-conditions" target="_blank" rel="noopener noreferrer">
-            <span className="font-semibold underline">terms and conditions of service.</span>
-          </Link>
-        </p>
       </form>
     </>
   );

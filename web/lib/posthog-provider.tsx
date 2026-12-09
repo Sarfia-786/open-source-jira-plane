@@ -1,4 +1,4 @@
-import { FC, ReactNode, useEffect, useState } from "react";
+import { FC, ReactNode, useEffect } from "react";
 import { useRouter } from "next/router";
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
@@ -21,13 +21,26 @@ export interface IPosthogWrapper {
 
 const PostHogProvider: FC<IPosthogWrapper> = (props) => {
   const { children, user, workspaceRole, currentWorkspaceId, projectRole, posthogAPIKey, posthogHost } = props;
-  // states
-  const [lastWorkspaceId, setLastWorkspaceId] = useState(currentWorkspaceId);
-  // router
+  const apiKey = process.env.NEXT_PUBLIC_POSTHOG_ENABLED === "1" ? posthogAPIKey?.trim() : undefined;
+  const host = posthogHost?.trim();
   const router = useRouter();
 
   useEffect(() => {
-    if (user) {
+    if (!apiKey || !host) return;
+
+    posthog.init(apiKey, {
+      api_host: host,
+      autocapture: false,
+      capture_pageview: false,
+    });
+
+    const handleRouteChange = () => posthog.capture("$pageview");
+    router.events.on("routeChangeComplete", handleRouteChange);
+    return () => router.events.off("routeChangeComplete", handleRouteChange);
+  }, [apiKey, host, router.events]);
+
+  useEffect(() => {
+    if (apiKey && host && user) {
       // Identify sends an event, so you want may want to limit how often you call it
       posthog?.identify(user.email, {
         id: user.id,
@@ -39,41 +52,15 @@ const PostHogProvider: FC<IPosthogWrapper> = (props) => {
         project_role: projectRole ? getUserRole(projectRole) : undefined,
       });
     }
-  }, [user, workspaceRole, projectRole]);
+  }, [apiKey, host, user, workspaceRole, projectRole]);
 
   useEffect(() => {
-    if (posthogAPIKey && posthogHost) {
-      posthog.init(posthogAPIKey, {
-        api_host: posthogHost || "https://app.posthog.com",
-        autocapture: false,
-        capture_pageview: false, // Disable automatic pageview capture, as we capture manually
-      });
+    if (apiKey && host && currentWorkspaceId && user) {
+      posthog.group(GROUP_WORKSPACE, currentWorkspaceId);
     }
-  }, [posthogAPIKey, posthogHost]);
+  }, [apiKey, host, currentWorkspaceId, user]);
 
-  useEffect(() => {
-    // Join workspace group on workspace change
-    if (lastWorkspaceId !== currentWorkspaceId && currentWorkspaceId && user) {
-      setLastWorkspaceId(currentWorkspaceId);
-      posthog?.identify(user.email);
-      posthog?.group(GROUP_WORKSPACE, currentWorkspaceId);
-    }
-  }, [currentWorkspaceId, user]);
-
-  useEffect(() => {
-    // Track page views
-    const handleRouteChange = () => {
-      posthog?.capture("$pageview");
-    };
-    router.events.on("routeChangeComplete", handleRouteChange);
-
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChange);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (posthogAPIKey) {
+  if (apiKey && host) {
     return <PHProvider client={posthog}>{children}</PHProvider>;
   }
   return <>{children}</>;

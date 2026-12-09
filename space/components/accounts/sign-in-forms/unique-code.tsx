@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { CornerDownLeft, XCircle } from "lucide-react";
 // services
@@ -23,7 +22,6 @@ type Props = {
   handleStepChange: (step: ESignInSteps) => void;
   handleSignInRedirection: () => Promise<void>;
   submitButtonLabel?: string;
-  showTermsAndConditions?: boolean;
   updateUserOnboardingStatus: (value: boolean) => void;
 };
 
@@ -48,7 +46,6 @@ export const UniqueCodeForm: React.FC<Props> = (props) => {
     handleStepChange,
     handleSignInRedirection,
     submitButtonLabel = "Continue",
-    showTermsAndConditions = false,
     updateUserOnboardingStatus,
   } = props;
   // states
@@ -249,14 +246,7 @@ export const UniqueCodeForm: React.FC<Props> = (props) => {
         >
           {submitButtonLabel}
         </Button>
-        {showTermsAndConditions && (
-          <p className="text-xs text-onboarding-text-200">
-            When you click the button above, you agree with our{" "}
-            <Link href="https://plane.so/terms-and-conditions" target="_blank" rel="noopener noreferrer">
-              <span className="font-semibold underline">terms and conditions of service.</span>
-            </Link>
-          </p>
-        )}
+
       </form>
     </>
   );

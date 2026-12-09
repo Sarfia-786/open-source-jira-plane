@@ -53,12 +53,12 @@ export const InstanceAdminRestriction: FC<InstanceAdminRestrictionProps> = ({ re
             <p className="text-sm text-custom-text-300">
               Sorry, God.{" "}
               <a
-                href="https://discord.com/channels/1031547764020084846/1094927053867995176"
+                href="https://github.com/Sarfia-786/open-source-jira-plane/issues"
                 target="_blank"
                 className="font-medium text-custom-primary-100 hover:underline"
                 rel="noreferrer"
               >
-                Talk to us.
+                Report an issue.
               </a>
             </p>
           </div>

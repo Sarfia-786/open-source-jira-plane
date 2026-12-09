@@ -1,5 +1,6 @@
 // next imports
 import Image from "next/image";
+import { WORKSPACE_URL } from "constants/seo";
 import notFoundImage from "public/404.svg";
 
 const Custom404Error = () => (
@@ -18,7 +19,7 @@ const Custom404Error = () => (
 
       <div className="flex items-center justify-center text-center">
         <a
-          href={`https://app.plane.so/`}
+          href={WORKSPACE_URL}
           className="cursor-pointer select-none rounded-sm border border-gray-200 bg-gray-50 p-1.5 px-2.5 text-sm font-medium text-gray-700 transition-all hover:scale-105 hover:bg-gray-100 hover:text-gray-800"
         >
           Go to your Workspace

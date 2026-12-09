@@ -293,12 +293,10 @@ CELERY_IMPORTS = (
 )
 
 # Sentry Settings
-# Enable Sentry Settings
-if bool(os.environ.get("SENTRY_DSN", False)) and os.environ.get(
-    "SENTRY_DSN"
-).startswith("https://"):
+SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
+if SENTRY_DSN.startswith("https://"):
     sentry_sdk.init(
-        dsn=os.environ.get("SENTRY_DSN", ""),
+        dsn=SENTRY_DSN,
         integrations=[
             DjangoIntegration(),
             RedisIntegration(),
@@ -320,6 +318,7 @@ FILE_SIZE_LIMIT = int(os.environ.get("FILE_SIZE_LIMIT", 5242880))
 UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY")
 # Github Access Token
 GITHUB_ACCESS_TOKEN = os.environ.get("GITHUB_ACCESS_TOKEN", False)
+GITHUB_RELEASES_REPOSITORY = os.environ.get("GITHUB_RELEASES_REPOSITORY", "").strip()
 
 # Analytics
 ANALYTICS_SECRET_KEY = os.environ.get("ANALYTICS_SECRET_KEY", False)
@@ -329,8 +328,7 @@ ANALYTICS_BASE_API = os.environ.get("ANALYTICS_BASE_API", False)
 USE_MINIO = int(os.environ.get("USE_MINIO", 0)) == 1
 
 # Posthog settings
-POSTHOG_API_KEY = os.environ.get("POSTHOG_API_KEY", False)
-POSTHOG_HOST = os.environ.get("POSTHOG_HOST", False)
+POSTHOG_ENABLED = os.environ.get("POSTHOG_ENABLED") == "1"
 
 # instance key
 INSTANCE_KEY = os.environ.get(

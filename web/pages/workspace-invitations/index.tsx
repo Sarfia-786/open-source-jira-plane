@@ -1,7 +1,7 @@
 import React, { ReactElement } from "react";
 import { useRouter } from "next/router";
 import useSWR from "swr";
-import { Boxes, Check, Share2, Star, User2, X } from "lucide-react";
+import { Boxes, Check, Star, User2, X } from "lucide-react";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useUser } from "hooks/store";
@@ -107,12 +107,7 @@ const WorkspaceInvitationPage: NextPageWithLayout = observer(() => {
           ) : (
             <EmptySpaceItem Icon={Boxes} title="Continue to Dashboard" href="/" />
           )}
-          <EmptySpaceItem Icon={Star} title="Star us on GitHub" href="https://github.com/makeplane" />
-          <EmptySpaceItem
-            Icon={Share2}
-            title="Join our community of active creators"
-            href="https://discord.com/invite/8SR2N9PAcJ"
-          />
+          <EmptySpaceItem Icon={Star} title="Star us on GitHub" href="https://github.com/Sarfia-786/open-source-jira-plane" />
         </EmptySpace>
       ) : (
         <div className="flex h-full w-full items-center justify-center">

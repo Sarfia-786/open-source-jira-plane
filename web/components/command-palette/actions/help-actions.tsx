@@ -2,8 +2,6 @@ import { Command } from "cmdk";
 import { FileText, GithubIcon, MessageSquare, Rocket } from "lucide-react";
 // hooks
 import { useApplication } from "hooks/store";
-// ui
-import { DiscordIcon } from "@plane/ui";
 
 type Props = {
   closePalette: () => void;
@@ -33,7 +31,7 @@ export const CommandPaletteHelpActions: React.FC<Props> = (props) => {
       <Command.Item
         onSelect={() => {
           closePalette();
-          window.open("https://docs.plane.so/", "_blank");
+          window.open("https://github.com/Sarfia-786/open-source-jira-plane#readme", "_blank");
         }}
         className="focus:outline-none"
       >
@@ -45,19 +43,7 @@ export const CommandPaletteHelpActions: React.FC<Props> = (props) => {
       <Command.Item
         onSelect={() => {
           closePalette();
-          window.open("https://discord.com/invite/A92xrEGCge", "_blank");
-        }}
-        className="focus:outline-none"
-      >
-        <div className="flex items-center gap-2 text-custom-text-200">
-          <DiscordIcon className="h-4 w-4" color="rgb(var(--color-text-200))" />
-          Join our Discord
-        </div>
-      </Command.Item>
-      <Command.Item
-        onSelect={() => {
-          closePalette();
-          window.open("https://github.com/makeplane/plane/issues/new/choose", "_blank");
+          window.open("https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose", "_blank");
         }}
         className="focus:outline-none"
       >
@@ -66,18 +52,20 @@ export const CommandPaletteHelpActions: React.FC<Props> = (props) => {
           Report a bug
         </div>
       </Command.Item>
-      <Command.Item
-        onSelect={() => {
-          closePalette();
-          (window as any)?.$crisp.push(["do", "chat:open"]);
-        }}
-        className="focus:outline-none"
-      >
-        <div className="flex items-center gap-2 text-custom-text-200">
-          <MessageSquare className="h-3.5 w-3.5" />
-          Chat with us
-        </div>
-      </Command.Item>
+      {process.env.NEXT_PUBLIC_CRISP_ID?.trim() && (
+        <Command.Item
+          onSelect={() => {
+            closePalette();
+            window.$crisp?.push(["do", "chat:open"]);
+          }}
+          className="focus:outline-none"
+        >
+          <div className="flex items-center gap-2 text-custom-text-200">
+            <MessageSquare className="h-3.5 w-3.5" />
+            Chat with us
+          </div>
+        </Command.Item>
+      )}
     </Command.Group>
   );
 };

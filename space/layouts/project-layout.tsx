@@ -14,7 +14,7 @@ const ProjectLayout = ({ children }: { children: React.ReactNode }) => (
     <div className="relative h-full w-full overflow-hidden bg-custom-background-90">{children}</div>
 
     <a
-      href="https://plane.so"
+      href="https://github.com/Sarfia-786/open-source-jira-plane"
       className="fixed bottom-2.5 right-5 !z-[999999] flex items-center gap-1 rounded border border-custom-border-200 bg-custom-background-100 px-2 py-1 shadow-custom-shadow-2xs"
       target="_blank"
       rel="noreferrer noopener"

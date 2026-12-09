@@ -68,7 +68,7 @@ const IntegrationGuide = observer(() => {
                 </div>
               </div>
               <a
-                href="https://docs.plane.so/importers/github"
+                href="https://github.com/Sarfia-786/open-source-jira-plane#features"
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -510,9 +510,7 @@ class BulkImportModulesEndpoint(BaseAPIView):
                 [
                     ModuleLink(
                         module=module,
-                        url=module_data.get("link", {}).get(
-                            "url", "https://plane.so"
-                        ),
+                        url=module_data["link"]["url"],
                         title=module_data.get("link", {}).get(
                             "title", "Original Issue"
                         ),
@@ -521,6 +519,7 @@ class BulkImportModulesEndpoint(BaseAPIView):
                         created_by=request.user,
                     )
                     for module, module_data in zip(modules, modules_data)
+                    if (module_data.get("link") or {}).get("url")
                 ],
                 batch_size=100,
                 ignore_conflicts=True,

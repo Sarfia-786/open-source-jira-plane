@@ -1,5 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
-
 import { useRouter } from "next/router";
 
 // services
@@ -39,21 +37,16 @@ const CustomErrorComponent = () => {
           <div className="space-y-2">
             <h3 className="text-lg font-semibold">Exception Detected!</h3>
             <p className="mx-auto w-1/2 text-sm text-custom-text-200">
-              We{"'"}re Sorry! An exception has been detected, and our engineering team has been notified. We apologize
-              for any inconvenience this may have caused. Please reach out to our engineering team at{" "}
-              <a href="mailto:support@plane.so" className="text-custom-primary">
-                support@plane.so
-              </a>{" "}
-              or on our{" "}
+              Try refreshing the page. If the problem persists, report it on{" "}
               <a
-                href="https://discord.com/invite/A92xrEGCge"
+                href="https://github.com/Sarfia-786/open-source-jira-plane/issues"
                 target="_blank"
                 className="text-custom-primary"
                 rel="noopener noreferrer"
               >
-                Discord
-              </a>{" "}
-              server for further assistance.
+                GitHub
+              </a>
+              .
             </p>
           </div>
           <div className="flex items-center justify-center gap-2">
@@ -71,7 +64,13 @@ const CustomErrorComponent = () => {
 };
 
 CustomErrorComponent.getInitialProps = async (contextData: any) => {
-  await Sentry.captureUnderscoreErrorException(contextData);
+  const dsn = typeof window === "undefined"
+    ? process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN
+    : process.env.NEXT_PUBLIC_SENTRY_DSN;
+  if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === "1" && dsn?.trim()) {
+    const { captureUnderscoreErrorException } = await import("@sentry/nextjs");
+    await captureUnderscoreErrorException(contextData);
+  }
 
   const { res, err } = contextData;
 

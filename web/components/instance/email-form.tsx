@@ -124,7 +124,7 @@ export const InstanceEmailForm: FC<IInstanceEmailForm> = (props) => {
                 onChange={onChange}
                 ref={ref}
                 hasError={Boolean(errors.EMAIL_HOST_USER)}
-                placeholder="getitdone@projectplane.so"
+                placeholder="user@example.com"
                 className="w-full rounded-md font-medium"
               />
             )}
@@ -184,7 +184,7 @@ export const InstanceEmailForm: FC<IInstanceEmailForm> = (props) => {
                 onChange={onChange}
                 ref={ref}
                 hasError={Boolean(errors.EMAIL_FROM)}
-                placeholder="no-reply@projectplane.so"
+                placeholder="noreply@example.com"
                 className="w-full rounded-md font-medium"
               />
             )}

@@ -119,5 +119,7 @@ jobs:
           response = Client().get('/api/configs/')
           assert response.status_code == 200, f'Configuration API returned {response.status_code}'
           assert response.json()['email_password_login'] is True, 'Expected email/password login to be enabled'
+          assert response.json()['posthog_api_key'] is None
+          assert response.json()['posthog_host'] is None
           print('Redis responded and the configuration API returned the expected defaults.')
           PYTHON

@@ -1,8 +1,7 @@
-## Coolify Setup
+# Deploy on Coolify
 
-Access the `coolify-docker-compose` file [here](https://raw.githubusercontent.com/makeplane/plane/master/deploy/coolify/coolify-docker-compose.yml) or download using using below command
+Create a Docker Compose application from the [Open Source Jira Plane repository](https://github.com/Sarfia-786/open-source-jira-plane). Select branch `main`, keep the base directory at the repository root, and set the Compose file path to `/deploy/coolify/coolify-docker-compose.yml`.
 
-```
-curl -fsSL https://raw.githubusercontent.com/makeplane/plane/master/deploy/coolify/coolify-docker-compose.yml
+Coolify builds Web, Space, the backend, and the proxy from the Git checkout. The Compose file's build contexts are relative to its location, so use it with the source checkout.
 
-```
+Assign your domain to the proxy on port `8082`. The web app, API, and Space share that origin. Set your site URL and review the database, secret key, and storage settings before deploying. See the [environment reference](../../ENV_SETUP.md).

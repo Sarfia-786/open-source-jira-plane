@@ -3,10 +3,6 @@ import Image from "next/image";
 import { observer } from "mobx-react";
 // hooks
 import { useUser } from "hooks/store";
-// ui
-import { getButtonStyling } from "@plane/ui";
-// icons
-import { Crown } from "lucide-react";
 // helper
 import { cn } from "helpers/common.helper";
 // constants
@@ -32,17 +28,6 @@ export const WorkspaceActiveCyclesUpgrade = observer(() => {
             <p className="text-base font-medium text-custom-text-300">
               Monitor cycles across projects, track high-priority issues, and zoom in cycles that need attention.
             </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <a
-              className={`${getButtonStyling("primary", "md")} cursor-pointer`}
-              href="https://plane.so/pricing"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Crown className="h-3.5 w-3.5" />
-              Upgrade
-            </a>
           </div>
           <span className="absolute left-0 top-0">
             <Image

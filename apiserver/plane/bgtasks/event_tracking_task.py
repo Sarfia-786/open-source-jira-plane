@@ -1,5 +1,4 @@
 import uuid
-import os
 
 # third party imports
 from celery import shared_task
@@ -7,35 +6,16 @@ from sentry_sdk import capture_exception
 from posthog import Posthog
 
 # module imports
-from plane.license.utils.instance_value import get_configuration_value
-
-
-def posthogConfiguration():
-    POSTHOG_API_KEY, POSTHOG_HOST = get_configuration_value(
-        [
-            {
-                "key": "POSTHOG_API_KEY",
-                "default": os.environ.get("POSTHOG_API_KEY", None),
-            },
-            {
-                "key": "POSTHOG_HOST",
-                "default": os.environ.get("POSTHOG_HOST", None),
-            },
-        ]
-    )
-    if POSTHOG_API_KEY and POSTHOG_HOST:
-        return POSTHOG_API_KEY, POSTHOG_HOST
-    else:
-        return None, None
+from plane.license.utils.instance_value import get_posthog_configuration
 
 
 @shared_task
 def auth_events(user, email, user_agent, ip, event_name, medium, first_time):
     try:
-        POSTHOG_API_KEY, POSTHOG_HOST = posthogConfiguration()
+        api_key, host = get_posthog_configuration()
 
-        if POSTHOG_API_KEY and POSTHOG_HOST:
-            posthog = Posthog(POSTHOG_API_KEY, host=POSTHOG_HOST)
+        if api_key and host:
+            posthog = Posthog(api_key, host=host)
             posthog.capture(
                 email,
                 event=event_name,
@@ -59,10 +39,10 @@ def workspace_invite_event(
     user, email, user_agent, ip, event_name, accepted_from
 ):
     try:
-        POSTHOG_API_KEY, POSTHOG_HOST = posthogConfiguration()
+        api_key, host = get_posthog_configuration()
 
-        if POSTHOG_API_KEY and POSTHOG_HOST:
-            posthog = Posthog(POSTHOG_API_KEY, host=POSTHOG_HOST)
+        if api_key and host:
+            posthog = Posthog(api_key, host=host)
             posthog.capture(
                 email,
                 event=event_name,

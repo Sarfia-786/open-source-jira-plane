@@ -78,7 +78,6 @@ export const SignInRoot = observer(() => {
                 handleStepChange={(step) => setSignInStep(step)}
                 handleSignInRedirection={handleRedirection}
                 submitButtonLabel="Go to board"
-                showTermsAndConditions
                 updateUserOnboardingStatus={(value) => setIsOnboarded(value)}
               />
             )}

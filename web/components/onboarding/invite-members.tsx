@@ -389,7 +389,7 @@ export const InviteMembers: React.FC<Props> = (props) => {
             </div>
             <div>
               <p className="text-sm font-medium">Murphy cooper</p>
-              <p className="text-sm text-onboarding-text-400">murphy@plane.so</p>
+              <p className="text-sm text-onboarding-text-400">murphy@example.com</p>
             </div>
           </div>
 
@@ -399,7 +399,7 @@ export const InviteMembers: React.FC<Props> = (props) => {
             </div>
             <div>
               <p className="text-sm font-medium">Else Thompson</p>
-              <p className="text-sm text-onboarding-text-400">Elsa@plane.so</p>
+              <p className="text-sm text-onboarding-text-400">Elsa@example.com</p>
             </div>
           </div>
         </div>

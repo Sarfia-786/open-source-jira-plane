@@ -1,13 +1,21 @@
-version: "3.8"
+x-api-build: &api-build
+  context: ./apiserver
+  dockerfile: Dockerfile.api
 
 services:
   web:
     container_name: web
     build:
       context: .
-      dockerfile: ./web/Dockerfile.web
+      dockerfile: web/Dockerfile.web
       args:
-        DOCKER_BUILDKIT: 1
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
+        NEXT_PUBLIC_ENABLE_SENTRY: ${NEXT_PUBLIC_ENABLE_SENTRY:-}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_DEPLOY_URL: ${NEXT_PUBLIC_DEPLOY_URL:-}
+        NEXT_PUBLIC_POSTHOG_ENABLED: ${NEXT_PUBLIC_POSTHOG_ENABLED:-}
+        NEXT_PUBLIC_CRISP_ID: ${NEXT_PUBLIC_CRISP_ID:-}
     restart: always
     command: /usr/local/bin/start.sh web/server.js web
     depends_on:
@@ -18,9 +26,13 @@ services:
     container_name: space
     build:
       context: .
-      dockerfile: ./space/Dockerfile.space
+      dockerfile: space/Dockerfile.space
       args:
-        DOCKER_BUILDKIT: 1
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
+        NEXT_PUBLIC_ENABLE_SENTRY: ${NEXT_PUBLIC_ENABLE_SENTRY:-}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
+        NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL:-}
     restart: always
     command: /usr/local/bin/start.sh space/server.js space
     depends_on:
@@ -30,26 +42,24 @@ services:
 
   api:
     container_name: api
-    build:
-      context: ./apiserver
-      dockerfile: Dockerfile.api
-      args:
-        DOCKER_BUILDKIT: 1
+    build: *api-build
     restart: always
     command: ./bin/takeoff
     env_file:
       - ./apiserver/.env
     depends_on:
-      - plane-db
-      - plane-redis
+      plane-db:
+        condition: service_started
+      plane-redis:
+        condition: service_started
+      plane-minio:
+        condition: service_started
+      migrator:
+        condition: service_completed_successfully
 
   worker:
     container_name: bgworker
-    build:
-      context: ./apiserver
-      dockerfile: Dockerfile.api
-      args:
-        DOCKER_BUILDKIT: 1
+    build: *api-build
     restart: always
     command: ./bin/worker
     env_file:
@@ -61,17 +71,22 @@ services:
 
   beat-worker:
     container_name: beatworker
-    build:
-      context: ./apiserver
-      dockerfile: Dockerfile.api
-      args:
-        DOCKER_BUILDKIT: 1
+    build: *api-build
     restart: always
     command: ./bin/beat
     env_file:
       - ./apiserver/.env
     depends_on:
       - api
+      - plane-db
+      - plane-redis
+
+  migrator:
+    build: *api-build
+    command: sh -c "python manage.py wait_for_db && python manage.py migrate --noinput"
+    env_file:
+      - ./apiserver/.env
+    depends_on:
       - plane-db
       - plane-redis
 
@@ -85,9 +100,9 @@ services:
     env_file:
       - .env
     environment:
-      POSTGRES_USER: ${PGUSER}
-      POSTGRES_DB: ${PGDATABASE}
-      POSTGRES_PASSWORD: ${PGPASSWORD}
+      POSTGRES_USER: ${PGUSER:-${POSTGRES_USER:-plane}}
+      POSTGRES_DB: ${PGDATABASE:-${POSTGRES_DB:-plane}}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-${POSTGRES_PASSWORD:-plane}}
       PGDATA: /var/lib/postgresql/data
 
   plane-redis:
@@ -105,8 +120,8 @@ services:
     volumes:
       - uploads:/export
     environment:
-      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID}
-      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY}
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-access-key}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-secret-key}
 
   # Comment this if you already have a reverse proxy running
   proxy:
@@ -116,7 +131,7 @@ services:
       dockerfile: Dockerfile
     restart: always
     ports:
-      - ${NGINX_PORT}:80
+      - "${NGINX_PORT:-80}:80"
     environment:
       FILE_SIZE_LIMIT: ${FILE_SIZE_LIMIT:-5242880}
       BUCKET_NAME: ${AWS_S3_BUCKET_NAME:-uploads}

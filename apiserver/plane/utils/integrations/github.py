@@ -1,4 +1,5 @@
 import os
+import re
 import jwt
 import requests
 from urllib.parse import urlparse, parse_qs
@@ -134,21 +135,27 @@ def get_github_repo_details(access_tokens_url, owner, repo):
 
 
 def get_release_notes():
+    repository = settings.GITHUB_RELEASES_REPOSITORY
+    if not repository:
+        return []
+
+    error = {"error": "Unable to render information from GitHub repository"}
+    if not re.fullmatch(r"[\w-]+/[\w.-]+", repository, flags=re.ASCII):
+        return error
+
+    headers = {"Accept": "application/vnd.github+json"}
     token = settings.GITHUB_ACCESS_TOKEN
-
     if token:
-        headers = {
-            "Authorization": "Bearer " + str(token),
-            "Accept": "application/vnd.github.v3+json",
-        }
-    else:
-        headers = {
-            "Accept": "application/vnd.github.v3+json",
-        }
-    url = "https://api.github.com/repos/makeplane/plane/releases?per_page=5&page=1"
-    response = requests.get(url, headers=headers)
+        headers["Authorization"] = f"Bearer {token}"
 
-    if response.status_code != 200:
-        return {"error": "Unable to render information from Github Repository"}
-
-    return response.json()
+    try:
+        response = requests.get(
+            f"https://api.github.com/repos/{repository}/releases",
+            headers=headers,
+            params={"per_page": 5, "page": 1},
+            timeout=5,
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException:
+        return error
