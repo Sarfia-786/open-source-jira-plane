@@ -33,7 +33,8 @@ jobs:
         run: yarn install --frozen-lockfile --non-interactive
       - name: Audit installed frontend dependencies
         run: |
-          trap 'rm -f npm-shrinkwrap.json' EXIT
+          cp yarn.lock "$RUNNER_TEMP/pre-audit-yarn.lock"
+          trap 'mv "$RUNNER_TEMP/pre-audit-yarn.lock" yarn.lock && rm -f npm-shrinkwrap.json' EXIT
           npm shrinkwrap --offline --ignore-scripts
           npm audit --audit-level=high
       - name: Build Web
