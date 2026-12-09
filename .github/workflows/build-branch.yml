@@ -109,6 +109,8 @@ jobs:
         run: python manage.py check
       - name: Apply database migrations
         run: python manage.py migrate --noinput
+      - name: Run GitHub, Slack and Jira integration contracts
+        run: python manage.py test plane.tests.integrations
       - name: Check the configuration endpoint and Redis
         run: |
           python manage.py shell <<'PYTHON'
