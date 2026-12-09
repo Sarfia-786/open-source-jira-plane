@@ -9,13 +9,15 @@ def slack_oauth(code):
 
     # Oauth Slack
     if SLACK_OAUTH_URL and SLACK_CLIENT_ID and SLACK_CLIENT_SECRET:
-        response = requests.get(
+        response = requests.post(
             SLACK_OAUTH_URL,
-            params={
+            data={
                 "code": code,
                 "client_id": SLACK_CLIENT_ID,
                 "client_secret": SLACK_CLIENT_SECRET,
             },
+            timeout=10,
+            allow_redirects=False,
         )
         return response.json()
     return {}
