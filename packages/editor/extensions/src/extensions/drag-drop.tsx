@@ -1,8 +1,7 @@
 import { Extension } from "@tiptap/core";
 
 import { PluginKey, NodeSelection, Plugin } from "@tiptap/pm/state";
-// @ts-ignore
-import { __serializeForClipboard, EditorView } from "@tiptap/pm/view";
+import type { EditorView } from "@tiptap/pm/view";
 import React from "react";
 
 function createDragHandleElement(): HTMLElement {
@@ -108,7 +107,7 @@ function DragHandle(options: DragHandleOptions) {
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
 
     const slice = view.state.selection.content();
-    const { dom, text } = __serializeForClipboard(view, slice);
+    const { dom, text } = view.serializeForClipboard(slice);
 
     event.dataTransfer.clearData();
     event.dataTransfer.setData("text/html", dom.innerHTML);
