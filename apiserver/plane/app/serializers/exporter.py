@@ -1,3 +1,5 @@
+from rest_framework import serializers
+
 # Module imports
 from .base import BaseSerializer
 from plane.db.models import ExporterHistory
@@ -26,3 +28,9 @@ class ExporterHistorySerializer(BaseSerializer):
             "updated_by",
         ]
         read_only_fields = fields
+
+
+class IssueExportRequestSerializer(serializers.Serializer):
+    provider = serializers.ChoiceField(choices=("csv", "json", "xlsx"))
+    project = serializers.ListField(child=serializers.UUIDField(), default=list)
+    multiple = serializers.BooleanField(default=False)
