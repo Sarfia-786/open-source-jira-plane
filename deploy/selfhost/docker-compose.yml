@@ -186,13 +186,20 @@ services:
   # Comment this if you already have a reverse proxy running
   proxy:
     build:
-      context: ${PLANE_SOURCE_DIR:-../..}/nginx
+      context: ${PLANE_SOURCE_DIR:-../..}/apps/proxy
       dockerfile: Dockerfile
     environment:
+      WEB_UPSTREAM: "${WEB_UPSTREAM:-http://web:3000}"
+      ADMIN_UPSTREAM: "${ADMIN_UPSTREAM:-}"
+      API_UPSTREAM: "${API_UPSTREAM:-http://api:8000}"
+      SPACE_UPSTREAM: "${SPACE_UPSTREAM:-http://space:3000}"
+      LIVE_UPSTREAM: "${LIVE_UPSTREAM:-http://live:3000}"
+      STORAGE_UPSTREAM: "${STORAGE_UPSTREAM:-http://plane-minio:9000}"
+      PROXY_EXTERNAL_SCHEME: "${PROXY_EXTERNAL_SCHEME:-}"
       BUCKET_NAME: ${BUCKET_NAME:-${AWS_S3_BUCKET_NAME:-uploads}}
       FILE_SIZE_LIMIT: ${FILE_SIZE_LIMIT:-5242880}
     ports:
-      - "${NGINX_PORT:-80}:80"
+      - "${NGINX_PORT:-80}:8080"
     depends_on:
       - web
       - api

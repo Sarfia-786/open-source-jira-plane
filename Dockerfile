@@ -1,3 +1,8 @@
+FROM golang:1.27-alpine AS proxy-build
+WORKDIR /src
+COPY apps/proxy/go.mod apps/proxy/main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /plane-proxy .
+
 FROM node:18-alpine AS builder
 RUN apk add --no-cache libc6-compat
 # Set working directory
@@ -30,6 +35,7 @@ COPY replace-env-vars.sh /usr/local/bin/
 USER root
 RUN chmod +x /usr/local/bin/replace-env-vars.sh
 
+ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1
 RUN yarn turbo run build
 
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
@@ -51,7 +57,6 @@ RUN apk --no-cache add \
     "libxslt~=1.1" \
     "nodejs-current~=19" \
     "xmlsec~=1.2" \
-    "nginx" \
     "nodejs" \
     "npm" \
     "supervisor"
@@ -107,12 +112,9 @@ COPY --from=installer --chown=captain:plane /app/apps/space/.next ./apps/space/.
 
 ENV NEXT_TELEMETRY_DISABLED 1
 
-# RUN rm /etc/nginx/conf.d/default.conf
-#######################################################################
-COPY nginx/nginx-single-docker-image.conf /etc/nginx/http.d/default.conf
-#######################################################################
-
-COPY nginx/supervisor.conf /code/supervisor.conf
+COPY --from=proxy-build /plane-proxy /usr/local/bin/plane-proxy
+COPY apps/proxy/supervisor.conf /code/supervisor.conf
+ENV PROXY_PORT=80 WEB_UPSTREAM=http://127.0.0.1:3000 API_UPSTREAM=http://127.0.0.1:8000 SPACE_UPSTREAM=http://127.0.0.1:4000
 
 ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \

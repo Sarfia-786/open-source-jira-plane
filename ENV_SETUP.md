@@ -38,7 +38,7 @@ GPT_ENGINE="gpt-3.5-turbo" # deprecated
 # set to 1 If using the pre-configured minio setup
 USE_MINIO=1
 ​
-# Nginx Configuration
+# Proxy configuration
 NGINX_PORT=80
 ```
 
@@ -113,7 +113,7 @@ GITHUB_CLIENT_SECRET="" # OAuth client secret
 # set to 1 If using the pre-configured minio setup
 USE_MINIO=1
 ​
-# Nginx Configuration
+# Proxy configuration
 NGINX_PORT=80
 ​
 ​

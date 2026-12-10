@@ -1,0 +1,7 @@
+services:
+  proxy:
+    environment:
+      PROXY_TLS_CERT: /tls/fullchain.pem
+      PROXY_TLS_KEY: /tls/privkey.pem
+    volumes:
+      - "${PROXY_CERT_DIR:?Set PROXY_CERT_DIR to the certificate directory}:/tls:ro"
