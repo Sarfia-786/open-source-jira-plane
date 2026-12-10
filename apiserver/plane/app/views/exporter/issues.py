@@ -1,16 +1,16 @@
-# Third Party imports
-from rest_framework.response import Response
-from rest_framework import status
-
-# Module imports
+from django.db import transaction
 from kombu.exceptions import OperationalError
+from rest_framework import status
+from rest_framework.response import Response
 
-from ..base import BaseAPIView
 from plane.app.permissions import WorkSpaceAdminPermission
+from plane.app.serializers.exporter import (
+    ExporterHistorySerializer,
+    IssueExportRequestSerializer,
+)
+from plane.app.views.base import BaseAPIView
 from plane.bgtasks.export_task import issue_export_task
 from plane.db.models import ExporterHistory, ProjectMember, Workspace
-
-from plane.app.serializers.exporter import ExporterHistorySerializer, IssueExportRequestSerializer
 
 
 class ExportIssuesEndpoint(BaseAPIView):
@@ -30,32 +30,49 @@ class ExportIssuesEndpoint(BaseAPIView):
         selected = form.validated_data["project"]
         if selected:
             projects = projects.filter(project_id__in=selected)
-        project_ids = [str(pk) for pk in projects.values_list("project_id", flat=True)]
+        project_ids = [
+            str(pk) for pk in projects.values_list("project_id", flat=True)
+        ]
         if selected and len(set(selected)) != len(project_ids):
-            return Response({"error": "Unknown or inaccessible project."}, status=400)
+            return Response(
+                {"error": "Unknown or inaccessible project."}, status=400
+            )
 
         exporter = ExporterHistory.objects.create(
-            workspace=workspace, project=project_ids, initiated_by=request.user,
+            workspace=workspace,
+            project=project_ids,
+            initiated_by=request.user,
             provider=form.validated_data["provider"],
         )
-        try:
-            issue_export_task.delay(
-                provider=exporter.provider,
-                workspace_id=workspace.id,
-                project_ids=project_ids,
-                token_id=exporter.token,
-                multiple=form.validated_data["multiple"],
-                slug=slug,
+
+        def enqueue():
+            try:
+                issue_export_task.delay(
+                    provider=exporter.provider,
+                    workspace_id=workspace.id,
+                    project_ids=project_ids,
+                    token_id=exporter.token,
+                    multiple=form.validated_data["multiple"],
+                    slug=slug,
+                )
+            except OperationalError:
+                exporter.reason = "The export queue is unavailable."
+                ExporterHistory.objects.filter(
+                    pk=exporter.pk, status="queued"
+                ).update(status="failed", reason=exporter.reason)
+
+        transaction.on_commit(enqueue)
+        if exporter.reason:
+            return Response(
+                {"error": exporter.reason},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except OperationalError:
-            ExporterHistory.objects.filter(pk=exporter.pk, status="queued").update(
-                status="failed", reason="The export queue is unavailable."
-            )
-            return Response({"error": "The export queue is unavailable."}, status=503)
-        return Response({
-            "id": exporter.pk,
-            "message": "Once the export is ready you will be able to download it",
-        })
+        return Response(
+            {
+                "id": exporter.pk,
+                "message": "Once the export is ready you will be able to download it",
+            }
+        )
 
     def get(self, request, slug):
         exporter_history = ExporterHistory.objects.filter(

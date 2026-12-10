@@ -22,7 +22,9 @@ def write_json(output, rows):
     for index, values in enumerate(rows):
         if index:
             output.write(b",")
-        output.write(json.dumps(dict(zip(COLUMNS, values)), ensure_ascii=False).encode("utf-8"))
+        output.write(
+            json.dumps(dict(zip(COLUMNS, values)), ensure_ascii=False).encode("utf-8")
+        )
     output.write(b"]")
 
 
