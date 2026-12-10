@@ -126,7 +126,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	server := &http.Server{Addr: ":" + setting("PROXY_PORT", "8080"), Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
+	server := &http.Server{
+		Addr:              ":" + setting("PROXY_PORT", "8080"),
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       90 * time.Second,
+	}
 	cert, key := os.Getenv("PROXY_TLS_CERT"), os.Getenv("PROXY_TLS_KEY")
 	if (cert == "") != (key == "") {
 		log.Fatal("set both PROXY_TLS_CERT and PROXY_TLS_KEY")

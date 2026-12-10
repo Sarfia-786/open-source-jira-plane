@@ -11,6 +11,32 @@ permissions:
   contents: read
 
 jobs:
+  proxy:
+    name: Build and test reverse proxy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build production proxy image
+        run: docker build -t plane-proxy:ci apps/proxy
+      - name: Check container health and run routing tests
+        run: |
+          docker run -d --name proxy-ci --health-interval=1s plane-proxy:ci
+          trap 'docker rm -f proxy-ci' EXIT
+          for attempt in {1..15}; do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy ] && break
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy
+          docker cp proxy-ci:/usr/local/bin/plane-proxy "$RUNNER_TEMP/plane-proxy"
+          python -m pip install -r apps/proxy/tests/requirements.txt
+          PLANE_PROXY_BINARY="$RUNNER_TEMP/plane-proxy" python apps/proxy/tests/test_proxy.py
+
   frontend:
     name: Build Web and Space
     runs-on: ubuntu-24.04
