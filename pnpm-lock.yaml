@@ -21,11 +21,11 @@ importers:
         specifier: ^8.4.29
         version: 8.4.32
       prettier:
-        specifier: latest
-        version: 3.10.2
+        specifier: 3.1.1
+        version: 3.1.1
       prettier-plugin-tailwindcss:
         specifier: ^0.5.4
-        version: 0.5.9(prettier@3.10.2)
+        version: 0.5.9(prettier@3.1.1)
       tailwindcss:
         specifier: ^3.3.3
         version: 3.4.0
@@ -374,8 +374,8 @@ importers:
         specifier: ^8.3.0
         version: 8.10.0(eslint@7.32.0)
       eslint-config-turbo:
-        specifier: latest
-        version: 2.11.14(eslint@7.32.0)(turbo@1.11.3)
+        specifier: 1.11.2
+        version: 1.11.2(eslint@7.32.0)
       eslint-plugin-react:
         specifier: 7.31.8
         version: 7.31.8(eslint@7.32.0)
@@ -6441,15 +6441,13 @@ packages:
       eslint: 7.32.0
     dev: false
 
-  /eslint-config-turbo@2.11.14(eslint@7.32.0)(turbo@1.11.3):
-    resolution: {integrity: sha512-gNsJRLKsC5GRpa2V5zadfjS4wXcHK0UHOFwzpsOF1K5yng7OuceRf5o5qd1d4TBguG8gV9/eCtizGArf9ZFRDQ==}
+  /eslint-config-turbo@1.11.2(eslint@7.32.0):
+    resolution: {integrity: sha512-vqbyCH6kCHFoIAWUmGL61c0BfUQNz0XAl2RzAnEkSQ+PLXvEvuV2HsvL51UOzyyElfJlzZuh9T4BvUqb5KR9Eg==}
     peerDependencies:
       eslint: '>6.6.0'
-      turbo: '>2.0.0'
     dependencies:
       eslint: 7.32.0
-      eslint-plugin-turbo: 2.11.14(eslint@7.32.0)(turbo@1.11.3)
-      turbo: 1.11.3
+      eslint-plugin-turbo: 1.11.2(eslint@7.32.0)
     dev: false
 
   /eslint-import-resolver-node@0.3.9:
@@ -7147,15 +7145,13 @@ packages:
       string.prototype.matchall: 4.0.10
     dev: true
 
-  /eslint-plugin-turbo@2.11.14(eslint@7.32.0)(turbo@1.11.3):
-    resolution: {integrity: sha512-NzezS5WyMrn4I3fGQPhE+Cy899FfcNQYRVFTyDEA8sp8ieFi/lSNz8fQNEvHGOMctpN/GGZeTeWvbrS/tFKyBA==}
+  /eslint-plugin-turbo@1.11.2(eslint@7.32.0):
+    resolution: {integrity: sha512-U6DX+WvgGFiwEAqtOjm4Ejd9O4jsw8jlFNkQi0ywxbMnbiTie+exF4Z0F/B1ajtjjeZkBkgRnlU+UkoraBN+bw==}
     peerDependencies:
       eslint: '>6.6.0'
-      turbo: '>2.0.0'
     dependencies:
       dotenv: 16.0.3
       eslint: 7.32.0
-      turbo: 1.11.3
     dev: false
 
   /eslint-scope@5.1.1:
@@ -9629,7 +9625,7 @@ packages:
       prettier: 2.8.8
     dev: true
 
-  /prettier-plugin-tailwindcss@0.5.9(prettier@3.10.2):
+  /prettier-plugin-tailwindcss@0.5.9(prettier@3.1.1):
     resolution: {integrity: sha512-9x3t1s2Cjbut2QiP+O0mDqV3gLXTe2CgRlQDgucopVkUdw26sQi53p/q4qvGxMLBDfk/dcTV57Aa/zYwz9l8Ew==}
     engines: {node: '>=14.21.3'}
     peerDependencies:
@@ -9678,7 +9674,7 @@ packages:
       prettier-plugin-twig-melody:
         optional: true
     dependencies:
-      prettier: 3.10.2
+      prettier: 3.1.1
     dev: true
 
   /prettier@2.8.8:
@@ -9687,8 +9683,8 @@ packages:
     hasBin: true
     dev: true
 
-  /prettier@3.10.2:
-    resolution: {integrity: sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==}
+  /prettier@3.1.1:
+    resolution: {integrity: sha512-22UbSzg8luF4UuZtzgiUOfcGM8s4tjBv6dJRT7j275NXsy2jb4aJa4NNveul5x4eqlF1wuhuR2RElK71RvmVaw==}
     engines: {node: '>=14'}
     hasBin: true
     dev: true
@@ -11210,6 +11206,7 @@ packages:
     cpu: [x64]
     os: [darwin]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo-darwin-arm64@1.11.3:
@@ -11217,6 +11214,7 @@ packages:
     cpu: [arm64]
     os: [darwin]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo-linux-64@1.11.3:
@@ -11224,6 +11222,7 @@ packages:
     cpu: [x64]
     os: [linux]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo-linux-arm64@1.11.3:
@@ -11231,6 +11230,7 @@ packages:
     cpu: [arm64]
     os: [linux]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo-windows-64@1.11.3:
@@ -11238,6 +11238,7 @@ packages:
     cpu: [x64]
     os: [win32]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo-windows-arm64@1.11.3:
@@ -11245,6 +11246,7 @@ packages:
     cpu: [arm64]
     os: [win32]
     requiresBuild: true
+    dev: true
     optional: true
 
   /turbo@1.11.3:
@@ -11257,6 +11259,7 @@ packages:
       turbo-linux-arm64: 1.11.3
       turbo-windows-64: 1.11.3
       turbo-windows-arm64: 1.11.3
+    dev: true
 
   /type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}

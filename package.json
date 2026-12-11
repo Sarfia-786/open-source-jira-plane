@@ -15,7 +15,7 @@
     "autoprefixer": "^10.4.15",
     "eslint-config-custom": "workspace:*",
     "postcss": "^8.4.29",
-    "prettier": "latest",
+    "prettier": "3.1.1",
     "prettier-plugin-tailwindcss": "^0.5.4",
     "tailwindcss": "^3.3.3",
     "turbo": "^1.11.3"

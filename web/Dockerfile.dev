@@ -3,6 +3,7 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN npm install --global pnpm@8.15.9
 COPY . .
+ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
 RUN pnpm install --frozen-lockfile
 EXPOSE 3000
 VOLUME [ "/app/node_modules", "/app/web/node_modules" ]
