@@ -17,10 +17,10 @@
     "@emotion/styled": "^11.11.0",
     "@headlessui/react": "^1.7.13",
     "@mui/material": "^5.14.1",
-    "@plane/document-editor": "*",
-    "@plane/lite-text-editor": "*",
-    "@plane/rich-text-editor": "*",
-    "@plane/ui": "*",
+    "@plane/document-editor": "workspace:*",
+    "@plane/lite-text-editor": "workspace:*",
+    "@plane/rich-text-editor": "workspace:*",
+    "@plane/ui": "workspace:*",
     "@sentry/nextjs": "^7.85.0",
     "axios": "^1.3.4",
     "clsx": "^2.0.0",
@@ -50,9 +50,9 @@
     "@types/uuid": "^9.0.1",
     "@typescript-eslint/eslint-plugin": "^5.48.2",
     "eslint": "8.34.0",
-    "eslint-config-custom": "*",
+    "eslint-config-custom": "workspace:*",
     "eslint-config-next": "13.2.1",
-    "tailwind-config-custom": "*",
-    "tsconfig": "*"
+    "tailwind-config-custom": "workspace:*",
+    "tsconfig": "workspace:*"
   }
 }

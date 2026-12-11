@@ -29,8 +29,8 @@
     "react-dom": "18.2.0"
   },
   "dependencies": {
-    "@plane/editor-core": "*",
-    "@plane/editor-extensions": "*",
+    "@plane/editor-core": "workspace:*",
+    "@plane/editor-extensions": "workspace:*",
     "@tiptap/core": "^2.1.13",
     "@tiptap/extension-placeholder": "^2.1.13",
     "lucide-react": "^0.294.0"
@@ -42,8 +42,8 @@
     "eslint": "^7.32.0",
     "postcss": "^8.4.29",
     "react": "^18.2.0",
-    "tailwind-config-custom": "*",
-    "tsconfig": "*",
+    "tailwind-config-custom": "workspace:*",
+    "tsconfig": "workspace:*",
     "tsup": "^7.2.0",
     "typescript": "4.9.5"
   },
