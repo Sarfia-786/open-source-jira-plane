@@ -28,7 +28,7 @@
     "react-dom": "18.2.0"
   },
   "dependencies": {
-    "@plane/editor-core": "*",
+    "@plane/editor-core": "workspace:*",
     "@tiptap/core": "^2.1.13",
     "@tiptap/pm": "^2.1.13",
     "@tiptap/react": "^2.1.13",
@@ -43,8 +43,8 @@
     "@types/react-dom": "^18.2.17",
     "eslint": "8.36.0",
     "postcss": "^8.4.29",
-    "tailwind-config-custom": "*",
-    "tsconfig": "*",
+    "tailwind-config-custom": "workspace:*",
+    "tsconfig": "workspace:*",
     "tsup": "^7.2.0",
     "typescript": "4.9.5"
   },

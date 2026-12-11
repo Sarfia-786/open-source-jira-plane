@@ -29,8 +29,8 @@
     "react-dom": "18.2.0"
   },
   "dependencies": {
-    "@plane/editor-core": "*",
-    "@plane/ui": "*"
+    "@plane/editor-core": "workspace:*",
+    "@plane/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "18.15.3",
@@ -38,9 +38,9 @@
     "@types/react-dom": "^18.2.17",
     "eslint": "^7.32.0",
     "postcss": "^8.4.29",
-    "tailwind-config-custom": "*",
-    "eslint-config-custom": "*",
-    "tsconfig": "*",
+    "tailwind-config-custom": "workspace:*",
+    "eslint-config-custom": "workspace:*",
+    "tsconfig": "workspace:*",
     "tsup": "^7.2.0",
     "typescript": "4.9.5"
   },

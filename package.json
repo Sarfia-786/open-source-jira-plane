@@ -3,16 +3,6 @@
   "version": "0.15.0",
   "license": "AGPL-3.0",
   "private": true,
-  "workspaces": [
-    "web",
-    "space",
-    "packages/editor/*",
-    "packages/eslint-config-custom",
-    "packages/tailwind-config-custom",
-    "packages/tsconfig",
-    "packages/ui",
-    "packages/types"
-  ],
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --concurrency=13",
@@ -23,15 +13,17 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.15",
-    "eslint-config-custom": "*",
+    "eslint-config-custom": "workspace:*",
     "postcss": "^8.4.29",
-    "prettier": "latest",
+    "prettier": "3.1.1",
     "prettier-plugin-tailwindcss": "^0.5.4",
     "tailwindcss": "^3.3.3",
     "turbo": "^1.11.3"
   },
-  "resolutions": {
-    "@types/react": "18.2.42"
-  },
-  "packageManager": "yarn@1.22.19"
+  "packageManager": "pnpm@8.15.9",
+  "pnpm": {
+    "overrides": {
+      "@types/react": "18.2.42"
+    }
+  }
 }

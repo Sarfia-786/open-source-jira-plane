@@ -1,12 +1,10 @@
-FROM node:18-alpine
+FROM node:18.20.8-alpine
 RUN apk add --no-cache libc6-compat
-# Set working directory
 WORKDIR /app
-
-
+RUN npm install --global pnpm@8.15.9
 COPY . .
-RUN yarn global add turbo
-RUN yarn install
+ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
+RUN pnpm install --frozen-lockfile
 EXPOSE 3000
 VOLUME [ "/app/node_modules", "/app/web/node_modules" ]
-CMD ["yarn", "dev", "--filter=web"]
+CMD ["pnpm", "dev", "--filter=web"]
