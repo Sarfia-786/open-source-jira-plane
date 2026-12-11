@@ -16,3 +16,4 @@ out/
 **/out/
 dist/
 **/dist/
+.pnpm-store/

@@ -35,12 +35,12 @@ See the [self-hosting guide](deploy/selfhost/README.md) for the installer and up
 
 Run `bash setup.sh` in the repository root to create the local environment files. Start the development stack with `docker compose -f docker-compose-local.yml up --build -d`. The local Compose file mounts the application source for development.
 
-The frontend uses Node.js 18 and Yarn 1.22.19. Run the same production build checks as CI with:
+The frontend uses Node.js 18.20.8 and pnpm 8.15.9. Run the same production build checks as CI with:
 
 ```sh
-yarn install --frozen-lockfile --non-interactive
-yarn build --filter=web
-yarn build --filter=space
+corepack enable
+pnpm install --frozen-lockfile
+pnpm build
 python3 -m compileall apiserver/plane
 ```
 

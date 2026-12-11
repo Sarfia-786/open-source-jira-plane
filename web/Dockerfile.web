@@ -2,17 +2,20 @@ FROM node:18.20.8-bookworm-slim AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-FROM base AS builder
-RUN yarn global add turbo@1.11.3
+FROM base AS tooling
+RUN npm install --global pnpm@8.15.9
+
+FROM tooling AS builder
+RUN npm install --global turbo@1.11.3
 COPY . .
 RUN turbo prune --scope=web --docker
 
-FROM base AS installer
-COPY .gitignore .gitignore
+FROM tooling AS installer
+COPY .npmrc pnpm-workspace.yaml ./
 COPY --from=builder /app/out/json/ .
-COPY --from=builder /app/out/yarn.lock ./yarn.lock
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
-RUN yarn install --frozen-lockfile --non-interactive --network-timeout 500000
+RUN pnpm install --frozen-lockfile
 
 COPY --from=builder /app/out/full/ .
 COPY turbo.json turbo.json
@@ -23,7 +26,7 @@ ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
 ARG NEXT_PUBLIC_DEPLOY_URL
 ARG NEXT_PUBLIC_POSTHOG_ENABLED
 ARG NEXT_PUBLIC_CRISP_ID
-RUN yarn turbo run build --filter=web
+RUN pnpm exec turbo run build --filter=web
 
 FROM base AS runner
 ENV NODE_ENV=production HOSTNAME=0.0.0.0
