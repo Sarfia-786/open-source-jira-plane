@@ -1,13 +1,12 @@
 from django.urls import path
 
+from plane.authentication.password import ChangePasswordEndpoint, SetUserPasswordEndpoint
 from plane.app.views import (
     ## User
     UserEndpoint,
     UpdateUserOnBoardedEndpoint,
     UpdateUserTourCompletedEndpoint,
     UserActivityEndpoint,
-    ChangePasswordEndpoint,
-    SetUserPasswordEndpoint,
     ## End User
     ## Workspaces
     UserWorkSpacesEndpoint,

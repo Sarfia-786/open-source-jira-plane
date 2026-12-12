@@ -17,6 +17,7 @@ from plane.license.models import Instance, InstanceAdmin
 from plane.utils.paginator import BasePaginator
 
 
+from django.contrib.auth import logout
 from django.db.models import Q, F, Count, Case, When, IntegerField
 
 
@@ -141,6 +142,7 @@ class UserEndpoint(BaseViewSet):
             "workspace_invite": False,
         }
         user.save()
+        logout(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

@@ -42,11 +42,13 @@ export const SignInRoot = observer(() => {
 
   const { data: envConfig } = useSWR("APP_CONFIG", () => appConfig.envConfig());
 
+  if (!envConfig) return null;
+
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
   return (
     <>
       <div className="mx-auto flex flex-col">
-        {envConfig?.is_self_managed ? (
+        {!envConfig?.magic_login ? (
           <SelfHostedSignInForm
             email={email}
             updateEmail={(newEmail) => setEmail(newEmail)}

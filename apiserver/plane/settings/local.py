@@ -29,3 +29,5 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:4000",
     "http://127.0.0.1:4000",
 ]
+
+CSRF_TRUSTED_ORIGINS = [WEB_URL, *CORS_ALLOWED_ORIGINS]

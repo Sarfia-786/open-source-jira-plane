@@ -101,6 +101,12 @@ export class UserRootStore implements IUserRootStore {
       runInAction(() => {
         this.currentUserLoader = false;
         this.currentUserError = error;
+        if ((error as { status?: number })?.status === 401) {
+          this.isUserLoggedIn = false;
+          this.currentUser = null;
+          this.currentUserSettings = null;
+          this.isUserInstanceAdmin = null;
+        }
       });
       throw error;
     }

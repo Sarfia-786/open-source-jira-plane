@@ -91,9 +91,14 @@ class UserStore implements IUserStore {
         });
       return response;
     } catch (error) {
-      console.error("Failed to fetch current user", error);
-      this.loader = false;
-      this.error = error;
+      runInAction(() => {
+        this.loader = false;
+        if ((error as { status?: number })?.status === 401) {
+          this.currentUser = null;
+        } else {
+          this.error = error;
+        }
+      });
     }
   };
 }

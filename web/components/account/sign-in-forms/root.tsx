@@ -36,11 +36,11 @@ export const SignInRoot = observer(() => {
   } = useApplication();
   const { captureEvent } = useEventTracker();
   // derived values
-  const isSmtpConfigured = envConfig?.is_smtp_configured;
+  const magicEnabled = envConfig?.magic_login;
 
   // step 1 submit handler- email verification
   const handleEmailVerification = (isPasswordAutoset: boolean) => {
-    if (isSmtpConfigured && isPasswordAutoset) setSignInStep(ESignInSteps.UNIQUE_CODE);
+    if (magicEnabled && isPasswordAutoset) setSignInStep(ESignInSteps.UNIQUE_CODE);
     else setSignInStep(ESignInSteps.PASSWORD);
   };
 
@@ -58,9 +58,9 @@ export const SignInRoot = observer(() => {
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
 
   useEffect(() => {
-    if (isSmtpConfigured) setSignInStep(ESignInSteps.EMAIL);
+    if (magicEnabled) setSignInStep(ESignInSteps.EMAIL);
     else setSignInStep(ESignInSteps.PASSWORD);
-  }, [isSmtpConfigured]);
+  }, [magicEnabled]);
 
   return (
     <>
@@ -107,22 +107,21 @@ export const SignInRoot = observer(() => {
           )}
         </>
       </div>
-      {isOAuthEnabled &&
-        (signInStep === ESignInSteps.EMAIL || (!isSmtpConfigured && signInStep === ESignInSteps.PASSWORD)) && (
-          <>
-            <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_in" />
-            <p className="text-xs text-onboarding-text-300 text-center mt-6">
-              Don{"'"}t have an account?{" "}
-              <Link
-                href="/accounts/sign-up"
-                onClick={() => captureEvent(NAVIGATE_TO_SIGNUP, {})}
-                className="text-custom-primary-100 font-medium underline"
-              >
-                Sign up
-              </Link>
-            </p>
-          </>
-        )}
+      {(signInStep === ESignInSteps.EMAIL || (!magicEnabled && signInStep === ESignInSteps.PASSWORD)) && (
+        <>
+          {isOAuthEnabled && <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_in" />}
+          <p className="text-xs text-onboarding-text-300 text-center mt-6">
+            Don{"'"}t have an account?{" "}
+            <Link
+              href="/accounts/sign-up"
+              onClick={() => captureEvent(NAVIGATE_TO_SIGNUP, {})}
+              className="text-custom-primary-100 font-medium underline"
+            >
+              Sign up
+            </Link>
+          </p>
+        </>
+      )}
       <LatestFeatureBlock />
     </>
   );

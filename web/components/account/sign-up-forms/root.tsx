@@ -22,7 +22,7 @@ export enum ESignUpSteps {
   OPTIONAL_SET_PASSWORD = "OPTIONAL_SET_PASSWORD",
 }
 
-const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL];
+const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL, ESignUpSteps.PASSWORD];
 
 export const SignUpRoot = observer(() => {
   // states
@@ -53,9 +53,9 @@ export const SignUpRoot = observer(() => {
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
 
   useEffect(() => {
-    if (envConfig?.is_smtp_configured) setSignInStep(ESignUpSteps.EMAIL);
+    if (envConfig?.magic_login) setSignInStep(ESignUpSteps.EMAIL);
     else setSignInStep(ESignUpSteps.PASSWORD);
-  }, [envConfig?.is_smtp_configured]);
+  }, [envConfig?.magic_login]);
 
   return (
     <>
@@ -84,9 +84,9 @@ export const SignUpRoot = observer(() => {
           )}
         </>
       </div>
-      {isOAuthEnabled && signInStep && OAUTH_ENABLED_STEPS.includes(signInStep) && (
+      {signInStep && OAUTH_ENABLED_STEPS.includes(signInStep) && (
         <>
-          <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />
+          {isOAuthEnabled && <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />}
           <p className="text-xs text-onboarding-text-300 text-center mt-6">
             Already using Plane?{" "}
             <Link
