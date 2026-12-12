@@ -118,7 +118,7 @@ export const ProjectSidebarList: FC = observer(() => {
             {(provided) => (
               <div ref={provided.innerRef} {...provided.droppableProps}>
                 {favoriteProjects && favoriteProjects.length > 0 && (
-                  <Disclosure as="div" className="flex flex-col" defaultOpen>
+                  <Disclosure key={String(isCollapsed)} as="div" className="flex flex-col" defaultOpen>
                     {({ open }) => (
                       <>
                         {!isCollapsed && (
@@ -137,7 +137,8 @@ export const ProjectSidebarList: FC = observer(() => {
                             </Disclosure.Button>
                             {isAuthorizedUser && (
                               <button
-                                className="opacity-0 group-hover:opacity-100"
+                                aria-label="Create project"
+                                className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                                 onClick={() => {
                                   setTrackElement("APP_SIDEBAR_FAVORITES_BLOCK");
                                   setIsFavoriteProjectCreate(true);
@@ -174,7 +175,6 @@ export const ProjectSidebarList: FC = observer(() => {
                                       provided={provided}
                                       snapshot={snapshot}
                                       handleCopyText={() => handleCopyText(projectId)}
-                                      shortContextMenu
                                     />
                                   </div>
                                 )}
@@ -196,7 +196,7 @@ export const ProjectSidebarList: FC = observer(() => {
             {(provided) => (
               <div ref={provided.innerRef} {...provided.droppableProps}>
                 {joinedProjects && joinedProjects.length > 0 && (
-                  <Disclosure as="div" className="flex flex-col" defaultOpen>
+                  <Disclosure key={String(isCollapsed)} as="div" className="flex flex-col" defaultOpen>
                     {({ open }) => (
                       <>
                         {!isCollapsed && (
@@ -215,7 +215,8 @@ export const ProjectSidebarList: FC = observer(() => {
                             </Disclosure.Button>
                             {isAuthorizedUser && (
                               <button
-                                className="opacity-0 group-hover:opacity-100"
+                                aria-label="Create project"
+                                className="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                                 onClick={() => {
                                   setTrackElement("Sidebar");
                                   setIsFavoriteProjectCreate(false);

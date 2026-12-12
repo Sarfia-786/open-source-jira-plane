@@ -61,7 +61,10 @@ export const SidebarCollapseButton = observer(({ shortcut = false }: { shortcut?
       }`}
       onClick={() => theme.toggleSidebar()}
     >
-      <MoveLeft aria-hidden className={`h-3.5 w-3.5 motion-safe:duration-300 ${theme.sidebarCollapsed ? "rotate-180" : ""}`} />
+      <MoveLeft
+        aria-hidden
+        className={`h-3.5 w-3.5 motion-safe:duration-300 ${theme.sidebarCollapsed ? "rotate-180" : ""}`}
+      />
     </button>
   );
 });

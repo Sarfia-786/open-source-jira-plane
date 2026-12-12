@@ -43,7 +43,13 @@ export const WorkspaceSidebarMenu = observer(() => {
       {SIDEBAR_MENU_ITEMS.map(
         (link) =>
           workspaceMemberInfo >= link.access && (
-            <Link key={link.key} aria-label={link.label} className="block rounded-md focus-visible:ring-2 focus-visible:ring-custom-primary-100" href={`/${workspaceSlug}${link.href}`} onClick={() => handleLinkClick(link.key)}>
+            <Link
+              key={link.key}
+              aria-label={link.label}
+              className="block rounded-md focus-visible:ring-2 focus-visible:ring-custom-primary-100"
+              href={`/${workspaceSlug}${link.href}`}
+              onClick={() => handleLinkClick(link.key)}
+            >
               <span className="my-1 block w-full">
                 <Tooltip
                   tooltipContent={link.label}
