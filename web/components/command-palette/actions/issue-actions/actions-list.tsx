@@ -173,20 +173,19 @@ export const CommandPaletteIssueActions = observer(({ issue, project, menu, cont
           </>
         ) : null;
       case "estimate":
+        if (!points) return null;
         return (
-          !!points && (
-            <>
-              {points.map((point) => (
-                <Option
-                  key={point.id}
-                  label={point.value}
-                  checked={issue.estimate_point === point.key}
-                  onSelect={() => update({ estimate_point: point.key })}
-                />
-              ))}
-              <Option label="Clear estimate" onSelect={() => update({ estimate_point: null })} />
-            </>
-          )
+          <>
+            {points.map((point) => (
+              <Option
+                key={point.id}
+                label={point.value}
+                checked={issue.estimate_point === point.key}
+                onSelect={() => update({ estimate_point: point.key })}
+              />
+            ))}
+            <Option label="Clear estimate" onSelect={() => update({ estimate_point: null })} />
+          </>
         );
       case "start":
       case "target": {
