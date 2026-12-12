@@ -72,7 +72,7 @@ export const DeclineIssueModal: React.FC<Props> = ({ isOpen, onClose, data, onSu
                       <span className="break-words font-medium text-custom-text-100">
                         {getProjectById(data?.project_id)?.identifier}-{data?.sequence_id}
                       </span>
-                      {""}? This action cannot be undone.
+                      {""}? This request will stay out of boards and cycles.
                     </p>
                   </span>
                   <div className="flex justify-end gap-2">

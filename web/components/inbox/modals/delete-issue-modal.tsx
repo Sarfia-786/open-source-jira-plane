@@ -75,7 +75,7 @@ export const DeleteInboxIssueModal: React.FC<Props> = observer(({ isOpen, onClos
                       <span className="break-words font-medium text-custom-text-100">
                         {getProjectById(data?.project_id)?.identifier}-{data?.sequence_id}
                       </span>
-                      {""}? The issue will only be deleted from the inbox and this action cannot be undone.
+                      {""}? Accepted work stays on the board. Unaccepted requests will be permanently deleted.
                     </p>
                   </span>
                   <div className="flex justify-end gap-2">

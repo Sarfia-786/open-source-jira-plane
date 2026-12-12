@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Module imports
+from plane.utils.board_issues import active_issue_ids, board_metrics
 from . import BaseViewSet, BaseAPIView, WebhookMixin
 from plane.app.serializers import (
     ModuleWriteSerializer,
@@ -86,65 +87,7 @@ class ModuleViewSet(WebhookMixin, BaseViewSet):
                     ),
                 )
             )
-            .annotate(
-                total_issues=Count(
-                    "issue_module",
-                    filter=Q(
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                ),
-            )
-            .annotate(
-                completed_issues=Count(
-                    "issue_module__issue__state__group",
-                    filter=Q(
-                        issue_module__issue__state__group="completed",
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                cancelled_issues=Count(
-                    "issue_module__issue__state__group",
-                    filter=Q(
-                        issue_module__issue__state__group="cancelled",
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                started_issues=Count(
-                    "issue_module__issue__state__group",
-                    filter=Q(
-                        issue_module__issue__state__group="started",
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                unstarted_issues=Count(
-                    "issue_module__issue__state__group",
-                    filter=Q(
-                        issue_module__issue__state__group="unstarted",
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                backlog_issues=Count(
-                    "issue_module__issue__state__group",
-                    filter=Q(
-                        issue_module__issue__state__group="backlog",
-                        issue_module__issue__archived_at__isnull=True,
-                        issue_module__issue__is_draft=False,
-                    ),
-                )
-            )
+            .annotate(**board_metrics("issue_module"))
             .order_by("-is_favorite", "-created_at")
         )
 
@@ -178,7 +121,7 @@ class ModuleViewSet(WebhookMixin, BaseViewSet):
         queryset = self.get_queryset().get(pk=pk)
 
         assignee_distribution = (
-            Issue.objects.filter(
+            Issue.issue_objects.filter(
                 issue_module__module_id=pk,
                 workspace__slug=slug,
                 project_id=project_id,
@@ -228,7 +171,7 @@ class ModuleViewSet(WebhookMixin, BaseViewSet):
         )
 
         label_distribution = (
-            Issue.objects.filter(
+            Issue.issue_objects.filter(
                 issue_module__module_id=pk,
                 workspace__slug=slug,
                 project_id=project_id,
@@ -383,7 +326,7 @@ class ModuleIssueViewSet(WebhookMixin, BaseViewSet):
 
     # create multiple issues inside a module
     def create_module_issues(self, request, slug, project_id, module_id):
-        issues = request.data.get("issues", [])
+        issues = active_issue_ids(project_id, request.data.get("issues", []))
         if not len(issues):
             return Response(
                 {"error": "Issues are required"},
@@ -427,6 +370,7 @@ class ModuleIssueViewSet(WebhookMixin, BaseViewSet):
 
     # create multiple module inside an issue
     def create_issue_modules(self, request, slug, project_id, issue_id):
+        active_issue_ids(project_id, [issue_id])
         modules = request.data.get("modules", [])
         if not len(modules):
             return Response(

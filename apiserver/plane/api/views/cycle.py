@@ -2,7 +2,7 @@
 import json
 
 # Django imports
-from django.db.models import Q, Count, Sum, Prefetch, F, OuterRef, Func
+from django.db.models import Q, Prefetch, F, OuterRef, Func
 from django.utils import timezone
 from django.core import serializers
 
@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Module imports
+from plane.utils.board_issues import active_issue_ids, board_metrics
 from .base import BaseAPIView, WebhookMixin
 from plane.db.models import (
     Cycle,
@@ -49,88 +50,7 @@ class CycleAPIEndpoint(WebhookMixin, BaseAPIView):
             .select_related("project")
             .select_related("workspace")
             .select_related("owned_by")
-            .annotate(
-                total_issues=Count(
-                    "issue_cycle",
-                    filter=Q(
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                completed_issues=Count(
-                    "issue_cycle__issue__state__group",
-                    filter=Q(
-                        issue_cycle__issue__state__group="completed",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                cancelled_issues=Count(
-                    "issue_cycle__issue__state__group",
-                    filter=Q(
-                        issue_cycle__issue__state__group="cancelled",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                started_issues=Count(
-                    "issue_cycle__issue__state__group",
-                    filter=Q(
-                        issue_cycle__issue__state__group="started",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                unstarted_issues=Count(
-                    "issue_cycle__issue__state__group",
-                    filter=Q(
-                        issue_cycle__issue__state__group="unstarted",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                backlog_issues=Count(
-                    "issue_cycle__issue__state__group",
-                    filter=Q(
-                        issue_cycle__issue__state__group="backlog",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                total_estimates=Sum("issue_cycle__issue__estimate_point")
-            )
-            .annotate(
-                completed_estimates=Sum(
-                    "issue_cycle__issue__estimate_point",
-                    filter=Q(
-                        issue_cycle__issue__state__group="completed",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
-            .annotate(
-                started_estimates=Sum(
-                    "issue_cycle__issue__estimate_point",
-                    filter=Q(
-                        issue_cycle__issue__state__group="started",
-                        issue_cycle__issue__archived_at__isnull=True,
-                        issue_cycle__issue__is_draft=False,
-                    ),
-                )
-            )
+            .annotate(**board_metrics("issue_cycle"))
             .order_by(self.kwargs.get("order_by", "-created_at"))
             .distinct()
         )
@@ -391,7 +311,7 @@ class CycleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
             .filter(workspace__slug=self.kwargs.get("slug"))
             .filter(project_id=self.kwargs.get("project_id"))
             .filter(project__project_projectmember__member=self.request.user)
-            .filter(cycle_id=self.kwargs.get("cycle_id"))
+            .filter(cycle_id=self.kwargs.get("cycle_id"), issue_id__in=Issue.issue_objects.values("pk"))
             .select_related("project")
             .select_related("workspace")
             .select_related("cycle")
@@ -451,13 +371,7 @@ class CycleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
         )
 
     def post(self, request, slug, project_id, cycle_id):
-        issues = request.data.get("issues", [])
-
-        if not issues:
-            return Response(
-                {"error": "Issues are required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        issues = active_issue_ids(project_id, request.data.get("issues", []))
 
         cycle = Cycle.objects.get(
             workspace__slug=slug, project_id=project_id, pk=cycle_id
@@ -474,34 +388,28 @@ class CycleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        issues = Issue.objects.filter(
-            pk__in=issues, workspace__slug=slug, project_id=project_id
-        ).values_list("id", flat=True)
-
-        # Get all CycleIssues already created
-        cycle_issues = list(CycleIssue.objects.filter(issue_id__in=issues))
+        existing = {
+            str(link.issue_id): link
+            for link in CycleIssue.objects.filter(issue_id__in=issues)
+        }
         update_cycle_issue_activity = []
         record_to_create = []
         records_to_update = []
 
         for issue in issues:
-            cycle_issue = [
-                cycle_issue
-                for cycle_issue in cycle_issues
-                if str(cycle_issue.issue_id) in issues
-            ]
+            cycle_issue = existing.get(issue)
             # Update only when cycle changes
-            if len(cycle_issue):
-                if cycle_issue[0].cycle_id != cycle_id:
+            if cycle_issue:
+                if cycle_issue.cycle_id != cycle_id:
                     update_cycle_issue_activity.append(
                         {
-                            "old_cycle_id": str(cycle_issue[0].cycle_id),
+                            "old_cycle_id": str(cycle_issue.cycle_id),
                             "new_cycle_id": str(cycle_id),
-                            "issue_id": str(cycle_issue[0].issue_id),
+                            "issue_id": str(cycle_issue.issue_id),
                         }
                     )
-                    cycle_issue[0].cycle_id = cycle_id
-                    records_to_update.append(cycle_issue[0])
+                    cycle_issue.cycle_id = cycle_id
+                    records_to_update.append(cycle_issue)
             else:
                 record_to_create.append(
                     CycleIssue(
@@ -614,6 +522,7 @@ class TransferCycleIssueAPIEndpoint(BaseAPIView):
             project_id=project_id,
             workspace__slug=slug,
             issue__state__group__in=["backlog", "unstarted", "started"],
+            issue_id__in=Issue.issue_objects.values("pk"),
         )
 
         updated_cycles = []

@@ -26,7 +26,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
   const router = useRouter();
   // hooks
   const {
-    issues: { fetchInboxIssueById, updateInboxIssue, removeInboxIssue },
+    issues: { getInboxIssueByIssueId, fetchInboxIssueById, updateInboxIssue, removeInboxIssue },
   } = useInboxIssues();
   const {
     issue: { getIssueById },
@@ -150,6 +150,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
       </div>
       <div className="h-full w-1/3 space-y-5 overflow-hidden border-l border-custom-border-300 py-5">
         <InboxIssueDetailsSidebar
+          accepted={getInboxIssueByIssueId(inboxId, issueId)?.status === 1}
           workspaceSlug={workspaceSlug}
           projectId={projectId}
           issueId={issueId}

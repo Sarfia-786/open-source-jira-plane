@@ -1,6 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
+import { startOfTomorrow } from "date-fns";
 import DatePicker from "react-datepicker";
 import { Popover } from "@headlessui/react";
 // hooks
@@ -54,7 +55,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
   const { setToastAlert } = useToast();
 
   // states
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() => startOfTomorrow());
   const [selectDuplicateIssue, setSelectDuplicateIssue] = useState(false);
   const [acceptIssueModal, setAcceptIssueModal] = useState(false);
   const [declineIssueModal, setDeclineIssueModal] = useState(false);
@@ -92,7 +93,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
               id: inboxIssueId,
               state: "SUCCESS",
               element: "Inbox page",
-            }
+            },
           });
           router.push({
             pathname: `/${workspaceSlug}/projects/${projectId}/inbox/${inboxId}`,
@@ -168,15 +169,13 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
 
   const isAllowed = !!currentProjectRole && currentProjectRole >= EUserProjectRoles.MEMBER;
 
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
   useEffect(() => {
-    if (!issueStatus || !issueStatus.snoozed_till) return;
-    setDate(new Date(issueStatus.snoozed_till));
-  }, [issueStatus]);
+    const saved = issueStatus?.snoozed_till && new Date(issueStatus.snoozed_till);
+    setDate(saved && saved > new Date() ? saved : startOfTomorrow());
+  }, [inboxIssueId, issueStatus?.snoozed_till]);
 
   if (!issueStatus || !issue || !inboxIssues) return <></>;
+  const canTriage = isAllowed && (issueStatus.status === -2 || issueStatus.status === 0);
   return (
     <>
       {issue && (
@@ -255,7 +254,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {isAllowed && (issueStatus.status === 0 || issueStatus.status === -2) && (
+            {canTriage && (
               <div className="flex-shrink-0">
                 <Popover className="relative">
                   <Popover.Button as="button" type="button">
@@ -273,7 +272,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
                             setDate(val);
                           }}
                           dateFormat="dd-MM-yyyy"
-                          minDate={tomorrow}
+                          minDate={startOfTomorrow()}
                           inline
                         />
                         <Button
@@ -295,7 +294,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
               </div>
             )}
 
-            {isAllowed && issueStatus.status === -2 && (
+            {canTriage && (
               <div className="flex-shrink-0">
                 <Button
                   variant="neutral-primary"
@@ -308,7 +307,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
               </div>
             )}
 
-            {isAllowed && (issueStatus.status === 0 || issueStatus.status === -2) && (
+            {canTriage && (
               <div className="flex-shrink-0">
                 <Button
                   variant="neutral-primary"
@@ -321,7 +320,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
               </div>
             )}
 
-            {isAllowed && issueStatus.status === -2 && (
+            {canTriage && (
               <div className="flex-shrink-0">
                 <Button
                   variant="neutral-primary"

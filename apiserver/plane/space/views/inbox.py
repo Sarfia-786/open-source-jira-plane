@@ -3,7 +3,7 @@ import json
 
 # Django import
 from django.utils import timezone
-from django.db.models import Q, OuterRef, Func, F, Prefetch
+from django.db.models import OuterRef, Func, F, Prefetch
 from django.core.serializers.json import DjangoJSONEncoder
 
 # Third party imports
@@ -15,7 +15,6 @@ from .base import BaseViewSet
 from plane.db.models import (
     InboxIssue,
     Issue,
-    State,
     IssueLink,
     IssueAttachment,
     ProjectDeployBoard,
@@ -26,6 +25,8 @@ from plane.app.serializers import (
     IssueCreateSerializer,
     IssueStateInboxSerializer,
 )
+from plane.app.views.intake import operations
+from django.shortcuts import get_object_or_404
 from plane.utils.issue_filters import issue_filters
 from plane.bgtasks.issue_activites_task import issue_activity
 
@@ -38,36 +39,24 @@ class InboxIssuePublicViewSet(BaseViewSet):
         "status",
     ]
 
-    def get_queryset(self):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=self.kwargs.get("slug"),
-            project_id=self.kwargs.get("project_id"),
+    def published_inbox(self):
+        board = get_object_or_404(
+            ProjectDeployBoard.objects.select_related("inbox"),
+            workspace__slug=self.kwargs["slug"],
+            project_id=self.kwargs["project_id"],
+            inbox_id=self.kwargs["inbox_id"],
+            inbox__project_id=self.kwargs["project_id"],
         )
-        if project_deploy_board is not None:
-            return self.filter_queryset(
-                super()
-                .get_queryset()
-                .filter(
-                    Q(snoozed_till__gte=timezone.now())
-                    | Q(snoozed_till__isnull=True),
-                    project_id=self.kwargs.get("project_id"),
-                    workspace__slug=self.kwargs.get("slug"),
-                    inbox_id=self.kwargs.get("inbox_id"),
-                )
-                .select_related("issue", "workspace", "project")
-            )
-        return InboxIssue.objects.none()
+        return board.inbox
+
+    def get_queryset(self):
+        return InboxIssue.objects.filter(
+            inbox=self.published_inbox(), project_id=self.kwargs["project_id"],
+            workspace__slug=self.kwargs["slug"],
+        )
 
     def list(self, request, slug, project_id, inbox_id):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=slug, project_id=project_id
-        )
-        if project_deploy_board.inbox is None:
-            return Response(
-                {"error": "Inbox is not enabled for this Project Board"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+        self.published_inbox()
         filters = issue_filters(request.query_params, "GET")
         issues = (
             Issue.objects.filter(
@@ -105,8 +94,8 @@ class InboxIssuePublicViewSet(BaseViewSet):
             .prefetch_related(
                 Prefetch(
                     "issue_inbox",
-                    queryset=InboxIssue.objects.only(
-                        "status", "duplicate_to", "snoozed_till", "source"
+                    queryset=InboxIssue.objects.filter(inbox_id=inbox_id).only(
+                        "issue_id", "status", "duplicate_to", "snoozed_till", "source"
                     ),
                 )
             )
@@ -118,92 +107,11 @@ class InboxIssuePublicViewSet(BaseViewSet):
         )
 
     def create(self, request, slug, project_id, inbox_id):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=slug, project_id=project_id
-        )
-        if project_deploy_board.inbox is None:
-            return Response(
-                {"error": "Inbox is not enabled for this Project Board"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if not request.data.get("issue", {}).get("name", False):
-            return Response(
-                {"error": "Name is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Check for valid priority
-        if not request.data.get("issue", {}).get("priority", "none") in [
-            "low",
-            "medium",
-            "high",
-            "urgent",
-            "none",
-        ]:
-            return Response(
-                {"error": "Invalid priority"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Create or get state
-        state, _ = State.objects.get_or_create(
-            name="Triage",
-            group="backlog",
-            description="Default state for managing all Inbox Issues",
-            project_id=project_id,
-            color="#ff7700",
-        )
-
-        # create an issue
-        issue = Issue.objects.create(
-            name=request.data.get("issue", {}).get("name"),
-            description=request.data.get("issue", {}).get("description", {}),
-            description_html=request.data.get("issue", {}).get(
-                "description_html", "<p></p>"
-            ),
-            priority=request.data.get("issue", {}).get("priority", "low"),
-            project_id=project_id,
-            state=state,
-        )
-
-        # Create an Issue Activity
-        issue_activity.delay(
-            type="issue.activity.created",
-            requested_data=json.dumps(request.data, cls=DjangoJSONEncoder),
-            actor_id=str(request.user.id),
-            issue_id=str(issue.id),
-            project_id=str(project_id),
-            current_instance=None,
-            epoch=int(timezone.now().timestamp()),
-        )
-        # create an inbox issue
-        InboxIssue.objects.create(
-            inbox_id=inbox_id,
-            project_id=project_id,
-            issue=issue,
-            source=request.data.get("source", "in-app"),
-        )
-
-        serializer = IssueStateInboxSerializer(issue)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        entry = operations.submit(request, self.published_inbox())
+        return Response(IssueStateInboxSerializer(entry.issue).data)
 
     def partial_update(self, request, slug, project_id, inbox_id, pk):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=slug, project_id=project_id
-        )
-        if project_deploy_board.inbox is None:
-            return Response(
-                {"error": "Inbox is not enabled for this Project Board"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        inbox_issue = InboxIssue.objects.get(
-            pk=pk,
-            workspace__slug=slug,
-            project_id=project_id,
-            inbox_id=inbox_id,
-        )
+        inbox_issue = get_object_or_404(self.get_queryset(), pk=pk)
         # Get the project member
         if str(inbox_issue.created_by_id) != str(request.user.id):
             return Response(
@@ -212,7 +120,9 @@ class InboxIssuePublicViewSet(BaseViewSet):
             )
 
         # Get issue data
-        issue_data = request.data.pop("issue", False)
+        issue_data = request.data.get("issue", {})
+        if not isinstance(issue_data, dict) or "status" in request.data:
+            return Response({"error": "Invalid submission edit."}, status=400)
 
         issue = Issue.objects.get(
             pk=inbox_issue.issue_id,
@@ -256,51 +166,9 @@ class InboxIssuePublicViewSet(BaseViewSet):
         )
 
     def retrieve(self, request, slug, project_id, inbox_id, pk):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=slug, project_id=project_id
-        )
-        if project_deploy_board.inbox is None:
-            return Response(
-                {"error": "Inbox is not enabled for this Project Board"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        inbox_issue = InboxIssue.objects.get(
-            pk=pk,
-            workspace__slug=slug,
-            project_id=project_id,
-            inbox_id=inbox_id,
-        )
-        issue = Issue.objects.get(
-            pk=inbox_issue.issue_id,
-            workspace__slug=slug,
-            project_id=project_id,
-        )
-        serializer = IssueStateInboxSerializer(issue)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        entry = get_object_or_404(self.get_queryset(), pk=pk)
+        return Response(IssueStateInboxSerializer(entry.issue).data)
 
     def destroy(self, request, slug, project_id, inbox_id, pk):
-        project_deploy_board = ProjectDeployBoard.objects.get(
-            workspace__slug=slug, project_id=project_id
-        )
-        if project_deploy_board.inbox is None:
-            return Response(
-                {"error": "Inbox is not enabled for this Project Board"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        inbox_issue = InboxIssue.objects.get(
-            pk=pk,
-            workspace__slug=slug,
-            project_id=project_id,
-            inbox_id=inbox_id,
-        )
-
-        if str(inbox_issue.created_by_id) != str(request.user.id):
-            return Response(
-                {"error": "You cannot delete inbox issue"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        inbox_issue.delete()
+        operations.remove(request, self.published_inbox(), pk=pk, public=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
