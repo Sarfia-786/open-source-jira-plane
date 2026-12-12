@@ -28,7 +28,7 @@ class NavigationTests(unittest.TestCase):
         cls.playwright.stop()
 
     def setUp(self):
-        self.page = self.browser.new_page(viewport={"width": 1366, "height": 820})
+        self.page = self.browser.new_page(has_touch=True, viewport={"width": 1366, "height": 820})
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(5000)
         self.page.route("**/*", self.respond)
@@ -96,6 +96,7 @@ class NavigationTests(unittest.TestCase):
         inbox = {"id": "triage", "project": "alpha", "name": "Inbox", "pending_issue_count": 3}
         fixtures = {
             "/api/instances/": {"is_setup_done": True, "is_signup_screen_visited": True},
+            "/api/instances/admins/": [{"user_detail": user}],
             "/api/configs/": {"email_password_login": True},
             "/api/users/me/": user,
             "/api/users/me/instance-admin/": {"is_instance_admin": True},
@@ -114,7 +115,7 @@ class NavigationTests(unittest.TestCase):
             data = {"role": 10 if "/beta/" in path else 20, "member": user}
         elif path.endswith("user-properties/"):
             data = {"filters": {}, "display_filters": {"layout": "list"}, "display_properties": {}}
-        elif path.rstrip("/").endswith(("/issues", "/users/notifications")):
+        elif path.rstrip("/").endswith("/users/notifications"):
             data = {"results": [], "total_count": 0}
         else:
             data = fixtures.get(path, [])
@@ -129,6 +130,9 @@ class NavigationTests(unittest.TestCase):
 
     def test_keyboard_and_mouse(self):
         self.visit()
+        expect(
+            self.page.get_by_text("Create an issue and assign it to someone, even yourself")
+        ).to_be_visible()
         links = self.nav.get_by_role("link")
         expect(links).to_have_count(7)
         expect(self.nav.locator('[aria-current="page"]')).to_have_text("Work Items")
@@ -227,10 +231,31 @@ class NavigationTests(unittest.TestCase):
         expect(self.page).to_have_url(BASE + PROJECT + "pages")
         self.page.reload()
         expect(self.nav.locator('[aria-current="page"]')).to_be_in_viewport(ratio=0.95)
-        self.button("Open sidebar").click()
-        self.drawer.get_by_role("link", name="Beta project").click()
+        self.button("Open sidebar").tap()
+        self.drawer.get_by_role("link", name="Beta project").tap()
         expect(self.drawer).to_be_hidden()
         expect(self.page).to_have_url(BASE + "/acme/projects/beta/issues")
+
+    def test_profile_and_instance_use_the_same_preference(self):
+        self.visit()
+        self.button("Collapse sidebar").click()
+        for path, label in [
+            ("/profile/preferences/theme", "Profile navigation"),
+            ("/god-mode", "Instance navigation"),
+        ]:
+            with self.subTest(path=path):
+                self.page.goto(BASE + path)
+                expect(self.button("Expand sidebar")).to_be_visible()
+                self.page.set_viewport_size({"width": 360, "height": 800})
+                self.button("Open sidebar").click()
+                drawer = self.page.get_by_role("dialog", name=label)
+                expect(drawer).to_be_visible()
+                self.button("Close sidebar").click()
+                expect(drawer).to_be_hidden()
+                self.page.set_viewport_size({"width": 1100, "height": 800})
+                self.button("Expand sidebar").click()
+                self.button("Collapse sidebar").click()
+                expect(self.button("Expand sidebar")).to_be_visible()
 
     def test_storage_failure(self):
         self.page.add_init_script("""
