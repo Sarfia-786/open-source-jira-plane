@@ -30,7 +30,13 @@ http {
         }
 
         location /${BUCKET_NAME}/ {
-            proxy_pass http://plane-minio:9000/${BUCKET_NAME}/;
+            # Preserve the signed request target, including the public port.
+            proxy_set_header Host ${dollar}http_host;
+            proxy_set_header Cookie "";
+            proxy_set_header Authorization "";
+            limit_except GET { deny all; }
+            proxy_pass http://plane-minio:9000;
+            access_log off;
         }
     }
 }

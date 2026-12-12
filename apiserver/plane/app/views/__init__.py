@@ -65,7 +65,12 @@ from .cycle import (
     TransferCycleIssueEndpoint,
     CycleUserPropertiesEndpoint,
 )
-from .asset import FileAssetEndpoint, UserAssetsEndpoint, FileAssetViewSet
+from .asset import (
+    AssetDownloadEndpoint,
+    FileAssetEndpoint,
+    UserAssetsEndpoint,
+    FileAssetViewSet,
+)
 from .issue import (
     IssueViewSet,
     WorkSpaceIssuesEndpoint,

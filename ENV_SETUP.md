@@ -120,9 +120,20 @@ NGINX_PORT=80
 # SignUps
 ENABLE_SIGNUP="1"
 ​
-# Email Redirection URL
+# Public Web origin for asset links and email redirects
 WEB_URL="http://localhost"
 ```
+
+## Private uploads
+
+Use a dedicated bucket. Set `WEB_URL` to the exact browser origin, including the scheme and any nonstandard port, in the API, migration and worker environments. Serve `/api/assets/` on this origin so image requests can send the existing access cookie. API clients can use a bearer token instead. Save the asset URL returned by Plane. Following it checks access and redirects to a five-minute download URL. Anyone holding that temporary URL can use it until expiry.
+
+- **Bundled MinIO** uses `USE_MINIO=1` and the internal `AWS_S3_ENDPOINT_URL`. Keep the proxy bucket name in sync with `AWS_S3_BUCKET_NAME`. If you add another proxy, preserve the public Host including its port, request path and query string. Avoid logging signed queries.
+- **AWS S3** uses `USE_MINIO=0`, an empty `AWS_S3_ENDPOINT_URL` and the bucket's `AWS_REGION`. In addition to object access, startup needs permission to check the bucket, read its policy and set Block Public Access. Allow bucket creation if needed and policy removal or replacement when upgrading a formerly public bucket.
+
+Before upgrading, back up the database, bucket and policy. Run the normal migrations with the original Web origin and bucket name to update stored image links. API startup runs `python manage.py create_bucket`, which removes the old anonymous download grants, preserves unrelated named grants and stops on unfamiliar public policies. Resolve any reported custom public grants before restarting. Rebuild the proxy alongside the API.
+
+To verify, open an attachment as an active project member and check that the redirected download succeeds. Request the same object path without its query string in a signed-out browser. The bucket should return HTTP 403.
 
 ## Updates​
 

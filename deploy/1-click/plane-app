@@ -378,12 +378,14 @@ function configure_plane() {
         # check enable aws settings value
         if [[ $save_aws_settings == 1 &&  $aws_access_key != ""  &&  $aws_secret_key != "" ]] ; then
             update_env "USE_MINIO" "0"
+            update_env "AWS_S3_ENDPOINT_URL" ""
             update_env "AWS_REGION" "$aws_region"
             update_env "AWS_ACCESS_KEY_ID" "$aws_access_key"
             update_env "AWS_SECRET_ACCESS_KEY" "$aws_secret_key"
             update_env "AWS_S3_BUCKET_NAME" "$aws_bucket"
         elif [[ -z $aws_access_key || -z $aws_secret_key  ]] ; then
             update_env "USE_MINIO" "1"
+            update_env "AWS_S3_ENDPOINT_URL" "http://plane-minio:9000"
             update_env "AWS_REGION" ""
             update_env "AWS_ACCESS_KEY_ID" ""
             update_env "AWS_SECRET_ACCESS_KEY" ""

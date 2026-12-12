@@ -5,6 +5,7 @@ from itertools import chain
 
 # Django imports
 from django.db import models
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.db.models import (
     Prefetch,
@@ -52,6 +53,7 @@ from plane.app.serializers import (
     RelatedIssueSerializer,
 )
 from plane.app.permissions import (
+    WorkspaceViewerPermission,
     ProjectEntityPermission,
     WorkSpaceAdminPermission,
     ProjectMemberPermission,
@@ -1013,11 +1015,15 @@ class IssueAttachmentEndpoint(BaseAPIView):
     serializer_class = IssueAttachmentSerializer
     permission_classes = [
         ProjectEntityPermission,
+        WorkspaceViewerPermission,
     ]
     model = IssueAttachment
     parser_classes = (MultiPartParser, FormParser)
 
     def post(self, request, slug, project_id, issue_id):
+        get_object_or_404(
+            Issue, pk=issue_id, project_id=project_id, workspace__slug=slug
+        )
         serializer = IssueAttachmentSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save(project_id=project_id, issue_id=issue_id)
@@ -1039,7 +1045,13 @@ class IssueAttachmentEndpoint(BaseAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, slug, project_id, issue_id, pk):
-        issue_attachment = IssueAttachment.objects.get(pk=pk)
+        issue_attachment = get_object_or_404(
+            IssueAttachment,
+            pk=pk,
+            issue_id=issue_id,
+            workspace__slug=slug,
+            project_id=project_id,
+        )
         issue_attachment.asset.delete(save=False)
         issue_attachment.delete()
         issue_activity.delay(
