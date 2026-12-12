@@ -30,8 +30,8 @@ export const WorkspaceSidebarMenu = observer(() => {
   const workspaceMemberInfo = currentWorkspaceRole || EUserWorkspaceRoles.GUEST;
 
   const handleLinkClick = (itemKey: string) => {
-    if (window.innerWidth < 768) {
-      themeStore.toggleSidebar();
+    if (themeStore.isMobileSidebar) {
+      themeStore.toggleSidebar(true);
     }
     captureEvent(SIDEBAR_CLICKED, {
       destination: itemKey,
@@ -43,7 +43,7 @@ export const WorkspaceSidebarMenu = observer(() => {
       {SIDEBAR_MENU_ITEMS.map(
         (link) =>
           workspaceMemberInfo >= link.access && (
-            <Link key={link.key} href={`/${workspaceSlug}${link.href}`} onClick={() => handleLinkClick(link.key)}>
+            <Link key={link.key} aria-label={link.label} className="block rounded-md focus-visible:ring-2 focus-visible:ring-custom-primary-100" href={`/${workspaceSlug}${link.href}`} onClick={() => handleLinkClick(link.key)}>
               <span className="my-1 block w-full">
                 <Tooltip
                   tooltipContent={link.label}

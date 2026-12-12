@@ -1,3 +1,4 @@
+import { SidebarCollapseButton } from "components/navigation/sidebar-panel";
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { Transition } from "@headlessui/react";
@@ -6,7 +7,7 @@ import { observer } from "mobx-react-lite";
 import { useApplication } from "hooks/store";
 import useOutsideClickDetector from "hooks/use-outside-click-detector";
 // icons
-import { FileText, HelpCircle, MessagesSquare, MoveLeft, Zap } from "lucide-react";
+import { FileText, HelpCircle, MessagesSquare, Zap } from "lucide-react";
 import { GithubIcon, Tooltip } from "@plane/ui";
 // assets
 import packageJson from "package.json";
@@ -41,7 +42,7 @@ export interface WorkspaceHelpSectionProps {
 export const WorkspaceHelpSection: React.FC<WorkspaceHelpSectionProps> = observer(() => {
   // store hooks
   const {
-    theme: { sidebarCollapsed, toggleSidebar },
+    theme: { sidebarCollapsed },
     commandPalette: { toggleShortcutModal },
   } = useApplication();
   // states
@@ -69,9 +70,10 @@ export const WorkspaceHelpSection: React.FC<WorkspaceHelpSectionProps> = observe
           <Tooltip tooltipContent="Shortcuts">
             <button
               type="button"
-              className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 ${
+              className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 focus-visible:ring-2 focus-visible:ring-custom-primary-100 hover:bg-custom-background-90 hover:text-custom-text-100 ${
                 isCollapsed ? "w-full" : ""
               }`}
+              aria-label="Shortcuts"
               onClick={() => toggleShortcutModal(true)}
             >
               <Zap className="h-3.5 w-3.5" />
@@ -80,34 +82,17 @@ export const WorkspaceHelpSection: React.FC<WorkspaceHelpSectionProps> = observe
           <Tooltip tooltipContent="Help">
             <button
               type="button"
-              className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 ${
+              className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 focus-visible:ring-2 focus-visible:ring-custom-primary-100 hover:bg-custom-background-90 hover:text-custom-text-100 ${
                 isCollapsed ? "w-full" : ""
               }`}
+              aria-label="Help"
               onClick={() => setIsNeedHelpOpen((prev) => !prev)}
             >
               <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </Tooltip>
 
-          <button
-            type="button"
-            className="grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:hidden"
-            onClick={() => toggleSidebar()}
-          >
-            <MoveLeft className="h-3.5 w-3.5" />
-          </button>
-
-          <Tooltip tooltipContent={`${isCollapsed ? "Expand" : "Hide"}`}>
-            <button
-              type="button"
-              className={`hidden place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:grid ${
-                isCollapsed ? "w-full" : ""
-              }`}
-              onClick={() => toggleSidebar()}
-            >
-              <MoveLeft className={`h-3.5 w-3.5 duration-300 ${isCollapsed ? "rotate-180" : ""}`} />
-            </button>
-          </Tooltip>
+          <SidebarCollapseButton shortcut />
         </div>
 
         <div className="relative">

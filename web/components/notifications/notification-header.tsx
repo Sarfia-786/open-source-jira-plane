@@ -1,7 +1,6 @@
 import React from "react";
 import { ArrowLeft, CheckCheck, Clock, ListFilter, MoreVertical, RefreshCw, X } from "lucide-react";
 // components
-import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
 // ui
 import { ArchiveIcon, CustomMenu, Tooltip } from "@plane/ui";
 // hooks
@@ -79,7 +78,9 @@ export const NotificationHeader: React.FC<NotificationHeaderProps> = (props) => 
     <>
       <div className="flex items-center justify-between px-5 pt-5">
         <div className="flex items-center gap-x-2 ">
-          <SidebarHamburgerToggle />
+          <button type="button" className="p-2 md:hidden" aria-label="Back to sidebar" onClick={closePopover}>
+            <ArrowLeft size={16} aria-hidden />
+          </button>
           <h2 className="md:text-xl md:font-semibold">Notifications</h2>
         </div>
 
