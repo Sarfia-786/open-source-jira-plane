@@ -6,7 +6,9 @@ import { applyTheme, unsetCustomCssVariables } from "helpers/theme.helper";
 export interface IThemeStore {
   // observables
   theme: string | null;
-  sidebarCollapsed: boolean | undefined;
+  sidebarCollapsed: boolean;
+  isMobileSidebar: boolean;
+  setSidebarViewport: (mobile: boolean) => void;
   profileSidebarCollapsed: boolean | undefined;
   workspaceAnalyticsSidebarCollapsed: boolean | undefined;
   // actions
@@ -18,7 +20,9 @@ export interface IThemeStore {
 
 export class ThemeStore implements IThemeStore {
   // observables
-  sidebarCollapsed: boolean | undefined = undefined;
+  sidebarCollapsed = false;
+  isMobileSidebar = false;
+  private desktopCollapsed?: boolean;
   theme: string | null = null;
   profileSidebarCollapsed: boolean | undefined = undefined;
   workspaceAnalyticsSidebarCollapsed: boolean | undefined = undefined;
@@ -29,6 +33,8 @@ export class ThemeStore implements IThemeStore {
     makeObservable(this, {
       // observable
       sidebarCollapsed: observable.ref,
+      isMobileSidebar: observable.ref,
+      setSidebarViewport: action,
       theme: observable.ref,
       profileSidebarCollapsed: observable.ref,
       workspaceAnalyticsSidebarCollapsed: observable.ref,
@@ -43,17 +49,29 @@ export class ThemeStore implements IThemeStore {
     this.rootStore = _rootStore;
   }
 
-  /**
-   * Toggle the sidebar collapsed state
-   * @param collapsed
-   */
-  toggleSidebar = (collapsed?: boolean) => {
-    if (collapsed === undefined) {
-      this.sidebarCollapsed = !this.sidebarCollapsed;
-    } else {
-      this.sidebarCollapsed = collapsed;
+  // Opening or closing a mobile drawer should never change the desktop preference.
+  setSidebarViewport = (mobile: boolean) => {
+    if (this.desktopCollapsed === undefined) {
+      try {
+        this.desktopCollapsed = window.localStorage.getItem("app_sidebar_collapsed") === "true";
+      } catch {
+        this.desktopCollapsed = false;
+      }
     }
-    localStorage.setItem("app_sidebar_collapsed", this.sidebarCollapsed.toString());
+    this.isMobileSidebar = mobile;
+    this.sidebarCollapsed = mobile || this.desktopCollapsed;
+  };
+
+  toggleSidebar = (collapsed?: boolean) => {
+    this.sidebarCollapsed = collapsed ?? !this.sidebarCollapsed;
+    if (this.isMobileSidebar) return;
+
+    this.desktopCollapsed = this.sidebarCollapsed;
+    try {
+      window.localStorage.setItem("app_sidebar_collapsed", String(this.desktopCollapsed));
+    } catch {
+      // Keep the in-memory preference if browser storage is unavailable.
+    }
   };
 
   /**
