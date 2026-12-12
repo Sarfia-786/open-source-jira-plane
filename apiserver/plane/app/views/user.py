@@ -61,6 +61,14 @@ class UserEndpoint(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        if WorkspaceMember.objects.filter(
+            member=user, workspace__owner=user, is_active=True
+        ).exists():
+            return Response(
+                {"error": "Cannot deactivate an account that owns a workspace."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         projects_to_deactivate = []
         workspaces_to_deactivate = []
 

@@ -12,7 +12,7 @@ from plane.db.models import User
 
 from .policy import require_active
 from .backend import LoginAuthentication
-from .invitations import apply_invitations
+from .invitations import apply_invitations, verified_invitation
 
 
 class PublicAuthEndpoint(BaseAPIView):
@@ -36,6 +36,10 @@ class CsrfEndpoint(PublicAuthEndpoint):
 
 def start_session(request, user, medium, *, created=False):
     require_active(user)
+    if not user.is_email_verified and verified_invitation(request, user.email):
+        user.is_email_verified = True
+        user.save(update_fields=["is_email_verified"])
+    request.session.pop("signup_invitation", None)
     if user.is_email_verified:
         apply_invitations(user)
     now = timezone.now()

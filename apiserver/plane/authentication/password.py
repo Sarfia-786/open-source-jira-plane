@@ -19,7 +19,7 @@ from plane.app.views.base import BaseAPIView
 from plane.bgtasks.forgot_password_task import forgot_password
 from plane.db.models import User
 
-from .invitations import verified_invitation
+from .invitations import invitations, verified_invitation
 from .policy import (
     config,
     email_from,
@@ -82,6 +82,12 @@ class SignUpEndpoint(PublicAuthEndpoint):
         user = User(email=email, username=uuid.uuid4().hex)
         set_password(user, request.data.get("password"))
         verified = verified_invitation(request, email)
+        if not verified and any(qs.exists() for qs in invitations(email)):
+            raise exceptions.PermissionDenied(
+                {
+                    "error": "Accept the invitation from your email in this browser first."
+                }
+            )
         user, created = User.objects.get_or_create(
             email=email,
             defaults={
@@ -94,7 +100,6 @@ class SignUpEndpoint(PublicAuthEndpoint):
             return Response(
                 {"error": "User with this email already exists"}, status=400
             )
-        request.session.pop("signup_invitation", None)
         return start_session(request, user, "Email", created=True)
 
 

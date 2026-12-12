@@ -5,7 +5,7 @@ from datetime import datetime
 
 # Django imports
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import (
     Prefetch,
     Q,
@@ -17,7 +17,6 @@ from django.db.models import (
 )
 from django.core.validators import validate_email
 from django.conf import settings
-from django.utils import timezone
 
 # Third Party imports
 from rest_framework.response import Response
@@ -39,6 +38,10 @@ from plane.app.serializers import (
     ProjectMemberRoleSerializer,
 )
 
+from plane.authentication.backend import LoginAuthentication
+from plane.authentication.invitations import respond_to_invitation
+from plane.db.models.workspace import WorkspaceRole
+from plane.app.permissions.project import ProjectAdminPermission
 from plane.app.permissions import (
     WorkspaceUserPermission,
     ProjectBasePermission,
@@ -51,7 +54,6 @@ from plane.db.models import (
     ProjectMember,
     Workspace,
     ProjectMemberInvite,
-    User,
     WorkspaceMember,
     State,
     TeamMember,
@@ -82,7 +84,7 @@ class ProjectViewSet(WebhookMixin, BaseViewSet):
             .get_queryset()
             .filter(workspace__slug=self.kwargs.get("slug"))
             .filter(
-                Q(project_projectmember__member=self.request.user)
+                Q(project_projectmember__member=self.request.user, project_projectmember__is_active=True)
                 | Q(network=2)
             )
             .select_related(
@@ -400,22 +402,14 @@ class ProjectInvitationsViewset(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        requesting_user = ProjectMember.objects.get(
-            workspace__slug=slug,
-            project_id=project_id,
-            member_id=request.user.id,
-        )
-
-        # Check if any invited user has an higher role
-        if len(
-            [
-                email
-                for email in emails
-                if int(email.get("role", 10)) > requesting_user.role
-            ]
+        roles = {str(role) for role in WorkspaceRole.values}
+        if not isinstance(emails, list) or any(
+            not isinstance(item, dict)
+            or str(item.get("role", 10)) not in roles
+            for item in emails
         ):
             return Response(
-                {"error": "You cannot invite a user with higher role"},
+                {"error": "Invalid project role"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -454,11 +448,11 @@ class ProjectInvitationsViewset(BaseViewSet):
         project_invitations = ProjectMemberInvite.objects.bulk_create(
             project_invitations, batch_size=10, ignore_conflicts=True
         )
-        current_site = request.META.get("HTTP_ORIGIN")
+        current_site = settings.WEB_URL
 
         # Send invitations
         for invitation in project_invitations:
-            project_invitations.delay(
+            project_invitation.delay(
                 invitation.email,
                 project_id,
                 invitation.token,
@@ -477,145 +471,56 @@ class ProjectInvitationsViewset(BaseViewSet):
 class UserProjectInvitationsViewset(BaseViewSet):
     serializer_class = ProjectMemberInviteSerializer
     model = ProjectMemberInvite
+    permission_classes = [WorkspaceUserPermission]
 
     def get_queryset(self):
-        return self.filter_queryset(
-            super()
-            .get_queryset()
-            .filter(email=self.request.user.email)
-            .select_related("workspace", "workspace__owner", "project")
-        )
+        if not self.request.user.is_email_verified:
+            return ProjectMemberInvite.objects.none()
+        return super().get_queryset().filter(
+            email=self.request.user.email, workspace__slug=self.workspace_slug,
+            responded_at__isnull=True,
+        ).select_related("workspace", "workspace__owner", "project")
 
+    @transaction.atomic
     def create(self, request, slug):
         project_ids = request.data.get("project_ids", [])
-
-        # Get the workspace user role
         workspace_member = WorkspaceMember.objects.get(
-            member=request.user,
-            workspace__slug=slug,
-            is_active=True,
+            member=request.user, workspace__slug=slug, is_active=True
         )
-
-        workspace_role = workspace_member.role
-        workspace = workspace_member.workspace
-
-        # If the user was already part of workspace
-        _ = ProjectMember.objects.filter(
-            workspace__slug=slug,
-            project_id__in=project_ids,
-            member=request.user,
-        ).update(is_active=True)
-
-        ProjectMember.objects.bulk_create(
-            [
-                ProjectMember(
-                    project_id=project_id,
-                    member=request.user,
-                    role=15 if workspace_role >= 15 else 10,
-                    workspace=workspace,
-                    created_by=request.user,
-                )
-                for project_id in project_ids
-            ],
-            ignore_conflicts=True,
-        )
-
-        IssueProperty.objects.bulk_create(
-            [
-                IssueProperty(
-                    project_id=project_id,
-                    user=request.user,
-                    workspace=workspace,
-                    created_by=request.user,
-                )
-                for project_id in project_ids
-            ],
-            ignore_conflicts=True,
-        )
-
-        return Response(
-            {"message": "Projects joined successfully"},
-            status=status.HTTP_201_CREATED,
-        )
+        # Public projects may be joined directly. A private project requires
+        # a pending invitation for this account in this workspace.
+        invited = self.get_queryset().filter(project_id__in=project_ids)
+        allowed = Project.objects.filter(
+            workspace=workspace_member.workspace, pk__in=project_ids
+        ).filter(Q(network=2) | Q(pk__in=invited.values("project_id")))
+        if not project_ids or allowed.count() != len(project_ids):
+            return Response({"error": "Cannot join these projects."}, status=403)
+        grants = {invite.project_id: invite.role for invite in invited}
+        for project in allowed:
+            role = grants.get(project.id, min(workspace_member.role, WorkspaceRole.MEMBER))
+            membership, created = ProjectMember.objects.get_or_create(
+                member=request.user, project=project, defaults={"role": role}
+            )
+            if not created and not membership.is_active:
+                membership.is_active = True
+                membership.role = role
+                membership.save(update_fields=["role", "is_active"])
+            IssueProperty.objects.get_or_create(project=project, user=request.user)
+        invited.delete()
+        return Response({"message": "Projects joined successfully"}, status=201)
 
 
 class ProjectJoinEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
+    authentication_classes = [LoginAuthentication]
+    permission_classes = [AllowAny]
 
+    @transaction.atomic
     def post(self, request, slug, project_id, pk):
-        project_invite = ProjectMemberInvite.objects.get(
-            pk=pk,
-            project_id=project_id,
-            workspace__slug=slug,
+        invite = ProjectMemberInvite.objects.select_for_update().get(
+            pk=pk, project_id=project_id, workspace__slug=slug
         )
-
-        email = request.data.get("email", "")
-
-        if email == "" or project_invite.email != email:
-            return Response(
-                {"error": "You do not have permission to join the project"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        if project_invite.responded_at is None:
-            project_invite.accepted = request.data.get("accepted", False)
-            project_invite.responded_at = timezone.now()
-            project_invite.save()
-
-            if project_invite.accepted:
-                # Check if the user account exists
-                user = User.objects.filter(email=email).first()
-
-                # Check if user is a part of workspace
-                workspace_member = WorkspaceMember.objects.filter(
-                    workspace__slug=slug, member=user
-                ).first()
-                # Add him to workspace
-                if workspace_member is None:
-                    _ = WorkspaceMember.objects.create(
-                        workspace_id=project_invite.workspace_id,
-                        member=user,
-                        role=15
-                        if project_invite.role >= 15
-                        else project_invite.role,
-                    )
-                else:
-                    # Else make him active
-                    workspace_member.is_active = True
-                    workspace_member.save()
-
-                # Check if the user was already a member of project then activate the user
-                project_member = ProjectMember.objects.filter(
-                    workspace_id=project_invite.workspace_id, member=user
-                ).first()
-                if project_member is None:
-                    # Create a Project Member
-                    _ = ProjectMember.objects.create(
-                        workspace_id=project_invite.workspace_id,
-                        member=user,
-                        role=project_invite.role,
-                    )
-                else:
-                    project_member.is_active = True
-                    project_member.role = project_member.role
-                    project_member.save()
-
-                return Response(
-                    {"message": "Project Invitation Accepted"},
-                    status=status.HTTP_200_OK,
-                )
-
-            return Response(
-                {"message": "Project Invitation was not accepted"},
-                status=status.HTTP_200_OK,
-            )
-
-        return Response(
-            {"error": "You have already responded to the invitation request"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        accepted = respond_to_invitation(request, invite)
+        return Response({"message": "Project Invitation Accepted" if accepted else "Project invitation declined"})
 
     def get(self, request, slug, project_id, pk):
         project_invitation = ProjectMemberInvite.objects.get(
@@ -629,7 +534,7 @@ class ProjectMemberViewSet(BaseViewSet):
     serializer_class = ProjectMemberAdminSerializer
     model = ProjectMember
     permission_classes = [
-        ProjectMemberPermission,
+        ProjectAdminPermission,
     ]
 
     def get_permissions(self):
@@ -639,7 +544,7 @@ class ProjectMemberViewSet(BaseViewSet):
             ]
         else:
             self.permission_classes = [
-                ProjectMemberPermission,
+                ProjectAdminPermission,
             ]
 
         return super(ProjectMemberViewSet, self).get_permissions()
@@ -764,27 +669,8 @@ class ProjectMemberViewSet(BaseViewSet):
                 {"error": "You cannot update your own role"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        # Check while updating user roles
-        requested_project_member = ProjectMember.objects.get(
-            project_id=project_id,
-            workspace__slug=slug,
-            member=request.user,
-            is_active=True,
-        )
-        if (
-            "role" in request.data
-            and int(request.data.get("role", project_member.role))
-            > requested_project_member.role
-        ):
-            return Response(
-                {
-                    "error": "You cannot update a role that is higher than your own role"
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         serializer = ProjectMemberSerializer(
-            project_member, data=request.data, partial=True
+            project_member, data={"role": request.data.get("role")}, partial=True
         )
 
         if serializer.is_valid():
@@ -961,6 +847,8 @@ class ProjectIdentifierEndpoint(BaseAPIView):
 
 
 class ProjectUserViewsEndpoint(BaseAPIView):
+    permission_classes = [ProjectLitePermission]
+
     def post(self, request, slug, project_id):
         project = Project.objects.get(pk=project_id, workspace__slug=slug)
 
@@ -995,6 +883,8 @@ class ProjectUserViewsEndpoint(BaseAPIView):
 
 
 class ProjectMemberUserEndpoint(BaseAPIView):
+    permission_classes = [ProjectLitePermission]
+
     def get(self, request, slug, project_id):
         project_member = ProjectMember.objects.get(
             project_id=project_id,
@@ -1131,6 +1021,7 @@ class UserProjectRolesEndpoint(BaseAPIView):
         project_members = ProjectMember.objects.filter(
             workspace__slug=slug,
             member_id=request.user.id,
+            is_active=True,
         ).values("project_id", "role")
 
         project_members = {
