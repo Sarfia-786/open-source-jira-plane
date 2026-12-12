@@ -1,9 +1,16 @@
 # Module imports
+from rest_framework import serializers
+
 from .base import BaseSerializer
 from plane.db.models import State
 
 
 class StateSerializer(BaseSerializer):
+    def validate_name(self, value):
+        if value == "Triage":
+            raise serializers.ValidationError("Triage is reserved for Intake.")
+        return value
+
     def validate(self, data):
         # If the default is being provided then make all other states default False
         if data.get("default", False):

@@ -262,7 +262,7 @@ class IssueAPIEndpoint(WebhookMixin, BaseAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def patch(self, request, slug, project_id, pk=None):
-        issue = Issue.objects.get(
+        issue = Issue.issue_objects.get(
             workspace__slug=slug, project_id=project_id, pk=pk
         )
         project = Project.objects.get(pk=project_id)

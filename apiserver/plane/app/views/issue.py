@@ -274,7 +274,7 @@ class IssueViewSet(WebhookMixin, BaseViewSet):
         )
 
     def partial_update(self, request, slug, project_id, pk=None):
-        issue = Issue.objects.get(
+        issue = Issue.issue_objects.get(
             workspace__slug=slug, project_id=project_id, pk=pk
         )
         current_instance = json.dumps(

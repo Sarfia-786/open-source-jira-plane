@@ -81,17 +81,22 @@ def get_default_display_properties():
 # TODO: Handle identifiers for Bulk Inserts - nk
 class IssueManager(models.Manager):
     def get_queryset(self):
+        from .inbox import InboxIssue
+
+        # An intake decision belongs to the request, not its editable state.
+        # A second, unresolved link must never be masked by an accepted one.
+        unaccepted = InboxIssue.objects.filter(
+            issue_id=models.OuterRef("pk")
+        ).exclude(status=InboxIssue.Status.ACCEPTED)
         return (
             super()
             .get_queryset()
             .filter(
-                models.Q(issue_inbox__status=1)
-                | models.Q(issue_inbox__status=-1)
-                | models.Q(issue_inbox__status=2)
-                | models.Q(issue_inbox__isnull=True)
+                ~models.Exists(unaccepted),
+                archived_at__isnull=True,
+                is_draft=False,
             )
-            .exclude(archived_at__isnull=False)
-            .exclude(is_draft=True)
+            .exclude(state__name="Triage")
         )
 
 
