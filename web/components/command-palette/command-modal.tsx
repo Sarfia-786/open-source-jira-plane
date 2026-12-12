@@ -1,392 +1,245 @@
-import React, { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/router";
 import useSWR from "swr";
 import { Command } from "cmdk";
-import { Dialog, Transition } from "@headlessui/react";
+import { Dialog } from "@headlessui/react";
 import { observer } from "mobx-react-lite";
-import { FolderPlus, Search, Settings } from "lucide-react";
-// hooks
-import { useApplication, useEventTracker, useProject } from "hooks/store";
-// services
-import { WorkspaceService } from "services/workspace.service";
-import { IssueService } from "services/issue";
-// hooks
+import { ArrowLeft, FolderPlus, Layers, Search, Settings } from "lucide-react";
+import { useApplication, useEventTracker } from "hooks/store";
 import useDebounce from "hooks/use-debounce";
-// components
+import useToast from "hooks/use-toast";
+import { WorkspaceService } from "services/workspace.service";
 import {
   CommandPaletteThemeActions,
-  ChangeIssueAssignee,
-  ChangeIssuePriority,
-  ChangeIssueState,
   CommandPaletteHelpActions,
   CommandPaletteIssueActions,
   CommandPaletteProjectActions,
   CommandPaletteWorkspaceSettingsActions,
   CommandPaletteSearchResults,
-} from "components/command-palette";
-import { LayersIcon, Loader, ToggleSwitch, Tooltip } from "@plane/ui";
-// types
-import { IWorkspaceSearchResults } from "@plane/types";
-// fetch-keys
-import { ISSUE_DETAILS } from "constants/fetch-keys";
+} from "./actions";
+import { PageActions } from "./actions/page-actions";
+import { useCommandContext } from "./context";
+import { Menu, Option, Panel } from "./option";
 
-// services
-const workspaceService = new WorkspaceService();
-const issueService = new IssueService();
+const service = new WorkspaceService();
+const prompts: Record<Panel, string> = {
+  main: "Type a command or search...",
+  theme: "Change interface theme",
+  settings: "Search workspace settings",
+  state: "Change state",
+  priority: "Change priority",
+  assignee: "Toggle assignee",
+  labels: "Toggle label",
+  cycle: "Change cycle",
+  modules: "Toggle module",
+  estimate: "Change estimate",
+  start: "Start date",
+  target: "Due date",
+  "delete-page": "Delete archived page?",
+  projects: "Switch project",
+  workspaces: "Switch workspace",
+};
 
-export const CommandModal: React.FC = observer(() => {
-  // hooks
-  const { getProjectById } = useProject();
-  // states
-  const [placeholder, setPlaceholder] = useState("Type a command or search...");
-  const [resultsCount, setResultsCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [results, setResults] = useState<IWorkspaceSearchResults>({
-    results: {
-      workspace: [],
-      project: [],
-      issue: [],
-      cycle: [],
-      module: [],
-      issue_view: [],
-      page: [],
-    },
-  });
-  const [isWorkspaceLevel, setIsWorkspaceLevel] = useState(false);
-  const [pages, setPages] = useState<string[]>([]);
+const matches = (value: string, search: string) => {
+  if (value.startsWith("result:")) return 0.5;
+  const words = search.trim().toLowerCase().split(/\s+/);
+  return words.every((word) => value.toLowerCase().includes(word)) ? 1 : 0;
+};
 
-  const {
-    commandPalette: {
-      isCommandPaletteOpen,
-      toggleCommandPaletteModal,
-      toggleCreateIssueModal,
-      toggleCreateProjectModal,
-    },
-  } = useApplication();
-  const { setTrackElement } = useEventTracker();
-
-  // router
+export const CommandModal = observer(() => {
+  const { commandPalette } = useApplication();
   const router = useRouter();
-  const { workspaceSlug, projectId, issueId } = router.query;
-
-  const page = pages[pages.length - 1];
-
-  const debouncedSearchTerm = useDebounce(searchTerm, 500);
-
-  // TODO: update this to mobx store
-  const { data: issueDetails } = useSWR(
-    workspaceSlug && projectId && issueId ? ISSUE_DETAILS(issueId.toString()) : null,
-    workspaceSlug && projectId && issueId
-      ? () => issueService.retrieve(workspaceSlug.toString(), projectId.toString(), issueId.toString())
-      : null
+  const context = useCommandContext();
+  const { workspace, project, issue, page, canCreateIssue, canCreateProject } = context;
+  const { setTrackElement } = useEventTracker();
+  const { setToastAlert } = useToast();
+  const [panel, setPanel] = useState<Panel>("main");
+  const [term, setTerm] = useState("");
+  const [wide, setWide] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const query = panel === "main" ? term.trim() : "";
+  const delayed = useDebounce(query, 300);
+  const projectId = project?.id;
+  // A late response must never replace another query's results or a property picker.
+  const { data, error, isLoading } = useSWR(
+    workspace && query && query === delayed ? ["palette-search", workspace, projectId, wide, query] : null,
+    () =>
+      service.searchWorkspace(workspace, {
+        project_id: projectId,
+        search: query,
+        workspace_search: !projectId || wide,
+      }),
+    { revalidateOnFocus: false, shouldRetryOnError: false }
   );
-
-  const closePalette = () => {
-    toggleCommandPaletteModal(false);
+  const loading = !!workspace && !!query && (query !== delayed || isLoading);
+  const close = () => commandPalette.toggleCommandPaletteModal(false);
+  const open = (next: Panel) => {
+    setTerm("");
+    setPanel(next);
   };
-
-  const createNewWorkspace = () => {
-    closePalette();
-    router.push("/create-workspace");
+  const run: Menu["run"] = async (action) => {
+    close();
+    try {
+      await action();
+    } catch {
+      setToastAlert({
+        type: "error",
+        title: "Command failed",
+        message: "Check your access or connection and try again.",
+      });
+    }
   };
-
-  useEffect(
-    () => {
-      if (!workspaceSlug) return;
-
-      setIsLoading(true);
-
-      if (debouncedSearchTerm) {
-        setIsSearching(true);
-        workspaceService
-          .searchWorkspace(workspaceSlug.toString(), {
-            ...(projectId ? { project_id: projectId.toString() } : {}),
-            search: debouncedSearchTerm,
-            workspace_search: !projectId ? true : isWorkspaceLevel,
-          })
-          .then((results) => {
-            setResults(results);
-            const count = Object.keys(results.results).reduce(
-              (accumulator, key) => (results.results as any)[key].length + accumulator,
-              0
-            );
-            setResultsCount(count);
-          })
-          .finally(() => {
-            setIsLoading(false);
-            setIsSearching(false);
-          });
-      } else {
-        setResults({
-          results: {
-            workspace: [],
-            project: [],
-            issue: [],
-            cycle: [],
-            module: [],
-            issue_view: [],
-            page: [],
-          },
-        });
-        setIsLoading(false);
-        setIsSearching(false);
-      }
-    },
-    [debouncedSearchTerm, isWorkspaceLevel, projectId, workspaceSlug] // Only call effect if debounced search term changes
-  );
-
-  const projectDetails = getProjectById(issueDetails?.project_id ?? "");
-
+  const menu = { panel, open, close, run };
+  const main = panel === "main";
+  const creation = (action: () => void) =>
+    run(() => {
+      setTrackElement("Command palette");
+      action();
+    });
   return (
-    <Transition.Root show={isCommandPaletteOpen} afterLeave={() => setSearchTerm("")} as={React.Fragment}>
-      <Dialog as="div" className="relative z-30" onClose={() => closePalette()}>
-        <Transition.Child
-          as={React.Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-200"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-custom-backdrop transition-opacity" />
-        </Transition.Child>
-
-        <div className="fixed inset-0 z-30 overflow-y-auto p-4 sm:p-6 md:p-20">
-          <Transition.Child
-            as={React.Fragment}
-            enter="ease-out duration-300"
-            enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-            enterTo="opacity-100 translate-y-0 sm:scale-100"
-            leave="ease-in duration-200"
-            leaveFrom="opacity-100 translate-y-0 sm:scale-100"
-            leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-          >
-            <Dialog.Panel className="relative flex w-full items-center justify-center ">
-              <div className="w-full max-w-2xl transform divide-y divide-custom-border-200 divide-opacity-10 rounded-lg bg-custom-background-100 shadow-custom-shadow-md transition-all">
-                <Command
-                  filter={(value, search) => {
-                    if (value.toLowerCase().includes(search.toLowerCase())) return 1;
-                    return 0;
-                  }}
-                  onKeyDown={(e) => {
-                    // when search is empty and page is undefined
-                    // when user tries to close the modal with esc
-                    if (e.key === "Escape" && !page && !searchTerm) closePalette();
-
-                    // Escape goes to previous page
-                    // Backspace goes to previous page when search is empty
-                    if (e.key === "Escape" || (e.key === "Backspace" && !searchTerm)) {
-                      e.preventDefault();
-                      setPages((pages) => pages.slice(0, -1));
-                      setPlaceholder("Type a command or search...");
-                    }
-                  }}
-                >
-                  <div
-                    className={`flex gap-4 p-3 pb-0 sm:items-center ${
-                      issueDetails ? "flex-col justify-between sm:flex-row" : "justify-end"
-                    }`}
-                  >
-                    {issueDetails && (
-                      <div className="overflow-hidden truncate rounded-md bg-custom-background-80 p-2 text-xs font-medium text-custom-text-200">
-                        {projectDetails?.identifier}-{issueDetails.sequence_id} {issueDetails.name}
-                      </div>
-                    )}
-                    {projectId && (
-                      <Tooltip tooltipContent="Toggle workspace level search">
-                        <div className="flex flex-shrink-0 cursor-pointer items-center gap-1 self-end text-xs sm:self-center">
-                          <button
-                            type="button"
-                            onClick={() => setIsWorkspaceLevel((prevData) => !prevData)}
-                            className="flex-shrink-0"
-                          >
-                            Workspace Level
-                          </button>
-                          <ToggleSwitch
-                            value={isWorkspaceLevel}
-                            onChange={() => setIsWorkspaceLevel((prevData) => !prevData)}
-                          />
-                        </div>
-                      </Tooltip>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <Search
-                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-custom-text-200"
-                      aria-hidden="true"
-                      strokeWidth={2}
-                    />
-                    <Command.Input
-                      className="w-full border-0 border-b border-custom-border-200 bg-transparent p-4 pl-11 text-sm text-custom-text-100 outline-none placeholder:text-custom-text-400 focus:ring-0"
-                      placeholder={placeholder}
-                      value={searchTerm}
-                      onValueChange={(e) => setSearchTerm(e)}
-                      autoFocus
-                      tabIndex={1}
-                    />
-                  </div>
-
-                  <Command.List className="max-h-96 overflow-scroll p-2">
-                    {searchTerm !== "" && (
-                      <h5 className="mx-[3px] my-4 text-xs text-custom-text-100">
-                        Search results for{" "}
-                        <span className="font-medium">
-                          {'"'}
-                          {searchTerm}
-                          {'"'}
-                        </span>{" "}
-                        in {!projectId || isWorkspaceLevel ? "workspace" : "project"}:
-                      </h5>
-                    )}
-
-                    {!isLoading && resultsCount === 0 && searchTerm !== "" && debouncedSearchTerm !== "" && (
-                      <div className="my-4 text-center text-sm text-custom-text-200">No results found.</div>
-                    )}
-
-                    {(isLoading || isSearching) && (
-                      <Command.Loading>
-                        <Loader className="space-y-3">
-                          <Loader.Item height="40px" />
-                          <Loader.Item height="40px" />
-                          <Loader.Item height="40px" />
-                          <Loader.Item height="40px" />
-                        </Loader>
-                      </Command.Loading>
-                    )}
-
-                    {debouncedSearchTerm !== "" && (
-                      <CommandPaletteSearchResults closePalette={closePalette} results={results} />
-                    )}
-
-                    {!page && (
-                      <>
-                        {/* issue actions */}
-                        {issueId && (
-                          <CommandPaletteIssueActions
-                            closePalette={closePalette}
-                            issueDetails={issueDetails}
-                            pages={pages}
-                            setPages={(newPages) => setPages(newPages)}
-                            setPlaceholder={(newPlaceholder) => setPlaceholder(newPlaceholder)}
-                            setSearchTerm={(newSearchTerm) => setSearchTerm(newSearchTerm)}
-                          />
-                        )}
-                        <Command.Group heading="Issue">
-                          <Command.Item
-                            onSelect={() => {
-                              closePalette();
-                              setTrackElement("Command Palette");
-                              toggleCreateIssueModal(true);
-                            }}
-                            className="focus:bg-custom-background-80"
-                          >
-                            <div className="flex items-center gap-2 text-custom-text-200">
-                              <LayersIcon className="h-3.5 w-3.5" />
-                              Create new issue
-                            </div>
-                            <kbd>C</kbd>
-                          </Command.Item>
-                        </Command.Group>
-
-                        {workspaceSlug && (
-                          <Command.Group heading="Project">
-                            <Command.Item
-                              onSelect={() => {
-                                closePalette();
-                                setTrackElement("Command palette");
-                                toggleCreateProjectModal(true);
-                              }}
-                              className="focus:outline-none"
-                            >
-                              <div className="flex items-center gap-2 text-custom-text-200">
-                                <FolderPlus className="h-3.5 w-3.5" />
-                                Create new project
-                              </div>
-                              <kbd>P</kbd>
-                            </Command.Item>
-                          </Command.Group>
-                        )}
-
-                        {/* project actions */}
-                        {projectId && <CommandPaletteProjectActions closePalette={closePalette} />}
-
-                        <Command.Group heading="Workspace Settings">
-                          <Command.Item
-                            onSelect={() => {
-                              setPlaceholder("Search workspace settings...");
-                              setSearchTerm("");
-                              setPages([...pages, "settings"]);
-                            }}
-                            className="focus:outline-none"
-                          >
-                            <div className="flex items-center gap-2 text-custom-text-200">
-                              <Settings className="h-3.5 w-3.5" />
-                              Search settings...
-                            </div>
-                          </Command.Item>
-                        </Command.Group>
-                        <Command.Group heading="Account">
-                          <Command.Item onSelect={createNewWorkspace} className="focus:outline-none">
-                            <div className="flex items-center gap-2 text-custom-text-200">
-                              <FolderPlus className="h-3.5 w-3.5" />
-                              Create new workspace
-                            </div>
-                          </Command.Item>
-                          <Command.Item
-                            onSelect={() => {
-                              setPlaceholder("Change interface theme...");
-                              setSearchTerm("");
-                              setPages([...pages, "change-interface-theme"]);
-                            }}
-                            className="focus:outline-none"
-                          >
-                            <div className="flex items-center gap-2 text-custom-text-200">
-                              <Settings className="h-3.5 w-3.5" />
-                              Change interface theme...
-                            </div>
-                          </Command.Item>
-                        </Command.Group>
-
-                        {/* help options */}
-                        <CommandPaletteHelpActions closePalette={closePalette} />
-                      </>
-                    )}
-
-                    {/* workspace settings actions */}
-                    {page === "settings" && workspaceSlug && (
-                      <CommandPaletteWorkspaceSettingsActions closePalette={closePalette} />
-                    )}
-
-                    {/* issue details page actions */}
-                    {page === "change-issue-state" && issueDetails && (
-                      <ChangeIssueState closePalette={closePalette} issue={issueDetails} />
-                    )}
-                    {page === "change-issue-priority" && issueDetails && (
-                      <ChangeIssuePriority closePalette={closePalette} issue={issueDetails} />
-                    )}
-                    {page === "change-issue-assignee" && issueDetails && (
-                      <ChangeIssueAssignee closePalette={closePalette} issue={issueDetails} />
-                    )}
-
-                    {/* theme actions */}
-                    {page === "change-interface-theme" && (
-                      <CommandPaletteThemeActions
-                        closePalette={() => {
-                          closePalette();
-                          setPages((pages) => pages.slice(0, -1));
-                        }}
-                      />
-                    )}
-                  </Command.List>
-                </Command>
-              </div>
-            </Dialog.Panel>
-          </Transition.Child>
+    <Dialog open onClose={close} initialFocus={input} className="fixed inset-0 z-50 overflow-y-auto p-3 sm:pt-[12vh]">
+      <div className="fixed inset-0 bg-custom-backdrop" aria-hidden />
+      <Dialog.Panel
+        className="relative mx-auto w-full max-w-2xl overflow-hidden rounded-xl border border-custom-border-200 bg-custom-background-100 text-custom-text-100 shadow-custom-shadow-md"
+        onKeyDown={(event: React.KeyboardEvent) => {
+          if (event.nativeEvent.isComposing) return;
+          if (
+            event.key === "Escape" ||
+            (!main && event.key === "Backspace" && !term && event.target === input.current)
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (main) close();
+            else open("main");
+          }
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 px-4 pt-3 text-xs text-custom-text-200">
+          {!main && (
+            <button type="button" aria-label="Back to commands" onClick={() => open("main")}>
+              <ArrowLeft size={16} />
+            </button>
+          )}
+          <Dialog.Title className="min-w-0 flex-1 truncate font-medium">
+            {main
+              ? issue
+                ? `${project?.identifier}-${issue.sequence_id} · ${issue.name}`
+                : project?.name || "Commands"
+              : prompts[panel]}
+          </Dialog.Title>
+          {main && project && (
+            <button
+              type="button"
+              aria-label="Search entire workspace"
+              aria-pressed={wide}
+              className="rounded bg-custom-background-90 px-2 py-1"
+              onClick={() => {
+                setWide(!wide);
+                input.current?.focus();
+              }}
+            >
+              {wide ? "Entire workspace" : "This project"}
+            </button>
+          )}
         </div>
-      </Dialog>
-    </Transition.Root>
+        <Command
+          key={panel}
+          shouldFilter={panel !== "start" && panel !== "target"}
+          label={prompts[panel]}
+          loop
+          filter={matches}
+          onKeyDownCapture={(event) => {
+            if (event.nativeEvent.isComposing && event.key === "Enter") event.stopPropagation();
+          }}
+        >
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-custom-text-200"
+              aria-hidden
+            />
+            <Command.Input
+              ref={input}
+              autoFocus
+              className="w-full border-0 border-b border-custom-border-200 bg-transparent p-4 pl-11 text-sm outline-none focus:ring-0"
+              placeholder={prompts[panel]}
+              value={term}
+              onValueChange={setTerm}
+            />
+          </div>
+          <Command.List className="max-h-[55vh] overflow-y-auto p-2">
+            {main && (canCreateIssue || canCreateProject) && (
+              <Command.Group heading="Create">
+                {canCreateIssue && (
+                  <Option
+                    label="Create new issue"
+                    alias="create issue work item"
+                    icon={<Layers size={15} />}
+                    shortcut="C"
+                    onSelect={() => creation(() => commandPalette.toggleCreateIssueModal(true))}
+                  />
+                )}
+                {canCreateProject && (
+                  <Option
+                    label="Create new project"
+                    alias="create project"
+                    shortcut="P"
+                    icon={<FolderPlus size={15} />}
+                    onSelect={() => creation(() => commandPalette.toggleCreateProjectModal(true))}
+                  />
+                )}
+              </Command.Group>
+            )}
+            {issue && project && (
+              <CommandPaletteIssueActions term={term} issue={issue} project={project} menu={menu} context={context} />
+            )}
+            {page && project && <PageActions pageId={page} projectId={project.id} menu={menu} context={context} />}
+            <CommandPaletteProjectActions menu={menu} context={context} />
+            {main && (
+              <>
+                <Command.Group heading="Preferences">
+                  {workspace && (
+                    <Option
+                      label="Workspace settings"
+                      alias="search settings"
+                      icon={<Settings size={15} />}
+                      more
+                      onSelect={() => open("settings")}
+                    />
+                  )}
+                  <Option label="Change interface theme" more onSelect={() => open("theme")} />
+                  <Option
+                    label="Create new workspace"
+                    icon={<FolderPlus size={15} />}
+                    onSelect={() => run(() => router.push("/create-workspace"))}
+                  />
+                </Command.Group>
+                <CommandPaletteHelpActions closePalette={close} />
+                {loading && <Command.Loading>Searching…</Command.Loading>}
+                {query && !loading && error && (
+                  <p role="status" className="p-2 text-xs text-custom-text-200">
+                    Search unavailable. Local commands still work.
+                  </p>
+                )}
+                {query && !loading && data?.results && (
+                  <CommandPaletteSearchResults closePalette={close} results={data} />
+                )}
+              </>
+            )}
+            {panel === "theme" && <CommandPaletteThemeActions closePalette={close} />}
+            {panel === "settings" && workspace && <CommandPaletteWorkspaceSettingsActions closePalette={close} />}
+            {!loading && panel !== "start" && panel !== "target" && (
+              <Command.Empty className="p-5 text-center text-sm text-custom-text-200">
+                No matching commands or results
+              </Command.Empty>
+            )}
+          </Command.List>
+        </Command>
+        <div className="flex justify-end gap-4 border-t border-custom-border-200 px-4 py-2 text-xs text-custom-text-300">
+          <span>↑ ↓ Navigate</span>
+          <span>Enter Select</span>
+          <span>Esc {main ? "Close" : "Back"}</span>
+        </div>
+      </Dialog.Panel>
+    </Dialog>
   );
 });

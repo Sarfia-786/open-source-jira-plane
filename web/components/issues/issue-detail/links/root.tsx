@@ -1,6 +1,7 @@
 import { FC, useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 // hooks
+import { useIssueCommand } from "components/command-palette/use-issue-command";
 import { useIssueDetail } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
@@ -37,6 +38,7 @@ export const IssueLinkRoot: FC<TIssueLinkRoot> = (props) => {
     [toggleIssueLinkModalStore]
   );
 
+  useIssueCommand(issueId, "Add issue link", disabled ? undefined : () => toggleIssueLinkModal(true));
   const { setToastAlert } = useToast();
 
   const handleLinkOperations: TLinkOperations = useMemo(
