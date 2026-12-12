@@ -2,6 +2,7 @@ from django.urls import path
 
 
 from plane.app.views import (
+    AssetDownloadEndpoint,
     FileAssetEndpoint,
     UserAssetsEndpoint,
     FileAssetViewSet,
@@ -9,6 +10,11 @@ from plane.app.views import (
 
 
 urlpatterns = [
+    path(
+        "assets/<path:key>",
+        AssetDownloadEndpoint.as_view(),
+        name="asset-download",
+    ),
     path(
         "workspaces/<str:slug>/file-assets/",
         FileAssetEndpoint.as_view(),

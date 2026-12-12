@@ -4,7 +4,6 @@ import os
 import ssl
 import certifi
 from datetime import timedelta
-from urllib.parse import urlparse
 
 # Django imports
 from django.core.management.utils import get_random_secret_key
@@ -225,23 +224,33 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
-STORAGES["default"] = {
-    "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
-}
+STORAGES["default"] = {"BACKEND": "plane.utils.storage.AssetStorage"}
+WEB_URL = os.environ.get("WEB_URL", "http://localhost").rstrip("/")
 AWS_ACCESS_KEY_ID = os.environ.get("AWS_ACCESS_KEY_ID", "access-key")
 AWS_SECRET_ACCESS_KEY = os.environ.get("AWS_SECRET_ACCESS_KEY", "secret-key")
 AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_S3_BUCKET_NAME", "uploads")
-AWS_REGION = os.environ.get("AWS_REGION", "")
-AWS_DEFAULT_ACL = "public-read"
-AWS_QUERYSTRING_AUTH = False
+AWS_REGION = os.environ.get("AWS_REGION") or "us-east-1"
+AWS_S3_REGION_NAME = AWS_REGION
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = True
+AWS_QUERYSTRING_EXPIRE = 300
+AWS_S3_SIGNATURE_VERSION = "s3v4"
 AWS_S3_FILE_OVERWRITE = False
-AWS_S3_ENDPOINT_URL = os.environ.get(
-    "AWS_S3_ENDPOINT_URL", None
-) or os.environ.get("MINIO_ENDPOINT_URL", None)
-if AWS_S3_ENDPOINT_URL:
-    parsed_url = urlparse(os.environ.get("WEB_URL", "http://localhost"))
-    AWS_S3_CUSTOM_DOMAIN = f"{parsed_url.netloc}/{AWS_STORAGE_BUCKET_NAME}"
-    AWS_S3_URL_PROTOCOL = f"{parsed_url.scheme}:"
+AWS_S3_ENDPOINT_URL = (
+    os.environ.get("AWS_S3_ENDPOINT_URL")
+    or os.environ.get("MINIO_ENDPOINT_URL")
+    or None
+)
+USE_MINIO = int(os.environ.get("USE_MINIO", bool(AWS_S3_ENDPOINT_URL))) == 1
+# Path style also keeps presigned requests on the configured regional S3
+# endpoint with the pinned botocore version, avoiding cross-region redirects.
+AWS_S3_ADDRESSING_STYLE = "path"
+
+# Sign for the browser-facing origin. Changing the host after signing breaks SigV4.
+STORAGES["downloads"] = {
+    "BACKEND": "storages.backends.s3.S3Storage",
+    "OPTIONS": {"endpoint_url": WEB_URL} if USE_MINIO else {},
+}
 
 
 # JWT Auth Configuration
@@ -323,9 +332,6 @@ GITHUB_RELEASES_REPOSITORY = os.environ.get("GITHUB_RELEASES_REPOSITORY", "").st
 # Analytics
 ANALYTICS_SECRET_KEY = os.environ.get("ANALYTICS_SECRET_KEY", False)
 ANALYTICS_BASE_API = os.environ.get("ANALYTICS_BASE_API", False)
-
-# Use Minio settings
-USE_MINIO = int(os.environ.get("USE_MINIO", 0)) == 1
 
 # Posthog settings
 POSTHOG_ENABLED = os.environ.get("POSTHOG_ENABLED") == "1"
