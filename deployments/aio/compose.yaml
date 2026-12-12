@@ -1,0 +1,18 @@
+services:
+  aio:
+    build:
+      context: ../..
+      target: aio
+    restart: unless-stopped
+    stop_grace_period: 5m
+    ports:
+      - "${PLANE_PORT:?}:8080"
+    environment:
+      WEB_URL: ${WEB_URL:?}
+      SECRET_KEY: ${SECRET_KEY:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?}
+    volumes:
+      - "${PLANE_DATA:?}:/data"

@@ -1,0 +1,21 @@
+server {
+    listen 8080;
+    client_max_body_size 6m;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto ${PLANE_SCHEME};
+    proxy_set_header X-Forwarded-For $remote_addr;
+    add_header X-Content-Type-Options nosniff always;
+
+    location / { proxy_pass http://${PLANE_WEB}; }
+    location /api/ { proxy_pass http://${PLANE_API}; }
+    location = /spaces { proxy_pass http://${PLANE_SPACE}; }
+    location /spaces/ { proxy_pass http://${PLANE_SPACE}; }
+    location /uploads/ {
+        limit_except GET { deny all; }
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+        add_header X-Content-Type-Options nosniff always;
+        proxy_pass http://${PLANE_S3}/uploads/;
+    }
+}
