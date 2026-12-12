@@ -80,3 +80,7 @@ tmp/
 ## packages
 dist
 .temp/
+
+# Local deployment credentials and cold snapshots
+plane.env
+volumes.tar.gz

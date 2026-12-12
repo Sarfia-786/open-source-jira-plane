@@ -1,4 +1,5 @@
 """Startup barriers for the bundled single-API deployments."""
+
 import os
 import subprocess
 import sys
@@ -18,8 +19,11 @@ def http(url):
 
 def stores():
     with psycopg.connect(
-        host=os.environ["POSTGRES_HOST"], user="plane", dbname="plane",
-        password=os.environ["POSTGRES_PASSWORD"], connect_timeout=3,
+        host=os.environ["POSTGRES_HOST"],
+        user="plane",
+        dbname="plane",
+        password=os.environ["POSTGRES_PASSWORD"],
+        connect_timeout=3,
     ):
         pass
     redis.Redis.from_url(os.environ["REDIS_URL"], socket_timeout=2, socket_connect_timeout=2).ping()
@@ -43,7 +47,9 @@ def api():
 
 def main(task):
     if task == "check":
-        os.environ.setdefault("REDIS_URL", "redis://:" + os.environ["REDIS_PASSWORD"] + "@127.0.0.1:6379/0")
+        os.environ.setdefault(
+            "REDIS_URL", "redis://:" + os.environ["REDIS_PASSWORD"] + "@127.0.0.1:6379/0"
+        )
         # AIO readiness covers the proxy and each of its application upstreams.
         for service in ("worker", "beat"):
             os.kill(int(Path(f"/tmp/{service}.pid").read_text()), 0)
@@ -51,6 +57,7 @@ def main(task):
         for path in ("/api/instances/", "/", "/spaces"):
             http("http://127.0.0.1:8080" + path)
     elif task == "check-api":
+        stores()
         api()
     elif task == "api":
         wait_for(stores)
@@ -58,10 +65,9 @@ def main(task):
         os.execl("./bin/takeoff", "./bin/takeoff")
     elif task in ("worker", "beat"):
         # In AIO all processes start together. In Compose depends_on gates the workers.
-        if os.environ["POSTGRES_HOST"] == "127.0.0.1":
-            wait_for(api)
         args = ["--concurrency=2"] if task == "worker" else ["--schedule=/tmp/plane-beat"]
         if os.environ["POSTGRES_HOST"] == "127.0.0.1":
+            wait_for(api)
             args.append(f"--pidfile=/tmp/{task}.pid")
         os.execvp("celery", ["celery", "-A", "plane", task, "-l", "info", *args])
     else:

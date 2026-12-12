@@ -1,5 +1,7 @@
 """Offline physical backup of the three bundled stores, also used by Helm."""
+
 import argparse
+import gzip
 import os
 import shutil
 import sys
@@ -18,6 +20,11 @@ def validate(root):
     for name in ("pgdata/global/pg_control", "redisdata/appendonlydir/appendonly.aof.manifest"):
         if not (root / name).is_file() or not (root / name).stat().st_size:
             raise ValueError(f"Missing or empty {name}")
+    aof = root / "redisdata/appendonlydir"
+    for entry in (aof / "appendonly.aof.manifest").read_text().splitlines():
+        fields = entry.split()
+        if len(fields) < 2 or fields[0] != "file" or "/" in fields[1] or not (aof / fields[1]).is_file():
+            raise ValueError("Invalid Redis manifest or missing AOF segment")
     for name in ("uploads/.minio.sys", "uploads/uploads"):
         if not (root / name).is_dir():
             raise ValueError(f"Missing MinIO directory {name}")
@@ -45,7 +52,10 @@ def restore(root, source):
     # Stage on the destination filesystem. Never follow links or replace existing files.
     with tempfile.TemporaryDirectory(dir=root) as temp:
         stage = Path(temp)
-        with tarfile.open(fileobj=source, mode="r|gz") as archive:
+        with (
+            gzip.GzipFile(fileobj=source, mode="rb") as stream,
+            tarfile.open(fileobj=stream, mode="r|") as archive,
+        ):
             for member in archive:
                 safe_member(member)
                 target = stage / member.name
@@ -59,6 +69,9 @@ def restore(root, source):
                 if os.getuid() == 0:
                     os.chown(target, member.uid, member.gid)
                 os.utime(target, (member.mtime, member.mtime))
+            # tar stops at the end marker. Drain gzip to verify the CRC and trailer as well.
+            while stream.read(1024 * 1024):
+                pass
         validate(stage)
         for store in STORES:
             (stage / store).rename(root / store)

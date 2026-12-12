@@ -1,0 +1,69 @@
+"""Opt-in integration test on a disposable Docker host. Requires a new scratch directory."""
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from deployments import plane
+
+PROBE = """
+import os
+import sys
+import boto3
+import psycopg
+import redis
+
+env = os.environ
+cache = redis.Redis.from_url(env.get('REDIS_URL') or 'redis://:' + env['REDIS_PASSWORD'] + '@127.0.0.1:6379/0')
+s3 = boto3.client('s3', endpoint_url=env['AWS_S3_ENDPOINT_URL'])
+with psycopg.connect(host=env['POSTGRES_HOST'], user='plane', dbname='plane', password=env['POSTGRES_PASSWORD']) as db:
+    if sys.argv[1] == 'seed':
+        db.execute('CREATE TABLE recovery_test AS SELECT 42 AS value')
+        cache.set('recovery_test', b'redis')
+        s3.put_object(Bucket='uploads', Key='recovery_test', Body=b'minio')
+    assert db.execute('SELECT value FROM recovery_test').fetchone() == (42,)
+    assert cache.get('recovery_test') == b'redis'
+    assert s3.get_object(Bucket='uploads', Key='recovery_test')['Body'].read() == b'minio'
+"""
+
+
+def cli(home, *args):
+    subprocess.run(
+        [sys.executable, plane.HERE / "plane.py", *args],
+        env={**os.environ, "PLANE_HOME": str(home)},
+        check=True,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--aio", action="store_true")
+    parser.add_argument("--port", default="18080")
+    args = parser.parse_args()
+    root = args.directory.resolve()
+    root.mkdir(mode=0o700)
+    args.command = "ps"
+    for phase in ("seed", "verify"):
+        home = root / phase
+        if phase == "verify":
+            cli(home, "restore", root / "backup")
+        flags = ["--port", args.port] + (["--aio"] if args.aio else [])
+        try:
+            cli(home, "up", *(flags if phase == "seed" else []))
+            service = "aio" if args.aio else "api"
+            plane.compose(
+                home, plane.configure(home, args), "exec", "-T", service, "python", "-c", PROBE, phase
+            )
+            if phase == "seed":
+                cli(home, "backup", root / "backup")
+        finally:
+            if (home / "plane.env").is_file():
+                cli(home, "down")
+    print("Verified all stores. Disposable data and credentials remain in", root)
+
+
+if __name__ == "__main__":
+    main()

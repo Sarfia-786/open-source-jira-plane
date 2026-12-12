@@ -92,7 +92,17 @@ services:
       HOSTNAME: 0.0.0.0
 
   proxy:
-    image: nginx:stable
+    image: nginx:stable-alpine
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO /dev/null http://127.0.0.1:8080/api/instances/ &&
+          wget -qO /dev/null http://127.0.0.1:8080/ &&
+          wget -qO /dev/null http://127.0.0.1:8080/spaces
+      interval: 10s
+      timeout: 8s
+      retries: 12
     restart: unless-stopped
     networks: [default, data]
     depends_on:
@@ -101,7 +111,7 @@ services:
       space: {condition: service_started}
       minio: {condition: service_started}
     ports:
-      - "${PLANE_PORT:?}:8080"
+      - "127.0.0.1:${PLANE_PORT:?}:8080"
     environment:
       PLANE_WEB: web:3000
       PLANE_SPACE: space:3000

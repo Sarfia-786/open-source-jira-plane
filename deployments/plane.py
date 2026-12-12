@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Install Plane or take and restore a cold backup using local Docker Compose."""
+
 import argparse
 import fcntl
 import hashlib
@@ -16,13 +17,19 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
-KEYS = ("SECRET_KEY", "POSTGRES_PASSWORD", "REDIS_PASSWORD", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
+KEY_BYTES = {
+    "SECRET_KEY": 32,
+    "POSTGRES_PASSWORD": 32,
+    "REDIS_PASSWORD": 32,
+    "AWS_ACCESS_KEY_ID": 10,
+    "AWS_SECRET_ACCESS_KEY": 20,
+}
 FILES = ("plane.env", "volumes.tar.gz")
 HELPER = "python:3.11-slim-bookworm"
 
 
 def validate(config):
-    expected = set(KEYS) | {"PLANE_MODE", "PLANE_PORT", "WEB_URL", "ARCH"}
+    expected = set(KEY_BYTES) | {"PLANE_MODE", "PLANE_PORT", "WEB_URL", "ARCH"}
     if set(config) != expected or config["PLANE_MODE"] not in ("aio", "docker-compose"):
         raise ValueError("Unexpected or incomplete plane.env")
     if config["ARCH"] != platform.machine():
@@ -32,7 +39,9 @@ def validate(config):
     url = config["WEB_URL"]
     if not re.fullmatch(r"https?://[a-zA-Z0-9.-]+(:[0-9]+)?", url) or urlsplit(url).port == 0:
         raise ValueError("Use an HTTP(S) origin without a path, e.g. https://plane.example.org")
-    for key in KEYS:
+    if len(config["AWS_ACCESS_KEY_ID"]) > 20 or len(config["AWS_SECRET_ACCESS_KEY"]) > 40:
+        raise ValueError("MinIO credentials exceed S3 key lengths")
+    for key in KEY_BYTES:
         if not re.fullmatch(r"[a-zA-Z0-9]{20,128}", config[key]):
             raise ValueError(f"Expected an alphanumeric {key} of at least 20 characters")
 
@@ -55,7 +64,7 @@ def configure(home, args):
         "PLANE_PORT": port,
         "WEB_URL": args.url or f"http://localhost:{port}",
         "ARCH": platform.machine(),
-        **{key: secrets.token_hex(10 if key == "AWS_ACCESS_KEY_ID" else 32) for key in KEYS},
+        **{key: secrets.token_hex(size) for key, size in KEY_BYTES.items()},
     }
     validate(config)
     home.mkdir(mode=0o700)
@@ -69,11 +78,18 @@ def configure(home, args):
 def compose(home, config, *args, capture=False):
     project = "plane-" + hashlib.sha256(os.fsencode(home)).hexdigest()[:12]
     manifest = HERE / config["PLANE_MODE"] / "compose.yaml"
-    env = {**os.environ, **config, "PLANE_DATA": str(home / "data"),
-           "PLANE_SCHEME": urlsplit(config["WEB_URL"]).scheme}
+    env = {
+        **os.environ,
+        **config,
+        "PLANE_DATA": str(home / "data"),
+        "PLANE_SCHEME": urlsplit(config["WEB_URL"]).scheme,
+    }
     return subprocess.run(
         ["docker", "compose", "--env-file", "/dev/null", "-p", project, "-f", str(manifest), *args],
-        env=env, check=True, text=True, stdout=subprocess.PIPE if capture else None,
+        env=env,
+        check=True,
+        text=True,
+        stdout=subprocess.PIPE if capture else None,
     ).stdout
 
 
@@ -84,11 +100,26 @@ def transfer(operation, home, archive):
     mount = f"type=bind,src={home / 'data'},dst=/data" + (",readonly" if writing else "")
     with archive.open("xb" if writing else "rb") as stream:
         subprocess.run(
-            ["docker", "run", "--rm", "-i", "--network", "none", "--mount", mount,
-             "--mount", f"type=bind,src={HERE / 'snapshot.py'},dst=/snapshot.py,readonly",
-             HELPER, "python", "/snapshot.py", operation, "/data"],
+            [
+                "docker",
+                "run",
+                "--rm",
+                "-i",
+                "--network",
+                "none",
+                "--mount",
+                mount,
+                "--mount",
+                f"type=bind,src={HERE / 'snapshot.py'},dst=/snapshot.py,readonly",
+                HELPER,
+                "python",
+                "/snapshot.py",
+                operation,
+                "/data",
+            ],
             stdin=subprocess.DEVNULL if writing else stream,
-            stdout=stream if writing else None, check=True,
+            stdout=stream if writing else None,
+            check=True,
         )
 
 
@@ -118,9 +149,14 @@ def backup(home, config, destination):
         try:
             compose(home, config, "stop")
             stopped = compose(home, config, "ps", "--all", "--format", "json", capture=True)
-            rows = [json.loads(line) for line in stopped.splitlines() if line.strip()]
+            # Compose v2 has used both an array and one JSON object per line.
+            rows = (
+                json.loads(stopped)
+                if stopped.lstrip().startswith("[")
+                else [json.loads(line) for line in stopped.splitlines() if line.strip()]
+            )
             if {row["Service"] for row in rows} != required or any(
-                row["State"] != "exited" or row["ExitCode"] == 137 for row in rows
+                row["State"] != "exited" or int(row["ExitCode"]) not in (0, 143) for row in rows
             ):
                 raise RuntimeError("Services failed to stop cleanly")
             transfer("backup", home, stage / "volumes.tar.gz")
@@ -158,6 +194,8 @@ def main():
         commands.add_parser(action)
     args = cli.parse_args()
     home = Path(os.environ.get("PLANE_HOME", "~/.local/share/plane")).expanduser().resolve()
+    if args.command == "backup" and HERE.parent in args.directory.resolve().parents:
+        raise ValueError("Keep backups outside the build context")
     if HERE.parent == home or HERE.parent in home.parents:
         raise ValueError("Keep PLANE_HOME outside the source tree and Docker build context")
     home.parent.mkdir(parents=True, exist_ok=True)
