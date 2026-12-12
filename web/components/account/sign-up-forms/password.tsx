@@ -55,7 +55,7 @@ export const SignUpPasswordForm: React.FC<Props> = observer((props) => {
     };
 
     await authService
-      .passwordSignIn(payload)
+      .emailSignUp(payload)
       .then(async () => await onSubmit())
       .catch((err) =>
         setToastAlert({

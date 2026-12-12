@@ -55,7 +55,7 @@ export const PeekOverviewIssueActivity: React.FC<Props> = observer(() => {
                 <Icon iconName="lock" className="!text-sm" />
                 Sign in to add your comment
               </p>
-              <Link href={`/?next_path=${router.asPath}`}>
+              <Link href={`/?next_path=${encodeURIComponent(router.asPath)}`}>
                 <Button variant="primary">Sign in</Button>
               </Link>
             </div>

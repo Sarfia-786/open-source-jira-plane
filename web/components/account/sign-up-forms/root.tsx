@@ -22,7 +22,7 @@ export enum ESignUpSteps {
   OPTIONAL_SET_PASSWORD = "OPTIONAL_SET_PASSWORD",
 }
 
-const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL];
+const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL, ESignUpSteps.PASSWORD];
 
 export const SignUpRoot = observer(() => {
   // states
@@ -41,7 +41,7 @@ export const SignUpRoot = observer(() => {
 
   // step 2 submit handler- unique code sign in
   const handleUniqueCodeSignIn = async (isPasswordAutoset: boolean) => {
-    if (isPasswordAutoset) setSignInStep(ESignUpSteps.OPTIONAL_SET_PASSWORD);
+    if (isPasswordAutoset && envConfig?.email_password_login) setSignInStep(ESignUpSteps.OPTIONAL_SET_PASSWORD);
     else await handleRedirection();
   };
 
@@ -53,9 +53,17 @@ export const SignUpRoot = observer(() => {
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
 
   useEffect(() => {
-    if (envConfig?.is_smtp_configured) setSignInStep(ESignUpSteps.EMAIL);
+    if (envConfig?.magic_login) setSignInStep(ESignUpSteps.EMAIL);
     else setSignInStep(ESignUpSteps.PASSWORD);
-  }, [envConfig?.is_smtp_configured]);
+  }, [envConfig?.magic_login]);
+
+  if (envConfig && !envConfig.magic_login && !envConfig.email_password_login) {
+    return isOAuthEnabled ? (
+      <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />
+    ) : (
+      <p role="alert">No sign-in method is enabled. Contact your instance administrator.</p>
+    );
+  }
 
   return (
     <>
@@ -84,9 +92,9 @@ export const SignUpRoot = observer(() => {
           )}
         </>
       </div>
-      {isOAuthEnabled && signInStep && OAUTH_ENABLED_STEPS.includes(signInStep) && (
+      {signInStep && OAUTH_ENABLED_STEPS.includes(signInStep) && (
         <>
-          <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />
+          {isOAuthEnabled && <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />}
           <p className="text-xs text-onboarding-text-300 text-center mt-6">
             Already using Plane?{" "}
             <Link

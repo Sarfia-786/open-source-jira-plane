@@ -1,3 +1,4 @@
+import { loginDestination } from "@plane/session";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/router";
 // hooks
@@ -17,14 +18,9 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
   const [error, setError] = useState<any | null>(null);
   // router
   const router = useRouter();
-  const { next_path } = router.query;
+  const nextPath = loginDestination(router.query.next_path);
   // mobx store
   const { fetchCurrentUser, fetchCurrentUserSettings } = useUser();
-
-  const isValidURL = (url: string): boolean => {
-    const disallowedSchemes = /^(https?|ftp):\/\//i;
-    return !disallowedSchemes.test(url);
-  };
 
   const handleSignInRedirection = useCallback(
     async (user: IUser) => {
@@ -34,15 +30,9 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
           router.push("/onboarding");
           return;
         }
-        // if next_path is provided, redirect the user to that url
-        if (next_path) {
-          if (isValidURL(next_path.toString())) {
-            router.push(next_path.toString());
-            return;
-          } else {
-            router.push("/");
-            return;
-          }
+        if (nextPath) {
+          router.push(nextPath);
+          return;
         }
 
         // Fetch the current user settings
@@ -60,7 +50,7 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
         setError(error);
       }
     },
-    [fetchCurrentUserSettings, router, next_path]
+    [fetchCurrentUserSettings, router, nextPath]
   );
 
   const updateUserInfo = useCallback(async () => {

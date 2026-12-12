@@ -72,10 +72,10 @@ class UserStore implements IUserStore {
     const currentPath = window.location.pathname + window.location.search;
     this.fetchCurrentUser()
       .then(() => {
-        if (!this.currentUser) window.location.href = `/?next_path=${currentPath}`;
+        if (!this.currentUser) window.location.href = `/?next_path=${encodeURIComponent(currentPath)}`;
         else callback();
       })
-      .catch(() => (window.location.href = `/?next_path=${currentPath}`));
+      .catch(() => (window.location.href = `/?next_path=${encodeURIComponent(currentPath)}`));
   };
 
   fetchCurrentUser = async () => {
@@ -91,9 +91,14 @@ class UserStore implements IUserStore {
         });
       return response;
     } catch (error) {
-      console.error("Failed to fetch current user", error);
-      this.loader = false;
-      this.error = error;
+      runInAction(() => {
+        this.loader = false;
+        if ((error as { status?: number })?.status === 401) {
+          this.currentUser = null;
+        } else {
+          this.error = error;
+        }
+      });
     }
   };
 }

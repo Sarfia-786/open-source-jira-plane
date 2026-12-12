@@ -17,6 +17,7 @@ from plane.license.models import Instance, InstanceAdmin
 from plane.utils.paginator import BasePaginator
 
 
+from django.contrib.auth import logout
 from django.db.models import Q, F, Count, Case, When, IntegerField
 
 
@@ -41,7 +42,7 @@ class UserEndpoint(BaseViewSet):
     def retrieve_instance_admin(self, request):
         instance = Instance.objects.first()
         is_admin = InstanceAdmin.objects.filter(
-            instance=instance, user=request.user
+            instance=instance, user=request.user, role=20
         ).exists()
         return Response(
             {"is_instance_admin": is_admin}, status=status.HTTP_200_OK
@@ -57,6 +58,14 @@ class UserEndpoint(BaseViewSet):
                 {
                     "error": "You cannot deactivate your account since you are an instance admin"
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if WorkspaceMember.objects.filter(
+            member=user, workspace__owner=user, is_active=True
+        ).exists():
+            return Response(
+                {"error": "Cannot deactivate an account that owns a workspace."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -141,6 +150,7 @@ class UserEndpoint(BaseViewSet):
             "workspace_invite": False,
         }
         user.save()
+        logout(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

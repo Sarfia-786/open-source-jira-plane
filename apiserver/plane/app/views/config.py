@@ -59,7 +59,7 @@ class ConfigurationEndpoint(BaseAPIView):
                 },
                 {
                     "key": "ENABLE_MAGIC_LINK_LOGIN",
-                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "1"),
+                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "0"),
                 },
                 {
                     "key": "ENABLE_EMAIL_PASSWORD",
@@ -162,7 +162,7 @@ class MobileConfigurationEndpoint(BaseAPIView):
                 },
                 {
                     "key": "ENABLE_MAGIC_LINK_LOGIN",
-                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "1"),
+                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "0"),
                 },
                 {
                     "key": "ENABLE_EMAIL_PASSWORD",

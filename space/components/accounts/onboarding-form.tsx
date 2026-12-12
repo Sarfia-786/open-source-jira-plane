@@ -1,3 +1,4 @@
+import { loginDestination } from "@plane/session";
 import { useEffect, Fragment } from "react";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
@@ -29,7 +30,7 @@ export const OnBoardingForm: React.FC<Props> = observer(({ user }) => {
   const { setToastAlert } = useToast();
 
   const router = useRouter();
-  const { next_path } = router.query;
+  const nextPath = loginDestination(router.query.next_path);
 
   const { user: userStore } = useMobxStore();
 
@@ -56,7 +57,7 @@ export const OnBoardingForm: React.FC<Props> = observer(({ user }) => {
 
     await userService.updateMe(payload).then((response) => {
       userStore.setCurrentUser(response);
-      router.push(next_path?.toString() || "/");
+      router.push(nextPath || "/");
       setToastAlert({
         type: "success",
         title: "Success!",

@@ -7,8 +7,6 @@ export interface IInstance {
   instance_name: string;
   whitelist_emails: string | null;
   instance_id: string;
-  license_key: string | null;
-  api_key: string;
   version: string;
   last_checked_at: string;
   namespace: string | null;

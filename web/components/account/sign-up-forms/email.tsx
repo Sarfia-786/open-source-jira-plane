@@ -49,7 +49,7 @@ export const SignUpEmailForm: React.FC<Props> = observer((props) => {
     updateEmail(data.email);
 
     await authService
-      .emailCheck(payload)
+      .generateUniqueCode(payload)
       .then(() => onSubmit())
       .catch((err) =>
         setToastAlert({

@@ -1,5 +1,10 @@
 """Production settings"""
+from django.core.exceptions import ImproperlyConfigured
+
 from .common import *  # noqa
+
+if not os.environ.get("SECRET_KEY", "").strip():
+    raise ImproperlyConfigured("Set a persistent SECRET_KEY for all API workers.")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = int(os.environ.get("DEBUG", 0)) == 1
