@@ -1,43 +1,42 @@
 # Python imports
 import json
 
-# Django import
-from django.utils import timezone
-from django.db.models import OuterRef, Func, F, Prefetch
 from django.core.serializers.json import DjangoJSONEncoder
+
+# Django import
+from django.db import transaction
+from django.db.models import F, Func, OuterRef, Prefetch
+from django.shortcuts import get_object_or_404
 
 # Third party imports
 from rest_framework import status
 from rest_framework.response import Response
 
-# Module imports
-from .base import BaseViewSet
-from plane.db.models import (
-    InboxIssue,
-    Issue,
-    IssueLink,
-    IssueAttachment,
-    ProjectDeployBoard,
-)
 from plane.app.serializers import (
-    IssueSerializer,
     InboxIssueSerializer,
     IssueCreateSerializer,
+    IssueSerializer,
     IssueStateInboxSerializer,
 )
 from plane.app.views.intake import operations
-from django.shortcuts import get_object_or_404
+from plane.db.models import (
+    InboxIssue,
+    Issue,
+    IssueAttachment,
+    IssueLink,
+    ProjectDeployBoard,
+)
 from plane.utils.issue_filters import issue_filters
-from plane.bgtasks.issue_activites_task import issue_activity
+
+# Module imports
+from .base import BaseViewSet
 
 
 class InboxIssuePublicViewSet(BaseViewSet):
     serializer_class = InboxIssueSerializer
     model = InboxIssue
 
-    filterset_fields = [
-        "status",
-    ]
+    filterset_fields = ("status",)
 
     def published_inbox(self):
         board = get_object_or_404(
@@ -51,7 +50,8 @@ class InboxIssuePublicViewSet(BaseViewSet):
 
     def get_queryset(self):
         return InboxIssue.objects.filter(
-            inbox=self.published_inbox(), project_id=self.kwargs["project_id"],
+            inbox=self.published_inbox(),
+            project_id=self.kwargs["project_id"],
             workspace__slug=self.kwargs["slug"],
         )
 
@@ -95,7 +95,11 @@ class InboxIssuePublicViewSet(BaseViewSet):
                 Prefetch(
                     "issue_inbox",
                     queryset=InboxIssue.objects.filter(inbox_id=inbox_id).only(
-                        "issue_id", "status", "duplicate_to", "snoozed_till", "source"
+                        "issue_id",
+                        "status",
+                        "duplicate_to",
+                        "snoozed_till",
+                        "source",
                     ),
                 )
             )
@@ -110,60 +114,27 @@ class InboxIssuePublicViewSet(BaseViewSet):
         entry = operations.submit(request, self.published_inbox())
         return Response(IssueStateInboxSerializer(entry.issue).data)
 
+    @transaction.atomic
     def partial_update(self, request, slug, project_id, inbox_id, pk):
-        inbox_issue = get_object_or_404(self.get_queryset(), pk=pk)
-        # Get the project member
-        if str(inbox_issue.created_by_id) != str(request.user.id):
+        entry = operations.locked_entry(self.published_inbox(), pk=pk)
+        if entry.created_by_id != request.user.id:
             return Response(
                 {"error": "You cannot edit inbox issues"},
-                status=status.HTTP_400_BAD_REQUEST,
+                status=status.HTTP_403_FORBIDDEN,
             )
-
-        # Get issue data
-        issue_data = request.data.get("issue", {})
-        if not isinstance(issue_data, dict) or "status" in request.data:
+        data = request.data.get("issue", {})
+        if not isinstance(data, dict) or "status" in request.data:
             return Response({"error": "Invalid submission edit."}, status=400)
 
-        issue = Issue.objects.get(
-            pk=inbox_issue.issue_id,
-            workspace__slug=slug,
-            project_id=project_id,
+        fields = operations.submission_edits(data)
+        writer = IssueCreateSerializer(entry.issue, data=fields, partial=True)
+        writer.is_valid(raise_exception=True)
+        previous = json.dumps(
+            IssueSerializer(entry.issue).data, cls=DjangoJSONEncoder
         )
-        # viewers and guests since only viewers and guests
-        issue_data = {
-            "name": issue_data.get("name", issue.name),
-            "description_html": issue_data.get(
-                "description_html", issue.description_html
-            ),
-            "description": issue_data.get("description", issue.description),
-        }
-
-        issue_serializer = IssueCreateSerializer(
-            issue, data=issue_data, partial=True
-        )
-
-        if issue_serializer.is_valid():
-            current_instance = issue
-            # Log all the updates
-            requested_data = json.dumps(issue_data, cls=DjangoJSONEncoder)
-            if issue is not None:
-                issue_activity.delay(
-                    type="issue.activity.updated",
-                    requested_data=requested_data,
-                    actor_id=str(request.user.id),
-                    issue_id=str(issue.id),
-                    project_id=str(project_id),
-                    current_instance=json.dumps(
-                        IssueSerializer(current_instance).data,
-                        cls=DjangoJSONEncoder,
-                    ),
-                    epoch=int(timezone.now().timestamp()),
-                )
-            issue_serializer.save()
-            return Response(issue_serializer.data, status=status.HTTP_200_OK)
-        return Response(
-            issue_serializer.errors, status=status.HTTP_400_BAD_REQUEST
-        )
+        writer.save()
+        operations.record_activity(request, entry.issue, fields, previous)
+        return Response(writer.data)
 
     def retrieve(self, request, slug, project_id, inbox_id, pk):
         entry = get_object_or_404(self.get_queryset(), pk=pk)

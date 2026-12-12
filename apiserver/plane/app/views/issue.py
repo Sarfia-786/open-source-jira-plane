@@ -4,6 +4,7 @@ import random
 from itertools import chain
 
 # Django imports
+from django.shortcuts import get_object_or_404
 from django.db import models
 from django.utils import timezone
 from django.db.models import (
@@ -274,8 +275,11 @@ class IssueViewSet(WebhookMixin, BaseViewSet):
         )
 
     def partial_update(self, request, slug, project_id, pk=None):
-        issue = Issue.issue_objects.get(
-            workspace__slug=slug, project_id=project_id, pk=pk
+        issue = get_object_or_404(
+            Issue.issue_objects.outside_triage(),
+            workspace__slug=slug,
+            project_id=project_id,
+            pk=pk,
         )
         current_instance = json.dumps(
             IssueSerializer(issue).data, cls=DjangoJSONEncoder

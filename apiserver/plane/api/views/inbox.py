@@ -1,12 +1,14 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .base import BaseAPIView
+from plane.api.serializers import InboxIssueSerializer
 from plane.app.permissions import ProjectLitePermission
 from plane.app.views.intake import operations
-from plane.api.serializers import InboxIssueSerializer
-from plane.db.models import InboxIssue, Inbox
+from plane.db.models import Inbox, InboxIssue
+
+from .base import BaseAPIView
 
 
 class InboxIssueAPIEndpoint(BaseAPIView):
@@ -16,25 +18,27 @@ class InboxIssueAPIEndpoint(BaseAPIView):
 
     """
 
-    permission_classes = [
-        ProjectLitePermission,
-    ]
+    permission_classes = (ProjectLitePermission,)
 
     serializer_class = InboxIssueSerializer
     model = InboxIssue
 
-    filterset_fields = [
-        "status",
-    ]
+    filterset_fields = ("status",)
 
     def get_inbox(self):
-        inbox = Inbox.objects.filter(
-            workspace__slug=self.kwargs["slug"],
-            project_id=self.kwargs["project_id"],
-            project__inbox_view=True,
-        ).order_by("-is_default", "name").first()
+        inbox = (
+            Inbox.objects.filter(
+                workspace__slug=self.kwargs["slug"],
+                project_id=self.kwargs["project_id"],
+                project__inbox_view=True,
+            )
+            .order_by("-is_default", "name")
+            .first()
+        )
         if inbox is None:
-            raise ValidationError({"error": "Inbox is not enabled for this project."})
+            raise ValidationError(
+                {"error": "Inbox is not enabled for this project."}
+            )
         return inbox
 
     def get_queryset(self):
@@ -50,7 +54,9 @@ class InboxIssueAPIEndpoint(BaseAPIView):
 
     def get(self, request, slug, project_id, issue_id=None):
         if issue_id:
-            inbox_issue_queryset = self.get_queryset().get(issue_id=issue_id)
+            inbox_issue_queryset = get_object_or_404(
+                self.get_queryset(), issue_id=issue_id
+            )
             inbox_issue_data = InboxIssueSerializer(
                 inbox_issue_queryset,
                 fields=self.fields,
@@ -64,12 +70,14 @@ class InboxIssueAPIEndpoint(BaseAPIView):
         return self.paginate(
             request=request,
             queryset=(issue_queryset),
-            on_results=lambda inbox_issues: InboxIssueSerializer(
-                inbox_issues,
-                many=True,
-                fields=self.fields,
-                expand=self.expand,
-            ).data,
+            on_results=lambda inbox_issues: (
+                InboxIssueSerializer(
+                    inbox_issues,
+                    many=True,
+                    fields=self.fields,
+                    expand=self.expand,
+                ).data
+            ),
         )
 
     def post(self, request, slug, project_id):
@@ -77,7 +85,9 @@ class InboxIssueAPIEndpoint(BaseAPIView):
         return Response(InboxIssueSerializer(entry).data)
 
     def patch(self, request, slug, project_id, issue_id):
-        entry = operations.update(request, self.get_inbox(), issue_id, versioned=True)
+        entry = operations.update(
+            request, self.get_inbox(), issue_id, versioned=True
+        )
         return Response(InboxIssueSerializer(entry).data)
 
     def delete(self, request, slug, project_id, issue_id):

@@ -1,4 +1,5 @@
 """Shared Intake writes for project, v1 and published-board submissions."""
+
 import json
 from functools import partial
 
@@ -28,14 +29,20 @@ class Decision(serializers.ModelSerializer):
     class Meta:
         model = InboxIssue
         fields = (
-            "status", "snoozed_till", "duplicate_to", "source",
-            "external_source", "external_id",
+            "status",
+            "snoozed_till",
+            "duplicate_to",
+            "source",
+            "external_source",
+            "external_id",
         )
 
     def validate(self, attrs):
         if "status" not in attrs:
             if {"duplicate_to", "snoozed_till"} & attrs.keys():
-                raise ValidationError({"status": "Specify an Intake decision."})
+                raise ValidationError(
+                    {"status": "Specify an Intake decision."}
+                )
             return attrs
 
         status = attrs["status"]
@@ -45,31 +52,42 @@ class Decision(serializers.ModelSerializer):
         attrs["snoozed_till"] = until if status == Status.SNOOZED else None
         target = None
         if status == Status.DUPLICATE:
-            target = Issue.issue_objects.filter(
-                project_id=self.instance.project_id, pk=attrs.get("duplicate_to")
-            ).exclude(pk=self.instance.issue_id).first()
+            target = (
+                Issue.issue_objects.filter(
+                    project_id=self.instance.project_id,
+                    pk=attrs.get("duplicate_to"),
+                )
+                .exclude(pk=self.instance.issue_id)
+                .first()
+            )
             if not target:
-                raise ValidationError({
-                    "duplicate_to": "Choose another active issue in this project."
-                })
+                raise ValidationError(
+                    {
+                        "duplicate_to": "Choose another active issue in this project."
+                    }
+                )
         attrs["duplicate_to"] = target
         return attrs
 
 
 def record_activity(request, issue, data, previous=None, notify=False):
     # Workers must see the final state and its inbox link together.
-    transaction.on_commit(partial(
-        issue_activity.delay,
-        type="issue.activity.created" if previous is None else "issue.activity.updated",
-        requested_data=json.dumps(data, cls=DjangoJSONEncoder),
-        current_instance=previous,
-        actor_id=str(request.user.id),
-        issue_id=str(issue.pk),
-        project_id=str(issue.project_id),
-        epoch=int(timezone.now().timestamp()),
-        notification=notify,
-        origin=request.META.get("HTTP_ORIGIN"),
-    ))
+    transaction.on_commit(
+        partial(
+            issue_activity.delay,
+            type="issue.activity.created"
+            if previous is None
+            else "issue.activity.updated",
+            requested_data=json.dumps(data, cls=DjangoJSONEncoder),
+            current_instance=previous,
+            actor_id=str(request.user.id),
+            issue_id=str(issue.pk),
+            project_id=str(issue.project_id),
+            epoch=int(timezone.now().timestamp()),
+            notification=notify,
+            origin=request.META.get("HTTP_ORIGIN"),
+        )
+    )
 
 
 @transaction.atomic
@@ -77,13 +95,21 @@ def submit(request, inbox, *, notify=False):
     data = Submission(data=request.data.get("issue", {}))
     data.is_valid(raise_exception=True)
     inbox = get_object_or_404(Inbox.objects.select_for_update(), pk=inbox.pk)
-    fields = {"priority": "low", "description": {}, "description_html": "<p></p>"}
+    fields = {
+        "priority": "low",
+        "description": {},
+        "description_html": "<p></p>",
+    }
     fields.update(data.validated_data)
     issue = Issue.objects.create(
-        project_id=inbox.project_id, state=State.triage(inbox.project_id), **fields
+        project_id=inbox.project_id,
+        state=State.triage(inbox.project_id),
+        **fields,
     )
     entry = InboxIssue.objects.create(
-        inbox=inbox, project_id=inbox.project_id, issue=issue,
+        inbox=inbox,
+        project_id=inbox.project_id,
+        issue=issue,
         source=request.data.get("source", "in-app"),
     )
     record_activity(request, issue, request.data, notify=notify)
@@ -92,12 +118,22 @@ def submit(request, inbox, *, notify=False):
 
 def locked_entry(inbox, **lookup):
     return get_object_or_404(
-        InboxIssue.objects.select_for_update(of=("self", "issue")).select_related("issue"),
+        InboxIssue.objects.select_for_update(
+            of=("self", "issue")
+        ).select_related("issue"),
         inbox=inbox,
         project_id=inbox.project_id,
         issue__project_id=inbox.project_id,
         **lookup,
     )
+
+
+def submission_edits(data):
+    return {
+        key: value
+        for key, value in data.items()
+        if key in ("name", "description_html", "description")
+    }
 
 
 def can_triage(user, entry):
@@ -107,21 +143,32 @@ def can_triage(user, entry):
     if member.role > 10:
         return True
     if entry.created_by_id != user.id:
-        raise PermissionDenied("Only the submitter or project members may edit this request.")
+        raise PermissionDenied(
+            "Only the submitter or project members may edit this request."
+        )
     return False
 
 
 def destination(entry, status):
     if status != Status.ACCEPTED:
         return State.triage(entry.project_id)
-    if entry.status == Status.ACCEPTED and entry.issue.state_id and entry.issue.state.name != "Triage":
+    if (
+        entry.status == Status.ACCEPTED
+        and entry.issue.state_id
+        and entry.issue.state.name != "Triage"
+    ):
         return entry.issue.state
     # Also handle older declined/duplicate entries stored in Cancelled.
-    state = State.objects.filter(project_id=entry.project_id).exclude(
-        name="Triage"
-    ).order_by("-default", "sequence", "pk").first()
+    state = (
+        State.objects.filter(project_id=entry.project_id)
+        .exclude(name="Triage")
+        .order_by("-default", "sequence", "pk")
+        .first()
+    )
     if state is None:
-        raise ValidationError({"status": "Set up a project state before accepting requests."})
+        raise ValidationError(
+            {"status": "Set up a project state before accepting requests."}
+        )
     return state
 
 
@@ -136,13 +183,15 @@ def update(request, inbox, issue_id, *, versioned=False):
     if not member:
         if request.data.keys() - {"issue"}:
             raise PermissionDenied("Only project members may triage requests.")
-        data = {k: v for k, v in data.items() if k in ("name", "description_html", "description")}
+        data = submission_edits(data)
 
     decision = Decision(entry, data=request.data, partial=True)
     decision.is_valid(raise_exception=True)
     status = decision.validated_data.get("status", entry.status)
     if status != Status.ACCEPTED and {"state", "state_id"} & data.keys():
-        raise ValidationError({"state": "Accept the request before changing its state."})
+        raise ValidationError(
+            {"state": "Accept the request before changing its state."}
+        )
 
     previous = json.dumps(IssueSerializer(issue).data, cls=DjangoJSONEncoder)
     changes = dict(data)
@@ -152,8 +201,13 @@ def update(request, inbox, issue_id, *, versioned=False):
             from plane.api.serializers import IssueSerializer as writer
 
         serializer = writer(
-            issue, data=data, partial=True,
-            context={"project_id": entry.project_id, "workspace_id": entry.workspace_id},
+            issue,
+            data=data,
+            partial=True,
+            context={
+                "project_id": entry.project_id,
+                "workspace_id": entry.workspace_id,
+            },
         )
         serializer.is_valid(raise_exception=True)
         state = serializer.validated_data.get("state")
@@ -170,7 +224,9 @@ def update(request, inbox, issue_id, *, versioned=False):
     if decision.validated_data:
         decision.save()
     if changes:
-        record_activity(request, issue, changes, previous, notify=not versioned)
+        record_activity(
+            request, issue, changes, previous, notify=not versioned
+        )
     return entry
 
 
@@ -178,8 +234,13 @@ def update(request, inbox, issue_id, *, versioned=False):
 def remove(request, inbox, *, public=False, **lookup):
     entry = locked_entry(inbox, **lookup)
     if public:
-        if not request.user.is_authenticated or entry.created_by_id != request.user.id:
-            raise PermissionDenied("Only the submitter may withdraw a request.")
+        if (
+            not request.user.is_authenticated
+            or entry.created_by_id != request.user.id
+        ):
+            raise PermissionDenied(
+                "Only the submitter may withdraw a request."
+            )
     else:
         can_triage(request.user, entry)
     # Removing only the link would silently promote an unaccepted request.

@@ -1,21 +1,30 @@
 from django.db import transaction
+from django.db.models import Count, F, Func, OuterRef, Prefetch, Q
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, OuterRef, Func, F, Prefetch
 from rest_framework import status
 from rest_framework.response import Response
 
+from plane.app.permissions import ProjectBasePermission, ProjectLitePermission
+from plane.app.serializers import (
+    InboxIssueSerializer,
+    InboxSerializer,
+    IssueSerializer,
+)
+from plane.db.models import (
+    Inbox,
+    InboxIssue,
+    Issue,
+    IssueAttachment,
+    IssueLink,
+)
+from plane.utils.issue_filters import issue_filters
+
 from ..base import BaseViewSet
 from . import operations
-from plane.app.permissions import ProjectBasePermission, ProjectLitePermission
-from plane.db.models import Inbox, InboxIssue, Issue, IssueLink, IssueAttachment
-from plane.app.serializers import IssueSerializer, InboxSerializer, InboxIssueSerializer
-from plane.utils.issue_filters import issue_filters
 
 
 class InboxViewSet(BaseViewSet):
-    permission_classes = [
-        ProjectBasePermission,
-    ]
+    permission_classes = (ProjectBasePermission,)
 
     serializer_class = InboxSerializer
     model = Inbox
@@ -51,9 +60,13 @@ class InboxViewSet(BaseViewSet):
                 {"error": "You cannot delete the default inbox"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if inbox.issue_inbox.exclude(status=InboxIssue.Status.ACCEPTED).exists():
+        if inbox.issue_inbox.exclude(
+            status=InboxIssue.Status.ACCEPTED
+        ).exists():
             return Response(
-                {"error": "Resolve or remove outstanding Intake requests first."},
+                {
+                    "error": "Resolve or remove outstanding Intake requests first."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         inbox.delete()
@@ -61,31 +74,33 @@ class InboxViewSet(BaseViewSet):
 
 
 class InboxIssueViewSet(BaseViewSet):
-    permission_classes = [
-        ProjectLitePermission,
-    ]
+    permission_classes = (ProjectLitePermission,)
 
     serializer_class = InboxIssueSerializer
     model = InboxIssue
 
-    filterset_fields = [
-        "status",
-    ]
+    filterset_fields = ("status",)
 
     def get_queryset(self):
         return (
             Issue.objects.filter(
                 project_id=self.kwargs.get("project_id"),
                 workspace__slug=self.kwargs.get("slug"),
-                issue_inbox__inbox_id=self.kwargs.get("inbox_id")
+                issue_inbox__inbox_id=self.kwargs.get("inbox_id"),
             )
             .select_related("workspace", "project", "state", "parent")
             .prefetch_related("assignees", "labels", "issue_module__module")
             .prefetch_related(
                 Prefetch(
                     "issue_inbox",
-                    queryset=InboxIssue.objects.filter(inbox_id=self.kwargs["inbox_id"]).only(
-                        "issue_id", "status", "duplicate_to", "snoozed_till", "source"
+                    queryset=InboxIssue.objects.filter(
+                        inbox_id=self.kwargs["inbox_id"]
+                    ).only(
+                        "issue_id",
+                        "status",
+                        "duplicate_to",
+                        "snoozed_till",
+                        "source",
                     ),
                 )
             )
@@ -116,8 +131,14 @@ class InboxIssueViewSet(BaseViewSet):
 
     def list(self, request, slug, project_id, inbox_id):
         filters = issue_filters(request.query_params, "GET")
-        issue_queryset = self.get_queryset().filter(**filters).order_by("issue_inbox__snoozed_till", "issue_inbox__status")
-        issues_data = IssueSerializer(issue_queryset, expand=self.expand, many=True).data
+        issue_queryset = (
+            self.get_queryset()
+            .filter(**filters)
+            .order_by("issue_inbox__snoozed_till", "issue_inbox__status")
+        )
+        issues_data = IssueSerializer(
+            issue_queryset, expand=self.expand, many=True
+        ).data
         return Response(
             issues_data,
             status=status.HTTP_200_OK,
@@ -125,7 +146,9 @@ class InboxIssueViewSet(BaseViewSet):
 
     def get_inbox(self):
         return get_object_or_404(
-            Inbox, pk=self.kwargs["inbox_id"], project_id=self.kwargs["project_id"],
+            Inbox,
+            pk=self.kwargs["inbox_id"],
+            project_id=self.kwargs["project_id"],
             workspace__slug=self.kwargs["slug"],
         )
 

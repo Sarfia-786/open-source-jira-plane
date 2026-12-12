@@ -26,7 +26,11 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Module imports
-from plane.utils.board_issues import active_issue_ids, board_metrics
+from plane.utils.board_issues import (
+    active_cycle_links,
+    active_issue_ids,
+    board_metrics,
+)
 from . import BaseViewSet, BaseAPIView, WebhookMixin
 from plane.app.serializers import (
     CycleSerializer,
@@ -42,14 +46,12 @@ from plane.app.permissions import (
     ProjectLitePermission,
 )
 from plane.db.models import (
-    User,
     Cycle,
     CycleIssue,
     Issue,
     CycleFavorite,
     IssueLink,
     IssueAttachment,
-    Label,
     CycleUserProperties,
     IssueSubscriber,
 )
@@ -111,18 +113,9 @@ class CycleViewSet(WebhookMixin, BaseViewSet):
             )
             .prefetch_related(
                 Prefetch(
-                    "issue_cycle__issue__assignees",
-                    queryset=User.objects.only(
-                        "avatar", "first_name", "id"
-                    ).distinct(),
-                )
-            )
-            .prefetch_related(
-                Prefetch(
-                    "issue_cycle__issue__labels",
-                    queryset=Label.objects.only(
-                        "name", "color", "id"
-                    ).distinct(),
+                    "issue_cycle",
+                    queryset=active_cycle_links(),
+                    to_attr="active_cycle_links",
                 )
             )
             .order_by("-is_favorite", "name")
@@ -490,7 +483,10 @@ class CycleIssueViewSet(WebhookMixin, BaseViewSet):
             .filter(workspace__slug=self.kwargs.get("slug"))
             .filter(project_id=self.kwargs.get("project_id"))
             .filter(project__project_projectmember__member=self.request.user)
-            .filter(cycle_id=self.kwargs.get("cycle_id"), issue_id__in=Issue.issue_objects.values("pk"))
+            .filter(
+                cycle_id=self.kwargs.get("cycle_id"),
+                issue_id__in=Issue.issue_objects.values("pk"),
+            )
             .select_related("project")
             .select_related("workspace")
             .select_related("cycle")

@@ -1,4 +1,5 @@
 import { FC, useMemo } from "react";
+import { observer } from "mobx-react-lite";
 import { useRouter } from "next/router";
 import useSWR from "swr";
 // components
@@ -20,7 +21,7 @@ export type TInboxIssueDetailRoot = {
   issueId: string;
 };
 
-export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
+export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = observer((props) => {
   const { workspaceSlug, projectId, inboxId, issueId } = props;
   // router
   const router = useRouter();
@@ -160,4 +161,4 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
       </div>
     </div>
   );
-};
+});

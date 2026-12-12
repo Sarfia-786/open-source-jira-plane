@@ -2,7 +2,7 @@
 import json
 
 # Django imports
-from django.db.models import Q, Prefetch, F, OuterRef, Func
+from django.db.models import Q, F, OuterRef, Func
 from django.utils import timezone
 from django.core import serializers
 
@@ -311,7 +311,10 @@ class CycleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
             .filter(workspace__slug=self.kwargs.get("slug"))
             .filter(project_id=self.kwargs.get("project_id"))
             .filter(project__project_projectmember__member=self.request.user)
-            .filter(cycle_id=self.kwargs.get("cycle_id"), issue_id__in=Issue.issue_objects.values("pk"))
+            .filter(
+                cycle_id=self.kwargs.get("cycle_id"),
+                issue_id__in=Issue.issue_objects.values("pk"),
+            )
             .select_related("project")
             .select_related("workspace")
             .select_related("cycle")

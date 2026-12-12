@@ -225,7 +225,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
             isOpen={deleteIssueModal}
             onClose={() => setDeleteIssueModal(false)}
             onSubmit={async () => {
-              await inboxIssueOperations.removeInboxIssue().finally(() => setDeclineIssueModal(false));
+              await inboxIssueOperations.removeInboxIssue().finally(() => setDeleteIssueModal(false));
             }}
           />
         </>
@@ -257,10 +257,14 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
             {canTriage && (
               <div className="flex-shrink-0">
                 <Popover className="relative">
-                  <Popover.Button as="button" type="button">
-                    <Button variant="neutral-primary" prependIcon={<Clock size={14} strokeWidth={2} />} size="sm">
-                      Snooze
-                    </Button>
+                  <Popover.Button
+                    as={Button}
+                    type="button"
+                    variant="neutral-primary"
+                    prependIcon={<Clock size={14} strokeWidth={2} />}
+                    size="sm"
+                  >
+                    Snooze
                   </Popover.Button>
                   <Popover.Panel className="absolute right-0 z-10 mt-2 w-80 rounded-md bg-custom-background-100 p-2 shadow-lg">
                     {({ close }) => (

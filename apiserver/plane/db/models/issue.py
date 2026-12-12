@@ -81,9 +81,14 @@ def get_default_display_properties():
 # TODO: Handle identifiers for Bulk Inserts - nk
 class IssueManager(models.Manager):
     def get_queryset(self):
+        return self.outside_triage().filter(
+            archived_at__isnull=True, is_draft=False
+        )
+
+    def outside_triage(self):
         from .inbox import InboxIssue
 
-        # An intake decision belongs to the request, not its editable state.
+        # Check every link, including legacy requests stored in Cancelled.
         # A second, unresolved link must never be masked by an accepted one.
         unaccepted = InboxIssue.objects.filter(
             issue_id=models.OuterRef("pk")
@@ -91,11 +96,7 @@ class IssueManager(models.Manager):
         return (
             super()
             .get_queryset()
-            .filter(
-                ~models.Exists(unaccepted),
-                archived_at__isnull=True,
-                is_draft=False,
-            )
+            .filter(~models.Exists(unaccepted))
             .exclude(state__name="Triage")
         )
 

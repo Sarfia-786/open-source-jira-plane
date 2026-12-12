@@ -1,8 +1,16 @@
 """Use the same active issue scope for board membership, totals and lists."""
-from django.db.models import Count, FilteredRelation, Q, Subquery, Sum
+
+from django.db.models import (
+    Count,
+    FilteredRelation,
+    Prefetch,
+    Q,
+    Subquery,
+    Sum,
+)
 from rest_framework import serializers
 
-from plane.db.models import Issue
+from plane.db.models import CycleIssue, Issue, User
 
 
 def board_metrics(relation):
@@ -33,8 +41,25 @@ def active_issue_ids(project_id, values):
         child=serializers.UUIDField(), allow_empty=False
     ).run_validation(values)
     unique = set(ids)
-    if Issue.issue_objects.filter(project_id=project_id, pk__in=unique).count() != len(unique):
+    if Issue.issue_objects.filter(
+        project_id=project_id, pk__in=unique
+    ).count() != len(unique):
         raise serializers.ValidationError(
             {"issues": "Only active issues from this project can be added."}
         )
     return list(dict.fromkeys(map(str, ids)))
+
+
+def active_cycle_links():
+    return (
+        CycleIssue.objects.filter(
+            issue_id__in=Issue.issue_objects.values("pk")
+        )
+        .select_related("issue")
+        .prefetch_related(
+            Prefetch(
+                "issue__assignees",
+                queryset=User.objects.only("id", "avatar", "display_name"),
+            )
+        )
+    )

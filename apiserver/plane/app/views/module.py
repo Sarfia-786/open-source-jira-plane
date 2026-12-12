@@ -327,11 +327,6 @@ class ModuleIssueViewSet(WebhookMixin, BaseViewSet):
     # create multiple issues inside a module
     def create_module_issues(self, request, slug, project_id, module_id):
         issues = active_issue_ids(project_id, request.data.get("issues", []))
-        if not len(issues):
-            return Response(
-                {"error": "Issues are required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         project = Project.objects.get(pk=project_id)
         _ = ModuleIssue.objects.bulk_create(
             [

@@ -2,7 +2,7 @@
 import json
 
 # Django imports
-from django.db.models import Count, Prefetch, Q, F, Func, OuterRef
+from django.db.models import Prefetch, F, Func, OuterRef
 from django.utils import timezone
 from django.core import serializers
 
@@ -215,7 +215,10 @@ class ModuleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
             )
             .filter(workspace__slug=self.kwargs.get("slug"))
             .filter(project_id=self.kwargs.get("project_id"))
-            .filter(module_id=self.kwargs.get("module_id"), issue_id__in=Issue.issue_objects.values("pk"))
+            .filter(
+                module_id=self.kwargs.get("module_id"),
+                issue_id__in=Issue.issue_objects.values("pk"),
+            )
             .filter(project__project_projectmember__member=self.request.user)
             .select_related("project")
             .select_related("workspace")
@@ -277,11 +280,6 @@ class ModuleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
 
     def post(self, request, slug, project_id, module_id):
         issues = active_issue_ids(project_id, request.data.get("issues", []))
-        if not len(issues):
-            return Response(
-                {"error": "Issues are required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         module = Module.objects.get(
             workspace__slug=slug, project_id=project_id, pk=module_id
         )
@@ -296,7 +294,7 @@ class ModuleIssueAPIEndpoint(WebhookMixin, BaseAPIView):
             module_issue = [
                 module_issue
                 for module_issue in module_issues
-                if str(module_issue.issue_id) in issues
+                if str(module_issue.issue_id) == issue
             ]
 
             if len(module_issue):
