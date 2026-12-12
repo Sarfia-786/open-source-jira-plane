@@ -49,14 +49,16 @@ services:
   web:
     build:
       context: .
-      dockerfile: ./web/Dockerfile.dev
+      dockerfile: Dockerfile
+      target: web-dev
     restart: unless-stopped
     networks:
       - dev_env
     volumes:
-      - ./web:/app/web
+      - ./apps/web:/app/apps/web
+      - /app/apps/web/node_modules
     env_file:
-      - ./web/.env
+      - ./apps/web/.env
     depends_on:
       - api
       - worker
@@ -64,12 +66,14 @@ services:
   space:
     build:
       context: .
-      dockerfile: ./space/Dockerfile.dev
+      dockerfile: Dockerfile
+      target: space-dev
     restart: unless-stopped
     networks:
       - dev_env
     volumes:
-      - ./space:/app/space
+      - ./apps/space:/app/apps/space
+      - /app/apps/space/node_modules
     depends_on:
       - api
       - worker

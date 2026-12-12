@@ -16,25 +16,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      NEXT_TELEMETRY_DISABLED: '1'
-      SENTRYCLI_CDNURL: https://github.com/getsentry/sentry-cli/releases/download
+      NEXT_PUBLIC_DEPLOY_WITH_NGINX: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '18.20.8'
+          node-version: '24'
       - name: Install the pinned Yarn version
         run: |
           npm install --global --prefix "$RUNNER_TEMP/plane-yarn" yarn@1.22.19
           echo "$RUNNER_TEMP/plane-yarn/bin" >> "$GITHUB_PATH"
       - name: Install frontend dependencies
         run: yarn install --frozen-lockfile --non-interactive
-      - name: Build Web
-        run: yarn build --filter=web
-      - name: Build Space
-        run: yarn build --filter=space
+      - name: Check routes and browser dependencies
+        run: node --test packages/navigation/routes.test.mjs
+      - name: Build both static apps
+        run: yarn build --filter=web --filter=space
+      - name: Check frontend types
+        run: |
+          yarn tsc -p apps/web --noEmit
+          yarn tsc -p apps/space --noEmit
 
   api:
     name: Smoke test Django API

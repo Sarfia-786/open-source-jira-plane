@@ -1,4 +1,6 @@
-import { FC, useEffect, useRef, useCallback, useState } from "react";
+import { FC, useEffectEvent, useRef, useCallback } from "react";
+
+import { useGoogleIdentity } from "../../../../use-google-identity";
 
 type Props = {
   handleSignIn: React.Dispatch<any>;
@@ -10,15 +12,14 @@ export const GoogleSignInButton: FC<Props> = (props) => {
   const { handleSignIn, clientId, type } = props;
   // refs
   const googleSignInButton = useRef<HTMLDivElement>(null);
-  // states
-  const [gsiScriptLoaded, setGsiScriptLoaded] = useState(false);
+  const signIn = useEffectEvent(handleSignIn);
 
   const loadScript = useCallback(() => {
-    if (!googleSignInButton.current || gsiScriptLoaded) return;
+    if (!googleSignInButton.current) return;
 
     window?.google?.accounts.id.initialize({
       client_id: clientId,
-      callback: handleSignIn,
+      callback: (response: unknown) => signIn(response),
     });
 
     try {
@@ -37,23 +38,10 @@ export const GoogleSignInButton: FC<Props> = (props) => {
     }
 
     window?.google?.accounts.id.prompt(); // also display the One Tap dialog
+  }, [clientId, type]);
 
-    setGsiScriptLoaded(true);
-  }, [handleSignIn, gsiScriptLoaded, clientId, type]);
+  const cancel = useCallback(() => window?.google?.accounts.id.cancel(), []);
+  useGoogleIdentity(loadScript, cancel);
 
-  useEffect(() => {
-    if (window?.google?.accounts?.id) {
-      loadScript();
-    }
-    return () => {
-      window?.google?.accounts.id.cancel();
-    };
-  }, [loadScript]);
-
-  return (
-    <>
-      <script src="https://accounts.google.com/gsi/client" async defer onLoad={loadScript} />
-      <div className="!w-full overflow-hidden rounded" id="googleSignInButton" ref={googleSignInButton} />
-    </>
-  );
+  return <div className="!w-full overflow-hidden rounded" id="googleSignInButton" ref={googleSignInButton} />;
 };

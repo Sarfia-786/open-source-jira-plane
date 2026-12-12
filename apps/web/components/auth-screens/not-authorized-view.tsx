@@ -38,7 +38,7 @@ export const NotAuthorizedView: React.FC<Props> = observer((props) => {
           {currentUser ? (
             <p>
               You have signed in as {currentUser.email}. <br />
-              <Link to={`/?next_path=${next_path}`}>
+              <Link to={`/?next_path=${encodeURIComponent(next_path?.toString() || "/")}`}>
                 <span className="font-medium text-custom-text-100">Sign in</span>
               </Link>{" "}
               with different account that has access to this page.
@@ -46,7 +46,7 @@ export const NotAuthorizedView: React.FC<Props> = observer((props) => {
           ) : (
             <p>
               You need to{" "}
-              <Link to={`/?next_path=${next_path}`}>
+              <Link to={`/?next_path=${encodeURIComponent(next_path?.toString() || "/")}`}>
                 <span className="font-medium text-custom-text-100">Sign in</span>
               </Link>{" "}
               with an account that has access to this page.

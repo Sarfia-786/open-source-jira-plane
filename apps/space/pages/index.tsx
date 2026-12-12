@@ -18,7 +18,7 @@ const Index = observer(() => {
 
   useEffect(() => {
     if (next_path && currentUser?.onboarding_step?.profile_complete)
-      router.push(next_path.toString().replace(/[^a-zA-Z0-9\-._~:/?#[\]@!$&'()*+,;=]/g, ""));
+      router.replace(next_path.toString());
   }, [router, next_path, currentUser]);
 
   return <LoginView />;

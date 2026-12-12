@@ -65,6 +65,7 @@
   "globalDependencies": [
     "apps/vite.config.mts",
     "apps/telemetry.ts",
+    "apps/use-google-identity.ts",
     "apps/*/.env*"
   ]
 }

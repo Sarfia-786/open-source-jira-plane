@@ -95,12 +95,10 @@ const ProgressChart: React.FC<Props> = ({ distribution, startDate, endDate, tota
                     color: "#3F76FF",
                   }))
                 : [],
-            enableArea: true,
           },
           {
             id: "ideal",
             color: "#a9bbd0",
-            fill: "transparent",
             data:
               chartData.length > 0
                 ? [
