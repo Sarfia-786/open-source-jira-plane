@@ -1,272 +1,210 @@
-# Python imports
-import json
 import os
-import requests
 import uuid
-import random
-import string
 
-# Django imports
-from django.utils import timezone
-from django.contrib.auth.hashers import make_password
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
 from django.conf import settings
-
-# Third party imports
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.mail import get_connection
+from django.core.validators import validate_email
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
-from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-# Module imports
 from plane.app.views import BaseAPIView
-from plane.license.models import Instance, InstanceAdmin, InstanceConfiguration
-from plane.license.api.serializers import (
-    InstanceSerializer,
-    InstanceAdminSerializer,
-    InstanceConfigurationSerializer,
-)
-from plane.license.api.permissions import (
-    InstanceAdminPermission,
-)
-from plane.db.models import User, WorkspaceMember, ProjectMember
-from plane.license.utils.encryption import encrypt_data
+from plane.db.models import User
+from plane.license.api.permissions import InstanceAdminPermission
+from plane.license.api.serializers import InstanceAdminSerializer, InstanceSerializer
+from plane.license.models import Instance, InstanceAdmin
+from plane.license.utils.instance_value import get_email_configuration
+from plane.utils.instance_config_variables import configuration_snapshot
+from plane.utils.instance_config_variables.validation import save_settings
+
+
+def instance_info(instance):
+    if not instance:
+        return {"is_activated": False, "is_setup_done": False}
+    return {
+        **InstanceSerializer(instance).data,
+        "is_activated": True,
+        "telemetry_available": bool(
+            settings.POSTHOG_ENABLED
+            and os.environ.get("POSTHOG_API_KEY", "").strip()
+            and os.environ.get("POSTHOG_HOST", "").strip()
+        ),
+    }
 
 
 class InstanceEndpoint(BaseAPIView):
     def get_permissions(self):
         if self.request.method == "PATCH":
-            return [
-                InstanceAdminPermission(),
-            ]
-        return [
-            AllowAny(),
-        ]
+            return [InstanceAdminPermission()]
+        return [AllowAny()]
 
     def get(self, request):
-        instance = Instance.objects.first()
-        # get the instance
-        if instance is None:
-            return Response(
-                {"is_activated": False, "is_setup_done": False},
-                status=status.HTTP_200_OK,
-            )
-        # Return instance
-        serializer = InstanceSerializer(instance)
-        data = serializer.data
-        data["is_activated"] = True
-        return Response(data, status=status.HTTP_200_OK)
+        return Response(instance_info(Instance.objects.first()))
 
+    @transaction.atomic
     def patch(self, request):
-        # Get the instance
-        instance = Instance.objects.first()
-        serializer = InstanceSerializer(
-            instance, data=request.data, partial=True
-        )
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        instance = Instance.objects.select_for_update().first()
+        if not isinstance(request.data, dict) or request.data.keys() - {
+            "instance_name",
+            "is_telemetry_enabled",
+        }:
+            return Response({"error": "Unknown instance setting."}, status=400)
+        serializer = InstanceSerializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return Response(instance_info(serializer.save()))
 
 
 class InstanceAdminEndpoint(BaseAPIView):
-    permission_classes = [
-        InstanceAdminPermission,
-    ]
+    permission_classes = (InstanceAdminPermission,)
 
-    # Create an instance admin
+    @transaction.atomic
     def post(self, request):
-        email = request.data.get("email", False)
-        role = request.data.get("role", 20)
-
-        if not email:
-            return Response(
-                {"error": "Email is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        instance = Instance.objects.first()
-        if instance is None:
-            return Response(
-                {"error": "Instance is not registered yet"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        # Fetch the user
-        user = User.objects.get(email=email)
-
-        instance_admin = InstanceAdmin.objects.create(
-            instance=instance,
-            user=user,
-            role=role,
+        email = request.data.get("email")
+        if not isinstance(email, str) or not email.strip():
+            return Response({"error": "Email is required."}, status=400)
+        instance = Instance.objects.select_for_update().first()
+        user = get_object_or_404(
+            User, email=email.strip().lower(), is_active=True, is_bot=False
         )
-        serializer = InstanceAdminSerializer(instance_admin)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        admin, created = InstanceAdmin.objects.get_or_create(
+            instance=instance, user=user
+        )
+        return Response(
+            InstanceAdminSerializer(admin).data, status=201 if created else 200
+        )
 
     def get(self, request):
-        instance = Instance.objects.first()
-        if instance is None:
-            return Response(
-                {"error": "Instance is not registered yet"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        instance_admins = InstanceAdmin.objects.filter(instance=instance)
-        serializer = InstanceAdminSerializer(instance_admins, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        admins = InstanceAdmin.objects.filter(
+            instance=Instance.objects.first()
+        ).select_related("user")
+        return Response(InstanceAdminSerializer(admins, many=True).data)
 
+    @transaction.atomic
     def delete(self, request, pk):
-        instance = Instance.objects.first()
-        instance_admin = InstanceAdmin.objects.filter(
-            instance=instance, pk=pk
-        ).delete()
+        instance = Instance.objects.select_for_update().first()
+        admins = InstanceAdmin.objects.filter(instance=instance)
+        admin = get_object_or_404(admins, pk=pk)
+        if (
+            not admins.exclude(pk=pk)
+            .filter(role__gte=15, user__is_active=True)
+            .exists()
+        ):
+            return Response(
+                {"error": "Keep at least one active instance admin."}, status=400
+            )
+        admin.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class InstanceConfigurationEndpoint(BaseAPIView):
-    permission_classes = [
-        InstanceAdminPermission,
-    ]
+    permission_classes = (InstanceAdminPermission,)
 
     def get(self, request):
-        instance_configurations = InstanceConfiguration.objects.all()
-        serializer = InstanceConfigurationSerializer(
-            instance_configurations, many=True
-        )
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(configuration_snapshot(), headers={"Cache-Control": "no-store"})
 
     def patch(self, request):
-        configurations = InstanceConfiguration.objects.filter(
-            key__in=request.data.keys()
-        )
-
-        bulk_configurations = []
-        for configuration in configurations:
-            value = request.data.get(configuration.key, configuration.value)
-            if configuration.is_encrypted:
-                configuration.value = encrypt_data(value)
-            else:
-                configuration.value = value
-            bulk_configurations.append(configuration)
-
-        InstanceConfiguration.objects.bulk_update(
-            bulk_configurations, ["value"], batch_size=100
-        )
-
-        serializer = InstanceConfigurationSerializer(configurations, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        save_settings(request.data)
+        return self.get(request)
 
 
-def get_tokens_for_user(user):
-    refresh = RefreshToken.for_user(user)
-    return (
-        str(refresh.access_token),
-        str(refresh),
-    )
+class SMTPCheckEndpoint(BaseAPIView):
+    permission_classes = (InstanceAdminPermission,)
+
+    def post(self, request):
+        # Only connect to the saved destination. Do not send an email.
+        host, username, password, port, tls, sender = get_email_configuration()
+        if not host or not sender:
+            return Response(
+                {"error": "Save SMTP settings before checking the connection."},
+                status=400,
+            )
+        try:
+            with get_connection(
+                host=host,
+                port=int(port),
+                username=username,
+                password=password,
+                use_tls=tls == "1",
+                timeout=6,
+            ):
+                pass
+        except (OSError, ValueError, TypeError):
+            return Response(
+                {
+                    "error": "SMTP connection failed. Check the hostname, port, TLS and credentials."
+                },
+                status=400,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class InstanceAdminSignInEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
+    permission_classes = (AllowAny,)
 
+    @transaction.atomic
     def post(self, request):
-        # Check instance first
-        instance = Instance.objects.first()
+        # Both registration and completion must hold the same lock.
+        instance = Instance.objects.select_for_update().first()
         if instance is None:
+            return Response({"error": "Instance is not configured."}, status=400)
+        if (
+            instance.is_setup_done
+            or InstanceAdmin.objects.filter(instance=instance).exists()
+        ):
             return Response(
-                {"error": "Instance is not configured"},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "The first admin is already registered."}, status=409
             )
-
-        # check if the instance is already activated
-        if InstanceAdmin.objects.first():
-            return Response(
-                {"error": "Admin for this instance is already registered"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Get the email and password from all the user
-        email = request.data.get("email", False)
-        password = request.data.get("password", False)
-
-        # return error if the email and password is not present
-        if not email or not password:
-            return Response(
-                {"error": "Email and password are required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Validate the email
+        email = request.data.get("email")
+        password = request.data.get("password")
+        if not isinstance(email, str) or not isinstance(password, str) or not password:
+            return Response({"error": "Email and password are required."}, status=400)
         email = email.strip().lower()
         try:
             validate_email(email)
-        except ValidationError as e:
-            return Response(
-                {"error": "Please provide a valid email address."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        except ValidationError:
+            return Response({"error": "Enter a valid email address."}, status=400)
 
-        # Check if already a user exists or not
         user = User.objects.filter(email=email).first()
-
-        # Existing user
         if user:
-            # Check user password
-            if not user.check_password(password):
-                return Response(
-                    {
-                        "error": "Sorry, we could not find a user with the provided credentials. Please try again."
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+            if not user.is_active or user.is_bot or not user.check_password(password):
+                return Response({"error": "Invalid account or password."}, status=403)
         else:
-            user = User.objects.create(
-                email=email,
-                username=uuid.uuid4().hex,
-                password=make_password(password),
-                is_password_autoset=False,
+            user = User(
+                email=email, username=uuid.uuid4().hex, is_password_autoset=False
             )
+            try:
+                validate_password(password, user)
+            except ValidationError as error:
+                return Response({"error": " ".join(error.messages)}, status=400)
+            user.set_password(password)
 
-        # settings last active for the user
-        user.is_active = True
-        user.last_active = timezone.now()
-        user.last_login_time = timezone.now()
-        user.last_login_ip = request.META.get("REMOTE_ADDR")
-        user.last_login_uagent = request.META.get("HTTP_USER_AGENT")
-        user.token_updated_at = timezone.now()
+        user.last_active = user.last_login_time = user.token_updated_at = timezone.now()
+        user.last_login_ip = request.META.get("REMOTE_ADDR", "")
+        user.last_login_uagent = request.META.get("HTTP_USER_AGENT", "")
         user.save()
-
-        # Register the user as an instance admin
-        _ = InstanceAdmin.objects.create(
-            user=user,
-            instance=instance,
-        )
-        # Make the setup flag True
+        InstanceAdmin.objects.create(user=user, instance=instance)
         instance.is_setup_done = True
-        instance.save()
-
-        # get tokens for user
-        access_token, refresh_token = get_tokens_for_user(user)
-        data = {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-        }
-        return Response(data, status=status.HTTP_200_OK)
+        instance.save(update_fields=["is_setup_done", "updated_at"])
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {"access_token": str(refresh.access_token), "refresh_token": str(refresh)},
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 class SignUpScreenVisitedEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
+    permission_classes = (AllowAny,)
 
     def post(self, request):
         instance = Instance.objects.first()
         if instance is None:
-            return Response(
-                {"error": "Instance is not configured"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return Response({"error": "Instance is not configured."}, status=400)
         instance.is_signup_screen_visited = True
-        instance.save()
+        instance.save(update_fields=["is_signup_screen_visited"])
         return Response(status=status.HTTP_204_NO_CONTENT)

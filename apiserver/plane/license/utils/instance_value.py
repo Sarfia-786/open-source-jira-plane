@@ -5,44 +5,23 @@ import os
 from django.conf import settings
 
 # Module imports
-from plane.license.models import InstanceConfiguration
-from plane.license.utils.encryption import decrypt_data
+from plane.license.models import Instance
+from plane.utils.instance_config_variables import SETTINGS, resolve
+from plane.utils.instance_config_variables.validation import smtp_ready
 
 
-# Helper function to return value from the passed key
 def get_configuration_value(keys):
-    environment_list = []
-    if settings.SKIP_ENV_VAR:
-        # Get the configurations
-        instance_configuration = InstanceConfiguration.objects.values(
-            "key", "value", "is_encrypted"
-        )
-
-        for key in keys:
-            for item in instance_configuration:
-                if key.get("key") == item.get("key"):
-                    if item.get("is_encrypted", False):
-                        environment_list.append(
-                            decrypt_data(item.get("value"))
-                        )
-                    else:
-                        environment_list.append(item.get("value"))
-
-                    break
-            else:
-                environment_list.append(key.get("default"))
-    else:
-        # Get the configuration from os
-        for key in keys:
-            environment_list.append(
-                os.environ.get(key.get("key"), key.get("default"))
-            )
-
-    return tuple(environment_list)
+    values = resolve({item["key"]: item.get("default") for item in keys})
+    return tuple(values[item["key"]] for item in keys)
 
 
 def get_posthog_configuration():
-    if not settings.POSTHOG_ENABLED:
+    if (
+        not settings.POSTHOG_ENABLED
+        or not Instance.objects.filter(
+            is_setup_done=True, is_telemetry_enabled=True
+        ).exists()
+    ):
         return None, None
 
     api_key, host = get_configuration_value(
@@ -73,7 +52,7 @@ def get_email_configuration():
             },
             {
                 "key": "EMAIL_PORT",
-                "default": os.environ.get("EMAIL_PORT", 587),
+                "default": os.environ.get("EMAIL_PORT", "587"),
             },
             {
                 "key": "EMAIL_USE_TLS",
@@ -87,3 +66,15 @@ def get_email_configuration():
             },
         ]
     )
+
+
+def email_codes_enabled():
+    names = (
+        "ENABLE_MAGIC_LINK_LOGIN",
+        "EMAIL_HOST",
+        "EMAIL_FROM",
+        "EMAIL_HOST_USER",
+        "EMAIL_HOST_PASSWORD",
+    )
+    values = resolve({key: SETTINGS[key].default for key in names}, reveal=False)
+    return values["ENABLE_MAGIC_LINK_LOGIN"] == "1" and smtp_ready(values)

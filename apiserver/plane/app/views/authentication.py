@@ -28,7 +28,7 @@ from plane.db.models import (
 )
 from plane.settings.redis import redis_instance
 from plane.license.models import Instance
-from plane.license.utils.instance_value import get_configuration_value
+from plane.license.utils.instance_value import email_codes_enabled, get_configuration_value
 from plane.bgtasks.event_tracking_task import auth_events
 
 
@@ -323,6 +323,9 @@ class MagicSignInEndpoint(BaseAPIView):
                 {"error": "Instance is not configured"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        if not email_codes_enabled():
+            return Response({"error": "Email codes are disabled."}, status=400)
 
         user_token = request.data.get("token", "").strip()
         key = request.data.get("key", "").strip().lower()

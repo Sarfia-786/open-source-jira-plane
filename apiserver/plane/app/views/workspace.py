@@ -51,6 +51,7 @@ from plane.app.serializers import (
     LabelSerializer,
 )
 from plane.app.views.base import BaseAPIView
+from plane.license.api.permissions.instance import can_create_workspace
 from . import BaseViewSet
 from plane.db.models import (
     State,
@@ -136,6 +137,11 @@ class WorkSpaceViewSet(BaseViewSet):
         )
 
     def create(self, request):
+        if not can_create_workspace(request.user):
+            return Response(
+                {"error": "Your instance restricts workspace creation. Contact an instance admin."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         try:
             serializer = WorkSpaceSerializer(data=request.data)
 

@@ -1,6 +1,5 @@
 ## Python imports
 import uuid
-import os
 import json
 import random
 import string
@@ -32,7 +31,7 @@ from plane.app.serializers import (
     UserSerializer,
 )
 from plane.db.models import User, WorkspaceMemberInvite
-from plane.license.utils.instance_value import get_configuration_value
+from plane.license.utils.instance_value import email_codes_enabled, get_configuration_value
 from plane.bgtasks.forgot_password_task import forgot_password
 from plane.license.models import Instance
 from plane.settings.redis import redis_instance
@@ -245,6 +244,9 @@ class MagicGenerateEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        if not email_codes_enabled():
+            return Response({"error": "Email codes are disabled."}, status=400)
+
         if not email:
             return Response(
                 {"error": "Please provide a valid email address"},
@@ -257,6 +259,9 @@ class MagicGenerateEndpoint(BaseAPIView):
 
         # check if the email exists not
         if not User.objects.filter(email=email).exists():
+            (signup,) = get_configuration_value([{"key": "ENABLE_SIGNUP", "default": "1"}])
+            if signup == "0" and not WorkspaceMemberInvite.objects.filter(email=email).exists():
+                return Response({"error": "New account creation is disabled."}, status=400)
             # Create a user
             _ = User.objects.create(
                 email=email,
@@ -328,19 +333,10 @@ class EmailCheckEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Get configuration values
-        ENABLE_SIGNUP, ENABLE_MAGIC_LINK_LOGIN = get_configuration_value(
-            [
-                {
-                    "key": "ENABLE_SIGNUP",
-                    "default": os.environ.get("ENABLE_SIGNUP"),
-                },
-                {
-                    "key": "ENABLE_MAGIC_LINK_LOGIN",
-                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN"),
-                },
-            ]
-        )
+        if not email_codes_enabled():
+            return Response({"error": "Email codes are disabled."}, status=400)
+
+        (ENABLE_SIGNUP,) = get_configuration_value([{"key": "ENABLE_SIGNUP", "default": "1"}])
 
         email = request.data.get("email", False)
 
@@ -387,14 +383,6 @@ class EmailCheckEndpoint(BaseAPIView):
                 is_password_autoset=True,
             )
 
-            if not bool(
-                ENABLE_MAGIC_LINK_LOGIN,
-            ):
-                return Response(
-                    {"error": "Magic link sign in is disabled."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
             # Send event
             auth_events.delay(
                 user=user.id,
@@ -427,12 +415,6 @@ class EmailCheckEndpoint(BaseAPIView):
         else:
             if user.is_password_autoset:
                 ## Generate a random token
-                if not bool(ENABLE_MAGIC_LINK_LOGIN):
-                    return Response(
-                        {"error": "Magic link sign in is disabled."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
                 auth_events.delay(
                     user=user.id,
                     email=email,
