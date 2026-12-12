@@ -33,6 +33,7 @@ class PaletteTests(unittest.TestCase):
         self.page.set_default_timeout(5000)
         self.page.route("**/*", self.respond)
         self.errors = []
+        self.deletions = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.search = self.page.locator("[cmdk-input]")
         self.selected = self.page.locator('[cmdk-item][aria-selected="true"]')
@@ -86,6 +87,10 @@ class PaletteTests(unittest.TestCase):
         path = url.path
         if not path.startswith("/api/"):
             return route.continue_()
+        if route.request.method == "DELETE":
+            self.deletions.append(path)
+        if path == API + "pages/" and route.request.method == "POST":
+            return route.fulfill(json={**self.doc, "id": "created", **route.request.post_data_json})
         user = {
             "id": "alice",
             "email": "alice@example.org",
@@ -138,6 +143,13 @@ class PaletteTests(unittest.TestCase):
             self.doc["is_locked"] = True
         fixtures = {
             API + "issues/task/": self.issue,
+            API + "issues/task/sub-issues/": {"sub_issues": [], "state_distribution": {}},
+            API + "issues/task/issue-relation/": {
+                "relates_to": [],
+                "blocking": [],
+                "blocked_by": [],
+                "duplicate": [],
+            },
             API + "pages/": [self.doc],
             API + "pages/doc/": self.doc,
             API + "pages/doc/lock/": self.doc,
@@ -146,12 +158,24 @@ class PaletteTests(unittest.TestCase):
                     "id": "open",
                     "name": "Open",
                     "group": "started",
+                    "project_id": "alpha",
                     "project": "alpha",
                     "color": "#0088ff",
                     "sequence": 1,
                 }
             ],
-            API + "project-members/": [{"id": "member", "member": user, "role": 20, "project": "alpha"}],
+            API + "members/": [{"id": "member", "member": "alice", "role": 20, "project": "alpha"}],
+            "/api/workspaces/acme/members/": [
+                {"id": "member", "member": user, "role": 20, "workspace": "workspace"}
+            ],
+            API + "issue-labels/": [
+                {"id": "fix", "project_id": "alpha", "name": "Repair", "color": "#001122", "sort_order": 1}
+            ],
+            API + "cycles/": [
+                {"id": "sprint", "project": "alpha", "name": "Current sprint"},
+                {"id": "old", "project": "alpha", "name": "Past sprint", "end_date": "2020-01-01"},
+            ],
+            API + "modules/": [{"id": "unit", "project": "alpha", "name": "Support module"}],
             "/api/workspaces/acme/search/": {
                 "results": {"issue": [self.issue] if "printer" in url.query else [], "unknown": None}
             },
@@ -232,6 +256,78 @@ class PaletteTests(unittest.TestCase):
         self.page.keyboard.press("Control+k")
         expect(self.search).to_have_count(0)
 
+        self.page.keyboard.type("New project notes")
+        with self.page.expect_request(
+            lambda req: req.method == "POST" and req.url.endswith("alpha/pages/")
+        ) as created:
+            self.page.keyboard.press("Enter")
+        self.assertEqual(created.value.post_data_json["name"], "New project notes")
+
+    def test_issue_forms_and_delete_cancel(self):
+        # Use the HTML input fallback so Playwright can observe the file chooser.
+        self.page.add_init_script("delete window.showOpenFilePicker")
+        self.visit("issues/task")
+        self.open()
+        self.select("Add issue link")
+        expect(self.page.get_by_placeholder("https://...")).to_be_focused()
+        self.page.keyboard.press("Escape")
+        expect(self.page.get_by_role("dialog")).to_have_count(0)
+        self.open()
+        self.select("Add comment")
+        expect(self.page.locator('[data-command-comment] [contenteditable="true"]').first).to_be_focused()
+        self.open()
+        with self.page.expect_file_chooser():
+            self.select("Attach file")
+        self.open()
+        self.select("Delete issue")
+        expect(self.page.get_by_role("heading", name="Delete Issue")).to_be_visible()
+        self.page.keyboard.press("Escape")
+        expect(self.page.get_by_role("dialog")).to_have_count(0)
+        self.assertEqual(self.deletions, [])
+        self.open()
+        self.select("Create sub-issue")
+        expect(self.page.get_by_placeholder("Issue Title")).to_be_visible()
+
+    def test_assignment_and_search_failure(self):
+        self.visit("issues/task")
+        self.page.route("**/search/**", lambda route: route.fulfill(status=503, json={}))
+        self.open()
+        self.search.fill("Assign to me")
+        expect(self.page.get_by_text("Search unavailable.", exact=False)).to_be_visible()
+        with self.page.expect_request(
+            lambda req: req.method == "PATCH" and req.url.endswith("issues/task/")
+        ) as patch:
+            self.page.keyboard.press("Enter")
+        self.assertEqual(patch.value.post_data_json["assignee_ids"], ["alice"])
+        self.open()
+        expect(self.page.locator("[cmdk-item]").filter(has_text="Assign to me")).to_have_count(0)
+        self.select("Change assignees")
+        with self.page.expect_request(
+            lambda req: req.method == "PATCH" and req.url.endswith("issues/task/")
+        ) as patch:
+            self.select("Clear assignees")
+        self.assertEqual(patch.value.post_data_json["assignee_ids"], [])
+
+    def test_property_pickers(self):
+        self.visit("issues/task")
+        self.open()
+        for command, item in (
+            ("Change state", "Open"),
+            ("Change cycle", "Current sprint"),
+            ("Change modules", "Support module"),
+            ("Change assignees", "Alice"),
+        ):
+            self.select(command)
+            expect(self.page.locator("[cmdk-item]").filter(has_text=item)).to_be_visible()
+            expect(self.page.locator("[cmdk-item]").filter(has_text="Past sprint")).to_have_count(0)
+            self.page.keyboard.press("Escape")
+        self.select("Change labels")
+        with self.page.expect_request(
+            lambda req: req.method == "PATCH" and req.url.endswith("issues/task/")
+        ) as patch:
+            self.select("Repair")
+        self.assertEqual(patch.value.post_data_json["label_ids"], ["fix"])
+
     def test_search_and_issue_properties(self):
         self.visit()
         self.open()
@@ -263,6 +359,53 @@ class PaletteTests(unittest.TestCase):
         ) as patch:
             self.select("2027-02-28")
         self.assertEqual(patch.value.post_data_json["target_date"], "2027-02-28")
+
+    def test_page_visibility_archive_and_restore(self):
+        self.visit("pages/doc")
+        self.open()
+        with self.page.expect_request(
+            lambda req: req.method == "PATCH" and req.url.endswith("pages/doc/")
+        ) as patch:
+            self.select("Make page private")
+        self.assertEqual(patch.value.post_data_json["access"], 1)
+        self.open()
+        expect(self.page.locator("[cmdk-item]").filter(has_text="Make page public")).to_be_visible()
+        with self.page.expect_request(
+            lambda req: req.method == "POST" and req.url.endswith("pages/doc/archive/")
+        ):
+            self.select("Archive page")
+        self.open()
+        expect(self.page.locator("[cmdk-item]").filter(has_text="Rename page")).to_have_count(0)
+        self.select("Delete page")
+        expect(self.selected).to_have_text("Cancel")
+        self.page.keyboard.press("Enter")
+        expect(self.search).to_have_attribute("placeholder", "Type a command or search...")
+        self.assertEqual(self.deletions, [])
+        with self.page.expect_request(
+            lambda req: req.method == "POST" and req.url.endswith("pages/doc/unarchive/")
+        ):
+            self.select("Restore page")
+        self.open()
+        expect(self.page.locator("[cmdk-item]").filter(has_text="Rename page")).to_be_visible()
+
+    def test_workspace_search_scope_and_return(self):
+        self.visit()
+        self.open()
+        self.page.keyboard.press("Shift+Tab")
+        switch = self.page.get_by_role("button", name="Search entire workspace")
+        expect(switch).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.search).to_be_focused()
+        with self.page.expect_request(lambda req: "/acme/search/" in req.url) as search:
+            self.search.fill("printer")
+        self.assertIn("workspace_search=true", search.value.url)
+        expect(self.selected).to_contain_text("Fix printer")
+        self.search.fill("Change interface theme")
+        expect(self.page.locator("[cmdk-item]").filter(has_text="Fix printer")).to_have_count(0)
+        self.page.keyboard.press("Escape")
+        self.open()
+        expect(switch).to_have_attribute("aria-pressed", "false")
+        expect(self.search).to_have_value("")
 
     def test_page_editor_and_lock(self):
         self.visit("pages/doc")

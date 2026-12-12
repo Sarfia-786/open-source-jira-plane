@@ -167,18 +167,16 @@ export const CommandModal = observer(() => {
             />
           </div>
           <Command.List className="max-h-[55vh] overflow-y-auto p-2">
-            {main && (
-              <>
+            {main && (canCreateIssue || canCreateProject) && (
+              <Command.Group heading="Create">
                 {canCreateIssue && (
-                  <Command.Group heading="Create">
-                    <Option
-                      label="Create new issue"
-                      alias="create issue work item"
-                      icon={<Layers size={15} />}
-                      shortcut="C"
-                      onSelect={() => creation(() => commandPalette.toggleCreateIssueModal(true))}
-                    />
-                  </Command.Group>
+                  <Option
+                    label="Create new issue"
+                    alias="create issue work item"
+                    icon={<Layers size={15} />}
+                    shortcut="C"
+                    onSelect={() => creation(() => commandPalette.toggleCreateIssueModal(true))}
+                  />
                 )}
                 {canCreateProject && (
                   <Option
@@ -189,7 +187,7 @@ export const CommandModal = observer(() => {
                     onSelect={() => creation(() => commandPalette.toggleCreateProjectModal(true))}
                   />
                 )}
-              </>
+              </Command.Group>
             )}
             {issue && project && (
               <CommandPaletteIssueActions term={term} issue={issue} project={project} menu={menu} context={context} />
@@ -229,7 +227,7 @@ export const CommandModal = observer(() => {
             )}
             {panel === "theme" && <CommandPaletteThemeActions closePalette={close} />}
             {panel === "settings" && workspace && <CommandPaletteWorkspaceSettingsActions closePalette={close} />}
-            {!loading && (
+            {!loading && panel !== "start" && panel !== "target" && (
               <Command.Empty className="p-5 text-center text-sm text-custom-text-200">
                 No matching commands or results
               </Command.Empty>

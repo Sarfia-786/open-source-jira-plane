@@ -14,6 +14,7 @@ import {
   useModule,
   useProjectState,
 } from "hooks/store";
+import { issueCommands } from "../../use-issue-command";
 import { CommandContext } from "../../context";
 import { focusField, Menu, Option, Panel } from "../../option";
 
@@ -240,15 +241,27 @@ export const CommandPaletteIssueActions = observer(({ issue, project, menu, cont
           {cycleEnabled && picker("Change cycle", "cycle")}
           {project.module_view && picker("Change modules", "modules")}
           {!!points?.length && picker("Change estimate", "estimate")}
+          {issueCommands.map((label) => {
+            const action = commandPalette.issueActions.get(`${id}:${label}`);
+            return action && <Option key={label} label={label} onSelect={() => run(action)} />;
+          })}
           {!peek && (
             <>
               <Option label="Change parent issue" onSelect={() => run(() => detail.toggleParentIssueModal(true))} />
-              <Option label="Add related issue" onSelect={() => run(() => detail.toggleRelationModal("relates_to"))} />
-              <Option label="Add issue link" onSelect={() => run(() => detail.toggleIssueLinkModal(true))} />
-              <Option
-                label="Add comment"
-                onSelect={() => run(() => focusField('[data-command-comment] [contenteditable="true"]'))}
-              />
+              {issue.parent_id && <Option label="Remove parent issue" onSelect={() => update({ parent_id: null })} />}
+              {(
+                [
+                  ["relates_to", "Add related issue"],
+                  ["blocking", "Add blocking relation"],
+                  ["blocked_by", "Add blocked by relation"],
+                  ["duplicate", "Mark as duplicate of issue"],
+                ] as const
+              ).map(
+                ([key, label]) =>
+                  detail.relation.getRelationByIssueIdRelationType(id, key) && (
+                    <Option key={key} label={label} onSelect={() => run(() => detail.toggleRelationModal(key))} />
+                  )
+              )}
             </>
           )}
         </>
