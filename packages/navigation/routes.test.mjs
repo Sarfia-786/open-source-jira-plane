@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { matchRoutes } from "react-router";
+import { destination, pagePath, routeQuery } from "./routes.ts";
+
+for (const [app, count, base] of [["web", 62, "/"], ["space", 7, "/spaces/"]]) {
+  test(app + " pages round-trip through React Router, including nested index routes", () => {
+    const files = globSync("pages/**/*.tsx", { cwd: "apps/" + app });
+    assert.equal(files.length, count);
+    const routes = files.map(file => ({ ...pagePath("./" + file), id: file }));
+    for (const route of routes) {
+      const sample = route.pattern.replace(/\[(\w+)\]/g, "test-$1");
+      const [match] = matchRoutes(routes, base + sample.slice(1), base);
+      assert.equal(match.route.id, route.id, sample);
+      assert.equal(destination({ pathname: route.pattern, query: match.params }), sample);
+    }
+    assert.equal(matchRoutes(routes, base + "no/such/route", base), null);
+    assert.equal(matchRoutes(routes, base + "404", base)[0].route.id, "pages/404.tsx");
+  });
+}
+
+test("slugs override search keys, repeats survive and removing peek leaves filters intact", () => {
+  const query = routeQuery("?projectId=wrong&labels=a%2Bb&labels=red&peekId=9", {
+    workspaceSlug: "ACME Co",
+    projectId: "p-1",
+  });
+  const pathname = "/[workspaceSlug]/projects/[projectId]/issues";
+  assert.equal(destination({ pathname, query }), "/ACME%20Co/projects/p-1/issues?labels=a%2Bb&labels=red&peekId=9");
+  assert.equal(destination({ pathname, query: { ...query, peekId: undefined } }),
+    "/ACME%20Co/projects/p-1/issues?labels=a%2Bb&labels=red");
+  assert.equal(query.peekId, "9");
+  assert.throws(() => destination({ pathname }), /Missing path parameter/);
+});
+
+test("login returns retain query and hash and reject external destinations", () => {
+  const path = "/acme/p-1?board=list&labels=1%2C2#notes";
+  assert.equal(destination(routeQuery("?next_path=" + encodeURIComponent(path), {}).next_path), path);
+  for (const url of ["https://example.org", "//example.org", "/\\example.org", "javascript:alert(1)", "/\n/example.org"]) {
+    assert.equal(destination(url), "/");
+  }
+});
+
+test("the workspace dependency graph has no Next.js runtime", () => {
+  const lock = readFileSync("yarn.lock", "utf8");
+  assert.doesNotMatch(lock, /^"?(?:next|@next\/[^@]+|@sentry\/nextjs|next-pwa)@/m);
+  for (const app of ["web", "space"]) {
+    const {dependencies} = JSON.parse(readFileSync("apps/" + app + "/package.json", "utf8"));
+    assert.match(dependencies.react, /^19\./);
+    assert.match(dependencies["react-router"], /^8\./);
+  }
+});

@@ -1,7 +1,5 @@
 node_modules
-.next
 
-### NextJS ###
 # Dependencies
 /node_modules
 /.pnp
@@ -10,8 +8,6 @@ node_modules
 # Testing
 /coverage
 
-# Next.js
-/.next/
 /out/
 
 # Production
@@ -80,3 +76,6 @@ tmp/
 ## packages
 dist
 .temp/
+
+# TypeScript incremental compilation
+*.tsbuildinfo

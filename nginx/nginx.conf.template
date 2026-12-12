@@ -24,8 +24,12 @@ http {
             proxy_pass http://api:8000/api/;
         }
 
+        location = /spaces {
+            absolute_redirect off;
+            return 308 /spaces/${dollar}is_args${dollar}args;
+        }
+
         location /spaces/ {
-            rewrite ^/spaces/?$ /spaces/login break;
             proxy_pass http://space:3000/spaces/;
         }
 

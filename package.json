@@ -4,8 +4,9 @@
   "license": "AGPL-3.0",
   "private": true,
   "workspaces": [
-    "web",
-    "space",
+    "apps/web",
+    "apps/space",
+    "packages/navigation",
     "packages/editor/*",
     "packages/eslint-config-custom",
     "packages/tailwind-config-custom",
@@ -31,7 +32,11 @@
     "turbo": "^1.11.3"
   },
   "resolutions": {
-    "@types/react": "18.2.42"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
   },
-  "packageManager": "yarn@1.22.19"
+  "packageManager": "yarn@1.22.19",
+  "engines": {
+    "node": ">=22.22.0"
+  }
 }

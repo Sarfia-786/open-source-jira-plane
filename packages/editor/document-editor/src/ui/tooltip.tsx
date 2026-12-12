@@ -3,7 +3,7 @@ import * as React from "react";
 // next-themes
 import { useTheme } from "next-themes";
 // tooltip2
-import { Tooltip2 } from "@blueprintjs/popover2";
+import { Tooltip as BlueprintTooltip } from "@blueprintjs/core";
 
 type Props = {
   tooltipHeading?: string;
@@ -24,7 +24,7 @@ type Props = {
     | "right-top"
     | "top-left"
     | "top-right";
-  children: JSX.Element;
+  children: React.JSX.Element;
   disabled?: boolean;
   className?: string;
   openDelay?: number;
@@ -44,7 +44,7 @@ export const Tooltip: React.FC<Props> = ({
   const { theme } = useTheme();
 
   return (
-    <Tooltip2
+    <BlueprintTooltip
       disabled={disabled}
       hoverOpenDelay={openDelay}
       hoverCloseDelay={closeDelay}

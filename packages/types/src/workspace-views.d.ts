@@ -15,7 +15,7 @@ export interface IWorkspaceView {
   updated_by: string;
   name: string;
   description: string;
-  filters: IIssueIIFilterOptions;
+  filters: IIssueFilterOptions;
   display_filters: IIssueDisplayFilterOptions;
   display_properties: IIssueDisplayProperties;
   query: any;
