@@ -1,6 +1,6 @@
 import { FC, ReactNode } from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
 // hooks
@@ -71,14 +71,14 @@ export const WorkspaceAuthWrapper: FC<IWorkspaceAuthWrapper> = observer((props) 
               </p>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Link href="/invitations">
+              <Link to="/invitations">
                 <span>
                   <Button variant="neutral-primary" size="sm">
                     Check pending invites
                   </Button>
                 </span>
               </Link>
-              <Link href="/create-workspace">
+              <Link to="/create-workspace">
                 <span>
                   <Button variant="primary" size="sm">
                     Create new workspace

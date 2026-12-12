@@ -5,9 +5,9 @@ import { AppLayout } from "layouts/app-layout";
 import { ModulesListView } from "components/modules";
 import { ModulesListHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const ProjectModulesPage: NextPageWithLayout = () => <ModulesListView />;
+const ProjectModulesPage: PageWithLayout = () => <ModulesListView />;
 
 ProjectModulesPage.getLayout = function getLayout(page: ReactElement) {
   return (

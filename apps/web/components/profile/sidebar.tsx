@@ -1,5 +1,5 @@
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 import useSWR from "swr";
 import { Disclosure, Transition } from "@headlessui/react";
 import { observer } from "mobx-react-lite";
@@ -84,7 +84,7 @@ export const ProfileSidebar = observer(() => {
           <div className="relative h-32">
             {currentUser?.id === userId && (
               <div className="absolute right-3.5 top-3.5 grid h-5 w-5 place-items-center rounded bg-white">
-                <Link href="/profile">
+                <Link to="/profile">
                   <span className="grid place-items-center text-black">
                     <Pencil className="h-3 w-3" />
                   </span>

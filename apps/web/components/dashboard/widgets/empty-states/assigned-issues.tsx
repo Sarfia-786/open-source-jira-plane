@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useTheme } from "next-themes";
 // types
 import { TIssuesListTypes } from "@plane/types";
@@ -22,7 +21,7 @@ export const AssignedIssuesEmptyState: React.FC<Props> = (props) => {
   return (
     <div className="text-center space-y-6 flex flex-col items-center">
       <div className="h-24 w-24">
-        <Image src={image} className="w-full h-full" alt="Assigned issues" />
+        <img src={image} className="w-full h-full" alt="Assigned issues" />
       </div>
       <p className="text-sm font-medium text-custom-text-300 whitespace-pre-line">{typeDetails.title}</p>
     </div>

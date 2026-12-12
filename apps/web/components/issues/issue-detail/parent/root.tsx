@@ -1,5 +1,5 @@
 import { FC } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { MinusCircle } from "lucide-react";
 // component
 import { IssueParentSiblings } from "./siblings";
@@ -39,7 +39,7 @@ export const IssueParentDetail: FC<TIssueParentDetail> = (props) => {
   return (
     <>
       <div className="mb-5 flex w-min items-center gap-3 whitespace-nowrap rounded-md border border-custom-border-300 bg-custom-background-80 px-2.5 py-1 text-xs">
-        <Link href={`/${peekIssue?.workspaceSlug}/projects/${parentIssue?.project_id}/issues/${parentIssue.id}`}>
+        <Link to={`/${peekIssue?.workspaceSlug}/projects/${parentIssue?.project_id}/issues/${parentIssue.id}`}>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2.5">
               <span className="block h-2 w-2 rounded-full" style={{ backgroundColor: stateColor }} />

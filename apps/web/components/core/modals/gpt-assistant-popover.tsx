@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, Fragment } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Controller, useForm } from "react-hook-form"; // services
 import { AIService } from "services/ai.service";
 // hooks
@@ -21,7 +21,7 @@ type Props = {
   onError?: (error: any) => void;
   placement?: Placement;
   prompt?: string;
-  button: JSX.Element;
+  button: React.JSX.Element;
   className?: string;
 };
 
@@ -38,7 +38,7 @@ export const GptAssistantPopover: React.FC<Props> = (props) => {
   const [response, setResponse] = useState("");
   const [invalidResponse, setInvalidResponse] = useState(false);
   const [referenceElement, setReferenceElement] = useState<HTMLButtonElement | null>(null);
-  const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(null);
+  const [popperElement, setPopperElement] = useState<HTMLElement | null>(null);
   const editorRef = useRef<any>(null);
   const responseRef = useRef<any>(null);
   // router

@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 // hooks
@@ -16,7 +16,7 @@ import { WorkspaceSettingHeader } from "components/headers";
 import { IntegrationAndImportExportBanner } from "components/ui";
 import { Loader } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // fetch-keys
 import { APP_INTEGRATIONS } from "constants/fetch-keys";
 // constants
@@ -24,7 +24,7 @@ import { EUserWorkspaceRoles } from "constants/workspace";
 
 const integrationService = new IntegrationService();
 
-const WorkspaceIntegrationsPage: NextPageWithLayout = observer(() => {
+const WorkspaceIntegrationsPage: PageWithLayout = observer(() => {
   // router
   const router = useRouter();
   const { workspaceSlug } = router.query;

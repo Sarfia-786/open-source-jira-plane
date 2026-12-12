@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Controller, useForm } from "react-hook-form";
 import { Dialog, Transition } from "@headlessui/react";
@@ -55,7 +55,7 @@ export const PublishProjectModal: React.FC<Props> = observer((props) => {
   const [isUnPublishing, setIsUnPublishing] = useState(false);
   const [isUpdateRequired, setIsUpdateRequired] = useState(false);
 
-  let plane_deploy_url = process.env.NEXT_PUBLIC_DEPLOY_URL;
+  let plane_deploy_url = import.meta.env.NEXT_PUBLIC_DEPLOY_URL;
 
   if (typeof window !== "undefined" && !plane_deploy_url)
     plane_deploy_url = window.location.protocol + "//" + window.location.host + "/spaces";

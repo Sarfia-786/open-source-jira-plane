@@ -1,6 +1,5 @@
 import { useState, Fragment, ReactElement } from "react";
-import { useRouter } from "next/router";
-import dynamic from "next/dynamic";
+import { useRouter } from "@plane/navigation";
 import { Tab } from "@headlessui/react";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
@@ -12,38 +11,18 @@ import useUserAuth from "hooks/use-user-auth";
 // layouts
 import { AppLayout } from "layouts/app-layout";
 // components
-import { RecentPagesList, CreateUpdatePageModal } from "components/pages";
+import { AllPagesList, FavoritePagesList, PrivatePagesList, ArchivedPagesList, SharedPagesList, RecentPagesList, CreateUpdatePageModal } from "components/pages";
 import { EmptyState, getEmptyStateImagePath } from "components/empty-state";
 import { PagesHeader } from "components/headers";
 import { Spinner } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { PAGE_TABS_LIST } from "constants/page";
 import { useProjectPages } from "hooks/store/use-project-page";
 import { EUserWorkspaceRoles } from "constants/workspace";
 
-const AllPagesList = dynamic<any>(() => import("components/pages").then((a) => a.AllPagesList), {
-  ssr: false,
-});
-
-const FavoritePagesList = dynamic<any>(() => import("components/pages").then((a) => a.FavoritePagesList), {
-  ssr: false,
-});
-
-const PrivatePagesList = dynamic<any>(() => import("components/pages").then((a) => a.PrivatePagesList), {
-  ssr: false,
-});
-
-const ArchivedPagesList = dynamic<any>(() => import("components/pages").then((a) => a.ArchivedPagesList), {
-  ssr: false,
-});
-
-const SharedPagesList = dynamic<any>(() => import("components/pages").then((a) => a.SharedPagesList), {
-  ssr: false,
-});
-
-const ProjectPagesPage: NextPageWithLayout = observer(() => {
+const ProjectPagesPage: PageWithLayout = observer(() => {
   // router
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;

@@ -1,5 +1,5 @@
 // next
-import Link from "next/link";
+import { Link } from "react-router";
 // react
 import React from "react";
 // icons
@@ -29,7 +29,7 @@ const EmptySpace: React.FC<EmptySpaceProps> = ({ title, description, children, I
       </ul>
       {link ? (
         <div className="mt-6 flex">
-          <Link href={link.href}>
+          <Link to={link.href}>
             <span className="text-sm font-medium text-custom-primary hover:text-custom-primary">
               {link.text}
               <span aria-hidden="true"> &rarr;</span>
@@ -68,7 +68,7 @@ const EmptySpaceItem: React.FC<EmptySpaceItemProps> = ({ title, description, Ico
   );
 
   if (href) {
-    spaceItem = <Link href={href}>{spaceItem}</Link>;
+    spaceItem = <Link to={href}>{spaceItem}</Link>;
   }
 
   return (

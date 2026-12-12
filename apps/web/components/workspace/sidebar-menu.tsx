@@ -1,6 +1,6 @@
 import React from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useApplication, useEventTracker, useUser } from "hooks/store";
@@ -43,7 +43,7 @@ export const WorkspaceSidebarMenu = observer(() => {
       {SIDEBAR_MENU_ITEMS.map(
         (link) =>
           workspaceMemberInfo >= link.access && (
-            <Link key={link.key} href={`/${workspaceSlug}${link.href}`} onClick={() => handleLinkClick(link.key)}>
+            <Link key={link.key} to={`/${workspaceSlug}${link.href}`} onClick={() => handleLinkClick(link.key)}>
               <span className="my-1 block w-full">
                 <Tooltip
                   tooltipContent={link.label}

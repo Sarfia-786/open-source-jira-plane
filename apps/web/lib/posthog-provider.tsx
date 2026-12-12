@@ -1,5 +1,5 @@
 import { FC, ReactNode, useEffect } from "react";
-import { useRouter } from "next/router";
+import { useLocation } from "react-router";
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 // mobx store provider
@@ -21,9 +21,9 @@ export interface IPosthogWrapper {
 
 const PostHogProvider: FC<IPosthogWrapper> = (props) => {
   const { children, user, workspaceRole, currentWorkspaceId, projectRole, posthogAPIKey, posthogHost } = props;
-  const apiKey = process.env.NEXT_PUBLIC_POSTHOG_ENABLED === "1" ? posthogAPIKey?.trim() : undefined;
+  const apiKey = import.meta.env.NEXT_PUBLIC_POSTHOG_ENABLED === "1" ? posthogAPIKey?.trim() : undefined;
   const host = posthogHost?.trim();
-  const router = useRouter();
+  const location = useLocation();
 
   useEffect(() => {
     if (!apiKey || !host) return;
@@ -33,11 +33,11 @@ const PostHogProvider: FC<IPosthogWrapper> = (props) => {
       autocapture: false,
       capture_pageview: false,
     });
+  }, [apiKey, host]);
 
-    const handleRouteChange = () => posthog.capture("$pageview");
-    router.events.on("routeChangeComplete", handleRouteChange);
-    return () => router.events.off("routeChangeComplete", handleRouteChange);
-  }, [apiKey, host, router.events]);
+  useEffect(() => {
+    if (apiKey && host) posthog.capture("$pageview");
+  }, [apiKey, host, location]);
 
   useEffect(() => {
     if (apiKey && host && user) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useDashboard } from "hooks/store";
@@ -35,7 +35,7 @@ const CustomBar = (props: any) => {
   const [isMouseOver, setIsMouseOver] = useState(false);
 
   return (
-    <Link href={`/${workspaceSlug}/workspace-views/assigned?priority=${bar?.id}`}>
+    <Link to={`/${workspaceSlug}/workspace-views/assigned?priority=${bar?.id}`}>
       <g
         transform={`translate(${bar?.x},${bar?.y})`}
         onMouseEnter={() => setIsMouseOver(true)}
@@ -58,7 +58,7 @@ const CustomBar = (props: any) => {
           y={18}
           fill={TEXT_COLORS[bar?.id as keyof typeof TEXT_COLORS]}
           className="capitalize font-medium text-lg -rotate-90"
-          dominantBaseline="text-bottom"
+          dominantBaseline="text-after-edge"
         >
           {bar?.id}
         </text>
@@ -135,7 +135,7 @@ export const IssuesByPriorityWidget: React.FC<WidgetProps> = observer((props) =>
     <div className="bg-custom-background-100 rounded-xl border-[0.5px] border-custom-border-200 w-full py-6 hover:shadow-custom-shadow-4xl duration-300 overflow-hidden min-h-96 flex flex-col">
       <div className="flex items-center justify-between gap-2 pl-7 pr-6">
         <Link
-          href={`/${workspaceSlug}/workspace-views/assigned`}
+          to={`/${workspaceSlug}/workspace-views/assigned`}
           className="text-lg font-semibold text-custom-text-300 hover:underline"
         >
           Assigned by priority

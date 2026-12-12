@@ -1,19 +1,18 @@
 import React from "react";
 
-import Image from "next/image";
 
 import useSWR, { mutate } from "swr";
 
 // services
 import { ProjectService } from "services/project";
 // hooks
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useToast from "hooks/use-toast";
 // components
 import { SelectRepository, SelectChannel } from "components/integration";
 // icons
-import GithubLogo from "public/logos/github-square.png";
-import SlackLogo from "public/services/slack.png";
+import GithubLogo from "/logos/github-square.png?url";
+import SlackLogo from "/services/slack.png?url";
 // types
 import { IWorkspaceIntegration } from "@plane/types";
 // fetch-keys
@@ -93,7 +92,7 @@ export const IntegrationCard: React.FC<Props> = ({ integration }) => {
         <div className="flex items-center justify-between gap-2 border-b border-custom-border-100 bg-custom-background-100 px-4 py-6">
           <div className="flex items-start gap-4">
             <div className="h-10 w-10 flex-shrink-0">
-              <Image
+              <img
                 src={integrationDetails[integration.integration_detail.provider].logo}
                 alt={`${integration.integration_detail.title} Logo`}
               />

@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { X, PenSquare } from "lucide-react";
 // layouts
 import { AppLayout } from "layouts/app-layout";
@@ -7,9 +7,9 @@ import { AppLayout } from "layouts/app-layout";
 import { DraftIssueLayoutRoot } from "components/issues/issue-layouts/roots/draft-issue-layout-root";
 import { ProjectDraftIssueHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const ProjectDraftIssuesPage: NextPageWithLayout = () => {
+const ProjectDraftIssuesPage: PageWithLayout = () => {
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;
 

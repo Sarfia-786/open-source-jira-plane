@@ -5,7 +5,7 @@ import { useApplication, useEventTracker } from "hooks/store";
 // components
 import { EmptyState } from "components/common";
 // assets
-import emptyIssue from "public/empty-state/issue.svg";
+import emptyIssue from "/empty-state/issue.svg?url";
 import { EIssuesStoreType } from "constants/issue";
 
 export const ProjectViewEmptyState: React.FC = observer(() => {

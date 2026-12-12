@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import {
   useApplication,
@@ -49,7 +49,7 @@ const ModuleDropdownOption: React.FC<{ moduleId: string }> = ({ moduleId }) => {
   return (
     <CustomMenu.MenuItem key={moduleDetail.id}>
       <Link
-        href={`/${workspaceSlug}/projects/${projectId}/modules/${moduleDetail.id}`}
+        to={`/${workspaceSlug}/projects/${projectId}/modules/${moduleDetail.id}`}
         className="flex items-center gap-1.5"
       >
         <DiceIcon className="h-3 w-3" />
@@ -178,7 +178,7 @@ export const ModuleIssuesHeader: React.FC = observer(() => {
                         }
                       />
                     </span>
-                    <Link href={`/${workspaceSlug}/projects/${currentProjectDetails?.id}/issues`} className="block md:hidden pl-2 text-custom-text-300">...</Link>
+                    <Link to={`/${workspaceSlug}/projects/${currentProjectDetails?.id}/issues`} className="block md:hidden pl-2 text-custom-text-300">...</Link>
                   </span>
                 }
               />

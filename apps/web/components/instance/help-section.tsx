@@ -1,6 +1,6 @@
 import { FC, useState, useRef } from "react";
 import { Transition } from "@headlessui/react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { FileText, HelpCircle, MessagesSquare, MoveLeft } from "lucide-react";
 // hooks
 import { useApplication } from "hooks/store";
@@ -20,7 +20,7 @@ const helpOptions = [
     href: "https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose",
     Icon: GithubIcon,
   },
-  ...(process.env.NEXT_PUBLIC_CRISP_ID?.trim()
+  ...(import.meta.env.NEXT_PUBLIC_CRISP_ID?.trim()
     ? [
         {
           name: "Chat with us",
@@ -96,7 +96,7 @@ export const InstanceHelpSection: FC = () => {
               {helpOptions.map(({ name, Icon, href, onClick }) => {
                 if (href)
                   return (
-                    <Link href={href} key={name} target="_blank">
+                    <Link to={href} key={name} target="_blank">
                       <div className="flex items-center gap-x-2 rounded px-2 py-1 text-xs hover:bg-custom-background-80">
                         <div className="grid flex-shrink-0 place-items-center">
                           <Icon className="h-3.5 w-3.5 text-custom-text-200" size={14} />

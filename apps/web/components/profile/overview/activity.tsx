@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { observer } from "mobx-react";
 //hooks
@@ -11,7 +11,7 @@ import { ActivityMessage, IssueLink } from "components/core";
 import { ProfileEmptyState } from "components/ui";
 import { Loader } from "@plane/ui";
 // image
-import recentActivityEmptyState from "public/empty-state/recent_activity.svg";
+import recentActivityEmptyState from "/empty-state/recent_activity.svg?url";
 // helpers
 import { calculateTimeAgo } from "helpers/date-time.helper";
 // fetch-keys

@@ -1,7 +1,7 @@
 import { Sparkle } from "lucide-react";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { ReactElement, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 // hooks
@@ -23,7 +23,7 @@ import { Spinner } from "@plane/ui";
 // helpers
 // types
 import { IPage } from "@plane/types";
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // fetch-keys
 // constants
 import { EUserProjectRoles } from "constants/project";
@@ -33,7 +33,7 @@ import { IssuePeekOverview } from "components/issues";
 // services
 const fileService = new FileService();
 
-const PageDetailsPage: NextPageWithLayout = observer(() => {
+const PageDetailsPage: PageWithLayout = observer(() => {
   // states
   const [gptModalOpen, setGptModal] = useState(false);
   // refs

@@ -1,7 +1,7 @@
 import React from "react";
 
 // next-themes
-import { Tooltip2 } from "@blueprintjs/popover2";
+import { Tooltip as BlueprintTooltip } from "@blueprintjs/core";
 
 export type TPosition =
   | "top"
@@ -24,7 +24,7 @@ interface ITooltipProps {
   tooltipHeading?: string;
   tooltipContent: string | React.ReactNode;
   position?: TPosition;
-  children: JSX.Element;
+  children: React.JSX.Element;
   disabled?: boolean;
   className?: string;
   openDelay?: number;
@@ -41,7 +41,7 @@ export const Tooltip: React.FC<ITooltipProps> = ({
   openDelay = 200,
   closeDelay,
 }) => (
-  <Tooltip2
+  <BlueprintTooltip
     disabled={disabled}
     hoverOpenDelay={openDelay}
     hoverCloseDelay={closeDelay}

@@ -355,7 +355,7 @@ export const PriorityDropdown: React.FC<Props> = (props) => {
         className
       )}
       value={value}
-      onChange={dropdownOnChange}
+      onChange={(val) => { if (val != null) dropdownOnChange(val); }}
       disabled={disabled}
       onKeyDown={handleKeyDown}
     >

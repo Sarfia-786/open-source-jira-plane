@@ -4,9 +4,9 @@ import DefaultLayout from "layouts/default-layout";
 // components
 import { SignInView } from "components/page-views";
 // type
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const HomePage: NextPageWithLayout = () => <SignInView />;
+const HomePage: PageWithLayout = () => <SignInView />;
 
 HomePage.getLayout = function getLayout(page: ReactElement) {
   return <DefaultLayout>{page}</DefaultLayout>;

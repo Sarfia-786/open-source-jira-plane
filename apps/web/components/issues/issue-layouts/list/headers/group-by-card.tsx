@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // lucide icons
 import { CircleDashed, Plus } from "lucide-react";
 // components

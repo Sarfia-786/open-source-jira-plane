@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import router from "next/router";
+import { useRouter } from "@plane/navigation";
 //components
 import { CustomMenu } from "@plane/ui";
 // icons
@@ -13,6 +13,7 @@ import { ProjectAnalyticsModal } from "components/analytics";
 import { DisplayFiltersSelection, FilterSelection, FiltersDropdown } from "components/issues";
 
 export const CycleMobileHeader = () => {
+  const router = useRouter();
   const [analyticsModal, setAnalyticsModal] = useState(false);
   const { getCycleById } = useCycle();
   const layouts = [

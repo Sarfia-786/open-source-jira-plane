@@ -1,13 +1,12 @@
 import React from "react";
 
-import Image from "next/image";
 // headless ui
 import { Tab } from "@headlessui/react";
 // hooks
 import useLocalStorage from "hooks/use-local-storage";
 // images
-import emptyLabel from "public/empty-state/empty_label.svg";
-import emptyMembers from "public/empty-state/empty_members.svg";
+import emptyLabel from "/empty-state/empty_label.svg?url";
+import emptyMembers from "/empty-state/empty_members.svg?url";
 // components
 import { SingleProgressStats } from "components/core";
 // ui
@@ -176,7 +175,7 @@ export const SidebarProgressStats: React.FC<Props> = ({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-custom-background-80">
-                <Image src={emptyMembers} className="h-12 w-12" alt="empty members" />
+                <img src={emptyMembers} className="h-12 w-12" alt="empty members" />
               </div>
               <h6 className="text-base text-custom-text-300">No assignees yet</h6>
             </div>
@@ -216,7 +215,7 @@ export const SidebarProgressStats: React.FC<Props> = ({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-custom-background-80">
-                <Image src={emptyLabel} className="h-12 w-12" alt="empty label" />
+                <img src={emptyLabel} className="h-12 w-12" alt="empty label" />
               </div>
               <h6 className="text-base text-custom-text-300">No labels yet</h6>
             </div>

@@ -1,8 +1,8 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Command } from "cmdk";
 // hooks
 import { useUser } from "hooks/store";
-import Link from "next/link";
+import { Link } from "react-router";
 // constants
 import { EUserWorkspaceRoles, WORKSPACE_SETTINGS_LINKS } from "constants/workspace";
 
@@ -37,7 +37,7 @@ export const CommandPaletteWorkspaceSettingsActions: React.FC<Props> = (props) =
               onSelect={() => redirect(`/${workspaceSlug}${setting.href}`)}
               className="focus:outline-none"
             >
-              <Link href={`/${workspaceSlug}${setting.href}`}>
+              <Link to={`/${workspaceSlug}${setting.href}`}>
                 <div className="flex items-center gap-2 text-custom-text-200">
                   <setting.Icon className="h-4 w-4 text-custom-text-200" />
                   {setting.label}

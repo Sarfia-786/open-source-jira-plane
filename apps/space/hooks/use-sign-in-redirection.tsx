@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // mobx store
 import { useMobxStore } from "lib/mobx/store-provider";
 // types
@@ -33,7 +33,7 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
         else router.push("/");
       } else {
         // if the user profile is not complete, redirect them to the onboarding page to complete their profile and then redirect them to the next path
-        if (next_path) router.push(`/onboarding?next_path=${next_path}`);
+        if (next_path) router.push(`/onboarding?next_path=${encodeURIComponent(next_path.toString())}`);
         else router.push("/onboarding");
       }
     },

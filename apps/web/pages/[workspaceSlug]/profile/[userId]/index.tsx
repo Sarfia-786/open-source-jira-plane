@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 // services
 import { UserService } from "services/user.service";
@@ -17,7 +17,7 @@ import {
 } from "components/profile";
 // types
 import { IUserStateDistribution, TStateGroups } from "@plane/types";
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { USER_PROFILE_DATA } from "constants/fetch-keys";
 import { GROUP_CHOICES } from "constants/project";
@@ -25,7 +25,7 @@ import { GROUP_CHOICES } from "constants/project";
 // services
 const userService = new UserService();
 
-const ProfileOverviewPage: NextPageWithLayout = () => {
+const ProfileOverviewPage: PageWithLayout = () => {
   const router = useRouter();
   const { workspaceSlug, userId } = router.query;
 

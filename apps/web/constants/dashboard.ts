@@ -1,11 +1,11 @@
 import { linearGradientDef } from "@nivo/core";
 // assets
-import UpcomingIssuesDark from "public/empty-state/dashboard/dark/upcoming-issues.svg";
-import UpcomingIssuesLight from "public/empty-state/dashboard/light/upcoming-issues.svg";
-import OverdueIssuesDark from "public/empty-state/dashboard/dark/overdue-issues.svg";
-import OverdueIssuesLight from "public/empty-state/dashboard/light/overdue-issues.svg";
-import CompletedIssuesDark from "public/empty-state/dashboard/dark/completed-issues.svg";
-import CompletedIssuesLight from "public/empty-state/dashboard/light/completed-issues.svg";
+import UpcomingIssuesDark from "/empty-state/dashboard/dark/upcoming-issues.svg?url";
+import UpcomingIssuesLight from "/empty-state/dashboard/light/upcoming-issues.svg?url";
+import OverdueIssuesDark from "/empty-state/dashboard/dark/overdue-issues.svg?url";
+import OverdueIssuesLight from "/empty-state/dashboard/light/overdue-issues.svg?url";
+import CompletedIssuesDark from "/empty-state/dashboard/dark/completed-issues.svg?url";
+import CompletedIssuesLight from "/empty-state/dashboard/light/completed-issues.svg?url";
 // types
 import { TDurationFilterOptions, TIssuesListTypes, TStateGroups } from "@plane/types";
 import { Props } from "components/icons/types";

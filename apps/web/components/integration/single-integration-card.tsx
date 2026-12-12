@@ -1,7 +1,6 @@
 import { useState } from "react";
 
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR, { mutate } from "swr";
 // services
@@ -13,8 +12,8 @@ import useIntegrationPopup from "hooks/use-integration-popup";
 // ui
 import { Button, Loader, Tooltip } from "@plane/ui";
 // icons
-import GithubLogo from "public/services/github.png";
-import SlackLogo from "public/services/slack.png";
+import GithubLogo from "/services/github.png?url";
+import SlackLogo from "/services/slack.png?url";
 import { CheckCircle } from "lucide-react";
 // types
 import { IAppIntegration, IWorkspaceIntegration } from "@plane/types";
@@ -110,7 +109,7 @@ export const SingleIntegrationCard: React.FC<Props> = observer(({ integration })
     <div className="flex items-center justify-between gap-2 border-b border-custom-border-100 bg-custom-background-100 px-4 py-6">
       <div className="flex items-start gap-4">
         <div className="h-10 w-10 flex-shrink-0">
-          <Image src={integrationDetails[integration.provider].logo} alt={`${integration.title} Logo`} />
+          <img src={integrationDetails[integration.provider].logo} alt={`${integration.title} Logo`} />
         </div>
         <div>
           <h3 className="flex items-center gap-2 text-sm font-medium">

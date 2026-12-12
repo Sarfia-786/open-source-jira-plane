@@ -1,6 +1,6 @@
 import React from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 
 export const ProfilePreferenceSettingsSidebar = () => {
   const router = useRouter();
@@ -24,7 +24,7 @@ export const ProfilePreferenceSettingsSidebar = () => {
         <span className="text-xs font-semibold text-custom-text-400">Preference</span>
         <div className="flex w-full flex-col gap-2">
           {profilePreferenceLinks.map((link) => (
-            <Link key={link.href} href={link.href}>
+            <Link key={link.href} to={link.href}>
               <div
                 className={`rounded-md px-4 py-2 text-sm font-medium ${(link.label === "Import" ? router.asPath.includes(link.href) : router.asPath === link.href)
                   ? "bg-custom-primary-100/10 text-custom-primary-100"

@@ -9,11 +9,11 @@ import { Input } from "@plane/ui";
 // icons
 import { Search } from "lucide-react";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { DEFAULT_GLOBAL_VIEWS_LIST } from "constants/workspace";
 
-const WorkspaceViewsPage: NextPageWithLayout = () => {
+const WorkspaceViewsPage: PageWithLayout = () => {
   const [query, setQuery] = useState("");
 
   return (

@@ -1,6 +1,6 @@
 import React from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 // hooks
 import { useUser } from "hooks/store";
 // constants
@@ -25,7 +25,7 @@ export const WorkspaceSettingsSidebar = () => {
           {WORKSPACE_SETTINGS_LINKS.map(
             (link) =>
               workspaceMemberInfo >= link.access && (
-                <Link key={link.key} href={`/${workspaceSlug}${link.href}`}>
+                <Link key={link.key} to={`/${workspaceSlug}${link.href}`}>
                   <span>
                     <div
                       className={`rounded-md px-4 py-2 text-sm font-medium ${

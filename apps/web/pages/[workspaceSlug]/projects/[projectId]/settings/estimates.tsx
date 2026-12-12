@@ -9,11 +9,11 @@ import { ProjectSettingLayout } from "layouts/settings-layout";
 import { ProjectSettingHeader } from "components/headers";
 import { EstimatesList } from "components/estimates";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { EUserProjectRoles } from "constants/project";
 
-const EstimatesSettingsPage: NextPageWithLayout = observer(() => {
+const EstimatesSettingsPage: PageWithLayout = observer(() => {
   const {
     membership: { currentProjectRole },
   } = useUser();

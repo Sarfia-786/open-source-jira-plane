@@ -1,8 +1,7 @@
 import { useState } from "react";
 
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 
 import useSWR, { mutate } from "swr";
 
@@ -63,7 +62,7 @@ const IntegrationGuide = observer(() => {
                 <div className="flex w-full items-start justify-between gap-4">
                   <div className="item-center flex gap-2.5">
                     <div className="relative h-10 w-10 flex-shrink-0">
-                      <Image src={service.logo} layout="fill" objectFit="cover" alt={`${service.title} Logo`} />
+                      <img src={service.logo} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} alt={`${service.title} Logo`} />
                     </div>
                     <div>
                       <h3 className="flex items-center gap-4 text-sm font-medium">{service.title}</h3>
@@ -71,7 +70,7 @@ const IntegrationGuide = observer(() => {
                     </div>
                   </div>
                   <div className="flex-shrink-0">
-                    <Link href={`/${workspaceSlug}/settings/exports?provider=${service.provider}`}>
+                    <Link to={`/${workspaceSlug}/settings/exports?provider=${service.provider}`}>
                       <span>
                         <Button variant="primary" className="capitalize">
                           {service.type}

@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // ui
 import { Tooltip, ContrastIcon } from "@plane/ui";
 // helpers

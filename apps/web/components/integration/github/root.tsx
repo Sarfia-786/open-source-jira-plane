@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 
 import useSWR, { mutate } from "swr";
 
@@ -24,7 +23,7 @@ import {
 import { UserGroupIcon } from "@plane/ui";
 import { ArrowLeft, Check, List, Settings, UploadCloud } from "lucide-react";
 // images
-import GithubLogo from "public/services/github.png";
+import GithubLogo from "/services/github.png?url";
 // types
 import { IGithubRepoCollaborator, IGithubServiceImportFormData } from "@plane/types";
 // fetch-keys
@@ -160,7 +159,7 @@ export const GithubImporterRoot: React.FC = () => {
   return (
     <form onSubmit={handleSubmit(createGithubImporterService)}>
       <div className="mt-4 space-y-2">
-        <Link href={`/${workspaceSlug}/settings/imports`}>
+        <Link to={`/${workspaceSlug}/settings/imports`}>
           <span className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-custom-text-200 hover:text-custom-text-100">
             <ArrowLeft className="h-3 w-3" />
             <div>Cancel import & go back</div>
@@ -170,7 +169,7 @@ export const GithubImporterRoot: React.FC = () => {
         <div className="space-y-4 rounded-[10px] border border-custom-border-200 bg-custom-background-100 p-4">
           <div className="flex items-center gap-2">
             <div className="h-10 w-10 flex-shrink-0">
-              <Image src={GithubLogo} alt="GithubLogo" />
+              <img src={GithubLogo} alt="GithubLogo" />
             </div>
             <div className="flex h-full w-full items-center justify-center">
               {integrationWorkflowData.map((integration, index) => (

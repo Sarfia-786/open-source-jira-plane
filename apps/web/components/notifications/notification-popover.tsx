@@ -11,7 +11,7 @@ import { EmptyState } from "components/common";
 import { SnoozeNotificationModal, NotificationCard, NotificationHeader } from "components/notifications";
 import { Loader, Tooltip } from "@plane/ui";
 // images
-import emptyNotification from "public/empty-state/notification.svg";
+import emptyNotification from "/empty-state/notification.svg?url";
 // helpers
 import { getNumberCount } from "helpers/string.helper";
 

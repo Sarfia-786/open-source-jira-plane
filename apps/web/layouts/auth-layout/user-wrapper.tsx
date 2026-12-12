@@ -1,5 +1,5 @@
 import { FC, ReactNode } from "react";
-import { useRouter } from "next/router";
+import { Navigate, useLocation } from "react-router";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 import useSWRImmutable from "swr/immutable";
@@ -24,7 +24,7 @@ export const UserAuthWrapper: FC<IUserAuthWrapper> = observer((props) => {
   } = useUser();
   const { fetchWorkspaces } = useWorkspace();
   // router
-  const router = useRouter();
+  const { pathname, search, hash } = useLocation();
   // fetching user information
   useSWR("CURRENT_USER_DETAILS", () => fetchCurrentUser(), {
     shouldRetryOnError: false,
@@ -53,9 +53,7 @@ export const UserAuthWrapper: FC<IUserAuthWrapper> = observer((props) => {
   }
 
   if (currentUserError) {
-    const redirectTo = router.asPath;
-    router.push(`/?next_path=${redirectTo}`);
-    return null;
+    return <Navigate replace to={"/?next_path=" + encodeURIComponent(pathname + search + hash)} />;
   }
 
   return <>{children}</>;

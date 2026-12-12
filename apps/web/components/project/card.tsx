@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { LinkIcon, Lock, Pencil, Star } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import { useProject } from "hooks/store";
 import useToast from "hooks/use-toast";
@@ -201,7 +201,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = observer((props) => {
                 onClick={(e) => {
                   e.stopPropagation();
                 }}
-                href={`/${workspaceSlug}/projects/${project.id}/settings`}
+                to={`/${workspaceSlug}/projects/${project.id}/settings`}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Link>

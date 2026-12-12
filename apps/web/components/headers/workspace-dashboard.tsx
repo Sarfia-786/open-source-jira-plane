@@ -1,9 +1,8 @@
 import { LayoutGrid, Zap } from "lucide-react";
-import Image from "next/image";
 import { useTheme } from "next-themes";
 // images
-import githubBlackImage from "/public/logos/github-black.png";
-import githubWhiteImage from "/public/logos/github-white.png";
+import githubBlackImage from "/logos/github-black.png?url";
+import githubWhiteImage from "/logos/github-white.png?url";
 // hooks
 import { useEventTracker } from "hooks/store";
 // components
@@ -60,7 +59,7 @@ export const WorkspaceDashboardHeader = () => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Image
+            <img
               src={resolvedTheme === "dark" ? githubWhiteImage : githubBlackImage}
               height={16}
               width={16}

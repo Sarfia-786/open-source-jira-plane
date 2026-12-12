@@ -1,5 +1,5 @@
 import React from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWRInfinite from "swr/infinite";
 // services
 import { ProjectService } from "services/project";
@@ -13,7 +13,7 @@ import { IWorkspaceIntegration } from "@plane/types";
 type Props = {
   integration: IWorkspaceIntegration;
   value: any;
-  label: string | JSX.Element;
+  label: string | React.JSX.Element;
   onChange: (repo: any) => void;
   characterLimit?: number;
 };
@@ -29,7 +29,7 @@ export const SelectRepository: React.FC<Props> = (props) => {
   const getKey = (pageIndex: number) => {
     if (!workspaceSlug || !integration) return;
 
-    return `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/workspaces/${workspaceSlug}/workspace-integrations/${
+    return `${import.meta.env.NEXT_PUBLIC_API_BASE_URL}/api/workspaces/${workspaceSlug}/workspace-integrations/${
       integration.id
     }/github-repositories/?page=${++pageIndex}`;
   };

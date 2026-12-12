@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { AlertCircle, X } from "lucide-react";
 // hooks
 import { useIssueDetail, useMember } from "hooks/store";
@@ -51,7 +51,7 @@ export const IssueAttachmentsDetail: FC<TIssueAttachmentsDetail> = (props) => {
         key={attachmentId}
         className="flex h-[60px] items-center justify-between gap-1 rounded-md border-[2px] border-custom-border-200 bg-custom-background-100 px-4 py-2 text-sm"
       >
-        <Link href={attachment.asset} target="_blank" rel="noopener noreferrer">
+        <Link to={attachment.asset} target="_blank" rel="noopener noreferrer">
           <div className="flex items-center gap-3">
             <div className="h-7 w-7">{getFileIcon(getFileExtension(attachment.asset))}</div>
             <div className="flex flex-col gap-1">

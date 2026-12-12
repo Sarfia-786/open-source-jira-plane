@@ -8,11 +8,11 @@ import { WorkspaceSettingLayout } from "layouts/settings-layout";
 import { WorkspaceSettingHeader } from "components/headers";
 // ui
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { EUserWorkspaceRoles } from "constants/workspace";
 
-const BillingSettingsPage: NextPageWithLayout = observer(() => {
+const BillingSettingsPage: PageWithLayout = observer(() => {
   // store hooks
   const {
     membership: { currentWorkspaceRole },

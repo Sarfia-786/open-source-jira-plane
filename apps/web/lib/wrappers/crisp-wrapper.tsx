@@ -16,7 +16,7 @@ export interface ICrispWrapper {
 
 const CrispWrapper: FC<ICrispWrapper> = (props) => {
   const { children, user } = props;
-  const websiteId = process.env.NEXT_PUBLIC_CRISP_ID?.trim();
+  const websiteId = import.meta.env.NEXT_PUBLIC_CRISP_ID?.trim();
   const email = user?.email;
 
   useEffect(() => {

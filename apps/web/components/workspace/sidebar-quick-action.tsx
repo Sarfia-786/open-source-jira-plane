@@ -25,7 +25,7 @@ export const WorkspaceSidebarQuickAction = observer(() => {
   //useState control for displaying draft issue button instead of group hover
   const [isDraftButtonOpen, setIsDraftButtonOpen] = useState(false);
 
-  const timeoutRef = useRef<any>();
+  const timeoutRef = useRef<any>(null);
 
   const isSidebarCollapsed = themeStore.sidebarCollapsed;
 

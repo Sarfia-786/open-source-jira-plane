@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { Image, BrainCog, Cog, Lock, Mail } from "lucide-react";
 // hooks
 import { useApplication } from "hooks/store";
@@ -53,7 +53,7 @@ export const InstanceAdminSidebarMenu = () => {
         const isActive = item.name === "Settings" ? router.asPath.includes(item.href) : router.asPath === item.href;
 
         return (
-          <Link key={index} href={item.href}>
+          <Link key={index} to={item.href}>
             <div>
               <Tooltip tooltipContent={item.name} position="right" className="ml-2" disabled={!sidebarCollapsed}>
                 <div

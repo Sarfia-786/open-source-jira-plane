@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { Command } from "cmdk";
 import { Dialog, Transition } from "@headlessui/react";

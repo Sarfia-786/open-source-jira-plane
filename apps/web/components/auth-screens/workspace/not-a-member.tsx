@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 
 // layouts
 import DefaultLayout from "layouts/default-layout";
@@ -17,12 +17,12 @@ export const NotAWorkspaceMember = () => (
           </p>
         </div>
         <div className="flex items-center justify-center gap-2">
-          <Link href="/invitations">
+          <Link to="/invitations">
             <span>
               <Button variant="neutral-primary">Check pending invites</Button>
             </span>
           </Link>
-          <Link href="/create-workspace">
+          <Link to="/create-workspace">
             <span>
               <Button variant="primary">Create new workspace</Button>
             </span>

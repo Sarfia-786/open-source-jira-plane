@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 import { observer } from "mobx-react";
 // hooks
 import { useUser } from "hooks/store";
@@ -30,7 +29,7 @@ export const WorkspaceActiveCyclesUpgrade = observer(() => {
             </p>
           </div>
           <span className="absolute left-0 top-0">
-            <Image
+            <img
               src={`/workspace-active-cycles/cta-l-1-${isDarkMode ? "dark" : "light"}.webp`}
               height={125}
               width={125}
@@ -41,7 +40,7 @@ export const WorkspaceActiveCyclesUpgrade = observer(() => {
         </div>
         <div className="relative w-1/2 hidden lg:block">
           <span className="absolute right-0 bottom-0">
-            <Image
+            <img
               src={`/workspace-active-cycles/cta-r-1-${isDarkMode ? "dark" : "light"}.webp`}
               height={420}
               width={500}
@@ -49,7 +48,7 @@ export const WorkspaceActiveCyclesUpgrade = observer(() => {
             />
           </span>
           <span className="absolute right-1/2 -bottom-16 rounded-xl">
-            <Image
+            <img
               src={`/workspace-active-cycles/cta-r-2-${isDarkMode ? "dark" : "light"}.webp`}
               height={210}
               width={280}

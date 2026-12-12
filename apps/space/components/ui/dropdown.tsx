@@ -1,5 +1,5 @@
 import { Fragment, useState, useRef } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { Popover, Transition } from "@headlessui/react";
 // hooks
 import useOutSideClick from "hooks/use-outside-click";
@@ -94,7 +94,7 @@ const DropdownItem: React.FC<DropdownItemProps> = (props) => {
         </button>
       )}
 
-      {as_ === "link" && <Link href={href || "#"}>{display}</Link>}
+      {as_ === "link" && <Link to={href || "#"}>{display}</Link>}
 
       {children && <DropdownList open={open} handleClose={() => setOpen(false)} items={children} />}
     </div>

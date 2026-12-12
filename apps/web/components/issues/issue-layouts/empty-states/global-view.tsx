@@ -5,8 +5,8 @@ import { useApplication, useEventTracker, useProject } from "hooks/store";
 // components
 import { EmptyState } from "components/common";
 // assets
-import emptyIssue from "public/empty-state/issue.svg";
-import emptyProject from "public/empty-state/project.svg";
+import emptyIssue from "/empty-state/issue.svg?url";
+import emptyProject from "/empty-state/project.svg?url";
 
 export const GlobalViewEmptyState: React.FC = observer(() => {
   // store hooks

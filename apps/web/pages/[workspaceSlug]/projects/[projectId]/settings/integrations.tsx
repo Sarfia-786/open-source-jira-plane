@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 // layouts
 import { AppLayout } from "layouts/app-layout";
@@ -14,10 +14,10 @@ import { ProjectSettingHeader } from "components/headers";
 import { EmptyState } from "components/common";
 import { Loader } from "@plane/ui";
 // images
-import emptyIntegration from "public/empty-state/integration.svg";
+import emptyIntegration from "/empty-state/integration.svg?url";
 // types
 import { IProject } from "@plane/types";
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // fetch-keys
 import { PROJECT_DETAILS, WORKSPACE_INTEGRATIONS } from "constants/fetch-keys";
 
@@ -25,7 +25,7 @@ import { PROJECT_DETAILS, WORKSPACE_INTEGRATIONS } from "constants/fetch-keys";
 const integrationService = new IntegrationService();
 const projectService = new ProjectService();
 
-const ProjectIntegrationsPage: NextPageWithLayout = () => {
+const ProjectIntegrationsPage: PageWithLayout = () => {
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;
 

@@ -11,7 +11,7 @@ import {
   SignUpPasswordForm,
   SignUpUniqueCodeForm,
 } from "components/account";
-import Link from "next/link";
+import { Link } from "react-router";
 // constants
 import { NAVIGATE_TO_SIGNIN } from "constants/event-tracker";
 
@@ -90,7 +90,7 @@ export const SignUpRoot = observer(() => {
           <p className="text-xs text-onboarding-text-300 text-center mt-6">
             Already using Plane?{" "}
             <Link
-              href="/"
+              to="/"
               onClick={() => captureEvent(NAVIGATE_TO_SIGNIN, {})}
               className="text-custom-primary-100 font-medium underline"
             >

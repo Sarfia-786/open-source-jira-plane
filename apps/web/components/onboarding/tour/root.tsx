@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Image from "next/image";
 import { observer } from "mobx-react-lite";
 import { X } from "lucide-react";
 // hooks
@@ -9,12 +8,12 @@ import { TourSidebar } from "components/onboarding";
 // ui
 import { Button } from "@plane/ui";
 // assets
-import PlaneWhiteLogo from "public/plane-logos/white-horizontal.svg";
-import IssuesTour from "public/onboarding/issues.webp";
-import CyclesTour from "public/onboarding/cycles.webp";
-import ModulesTour from "public/onboarding/modules.webp";
-import ViewsTour from "public/onboarding/views.webp";
-import PagesTour from "public/onboarding/pages.webp";
+import PlaneWhiteLogo from "/plane-logos/white-horizontal.svg?url";
+import IssuesTour from "/onboarding/issues.webp?url";
+import CyclesTour from "/onboarding/cycles.webp?url";
+import ModulesTour from "/onboarding/modules.webp?url";
+import ViewsTour from "/onboarding/views.webp?url";
+import PagesTour from "/onboarding/pages.webp?url";
 // constants
 import { PRODUCT_TOUR_SKIPPED, PRODUCT_TOUR_STARTED } from "constants/event-tracker";
 
@@ -93,7 +92,7 @@ export const TourRoot: React.FC<Props> = observer((props) => {
         <div className="h-3/4 w-4/5 overflow-hidden rounded-[10px] bg-custom-background-100 md:w-1/2 lg:w-2/5">
           <div className="h-full overflow-hidden">
             <div className="grid h-3/5 place-items-center bg-custom-primary-100">
-              <Image src={PlaneWhiteLogo} alt="Plane White Logo" />
+              <img src={PlaneWhiteLogo} alt="Plane White Logo" />
             </div>
             <div className="flex h-2/5 flex-col overflow-y-auto p-6">
               <h3 className="font-semibold sm:text-xl">
@@ -145,7 +144,7 @@ export const TourRoot: React.FC<Props> = observer((props) => {
                 currentStepIndex % 2 === 0 ? "justify-end" : "justify-start"
               }`}
             >
-              <Image src={currentStep?.image} alt={currentStep?.title} />
+              <img src={currentStep?.image} alt={currentStep?.title} />
             </div>
             <div className="flex h-1/2 flex-col overflow-y-auto p-4 sm:h-2/5">
               <h3 className="font-semibold sm:text-xl">{currentStep?.title}</h3>

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useTheme } from "next-themes";
 import { Listbox, Transition } from "@headlessui/react";
 import {
@@ -33,10 +32,10 @@ import { MEMBER_INVITED } from "constants/event-tracker";
 // helpers
 import { getUserRole } from "helpers/user.helper";
 // assets
-import user1 from "public/users/user-1.png";
-import user2 from "public/users/user-2.png";
-import userDark from "public/onboarding/user-dark.svg";
-import userLight from "public/onboarding/user-light.svg";
+import user1 from "/users/user-1.png?url";
+import user2 from "/users/user-2.png?url";
+import userDark from "/onboarding/user-dark.svg?url";
+import userLight from "/onboarding/user-light.svg?url";
 
 type Props = {
   finishOnboarding: () => Promise<void>;
@@ -373,7 +372,7 @@ export const InviteMembers: React.FC<Props> = (props) => {
         {Array.from({ length: 4 }).map(() => (
           <div className="mt-6 flex items-center gap-2">
             <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
-              <Image src={resolvedTheme === "dark" ? userDark : userLight} alt="user" className="object-cover" />
+              <img src={resolvedTheme === "dark" ? userDark : userLight} alt="user" className="object-cover" />
             </div>
             <div className="w-full">
               <div className="my-2 h-2.5 w-1/2 rounded-md  bg-onboarding-background-400" />
@@ -385,7 +384,7 @@ export const InviteMembers: React.FC<Props> = (props) => {
         <div className="relative mt-20">
           <div className="absolute right-24 mt-1 flex w-full gap-x-2 rounded-full border border-onboarding-border-100 bg-onboarding-background-200 p-2 shadow-onboarding-shadow-sm">
             <div className="h-10 w-10 flex-shrink-0 rounded-full bg-custom-primary-10">
-              <Image src={user2} alt="user" />
+              <img src={user2} alt="user" />
             </div>
             <div>
               <p className="text-sm font-medium">Murphy cooper</p>
@@ -395,7 +394,7 @@ export const InviteMembers: React.FC<Props> = (props) => {
 
           <div className="absolute right-12 mt-16 flex w-full gap-x-2 rounded-full border border-onboarding-border-100 bg-onboarding-background-200 p-2 shadow-onboarding-shadow-sm">
             <div className="h-10 w-10 flex-shrink-0 rounded-full bg-custom-primary-10">
-              <Image src={user1} alt="user" />
+              <img src={user1} alt="user" />
             </div>
             <div>
               <p className="text-sm font-medium">Else Thompson</p>

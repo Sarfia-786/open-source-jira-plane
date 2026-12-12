@@ -1,7 +1,6 @@
 import { useEffect, useState, ReactElement } from "react";
-import Image from "next/image";
 import { useTheme } from "next-themes";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 import { ChevronDown } from "lucide-react";
@@ -20,17 +19,17 @@ import { InviteMembers, JoinWorkspaces, UserDetails, SwitchOrDeleteAccountModal 
 // ui
 import { Avatar, Spinner } from "@plane/ui";
 // images
-import BluePlaneLogoWithoutText from "public/plane-logos/blue-without-text.png";
+import BluePlaneLogoWithoutText from "/plane-logos/blue-without-text.png?url";
 // types
 import { IUser, TOnboardingSteps } from "@plane/types";
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { USER_ONBOARDING_COMPLETED } from "constants/event-tracker";
 
 // services
 const workspaceService = new WorkspaceService();
 
-const OnboardingPage: NextPageWithLayout = observer(() => {
+const OnboardingPage: PageWithLayout = observer(() => {
   // states
   const [step, setStep] = useState<number | null>(null);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
@@ -148,7 +147,7 @@ const OnboardingPage: NextPageWithLayout = observer(() => {
           <div className="flex items-center px-4 py-10 sm:px-7 sm:pb-8 sm:pt-14 md:px-14 lg:pl-28 lg:pr-24">
             <div className="flex w-full items-center justify-between font-semibold ">
               <div className="flex items-center gap-x-1 text-3xl">
-                <Image src={BluePlaneLogoWithoutText} alt="Plane Logo" height={30} width={30} />
+                <img src={BluePlaneLogoWithoutText} alt="Plane Logo" height={30} width={30} />
                 Plane
               </div>
 

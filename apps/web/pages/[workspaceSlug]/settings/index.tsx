@@ -6,9 +6,9 @@ import { WorkspaceSettingLayout } from "layouts/settings-layout";
 import { WorkspaceSettingHeader } from "components/headers";
 import { WorkspaceDetails } from "components/workspace";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const WorkspaceSettingsPage: NextPageWithLayout = () => <WorkspaceDetails />;
+const WorkspaceSettingsPage: PageWithLayout = () => <WorkspaceDetails />;
 
 WorkspaceSettingsPage.getLayout = function getLayout(page: ReactElement) {
   return (

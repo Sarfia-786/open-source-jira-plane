@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Plus } from "lucide-react";
 // store hooks
@@ -11,7 +11,7 @@ import { CreateUpdateEstimateModal, DeleteEstimateModal, EstimateListItem } from
 import { Button, Loader } from "@plane/ui";
 import { EmptyState } from "components/common";
 // images
-import emptyEstimate from "public/empty-state/estimate.svg";
+import emptyEstimate from "/empty-state/estimate.svg?url";
 // types
 import { IEstimate } from "@plane/types";
 // helpers

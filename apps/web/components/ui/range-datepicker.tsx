@@ -57,8 +57,8 @@ export const CustomRangeDatePicker: React.FC<Props> = ({
     selectsEnd={selectsEnd}
     startDate={startDate ? new Date(startDate) : new Date()}
     endDate={endDate ? new Date(endDate) : new Date()}
-    minDate={minDate}
-    maxDate={maxDate}
+    minDate={minDate ?? undefined}
+    maxDate={maxDate ?? undefined}
     shouldCloseOnSelect
     inline
   />

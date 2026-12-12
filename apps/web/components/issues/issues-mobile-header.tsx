@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import router from "next/router";
+import { useRouter } from "@plane/navigation";
 // components
 import { CustomMenu } from "@plane/ui";
 // icons
@@ -14,6 +14,7 @@ import { IIssueDisplayFilterOptions, IIssueDisplayProperties, IIssueFilterOption
 import { ProjectAnalyticsModal } from "components/analytics";
 
 export const IssuesMobileHeader = () => {
+  const router = useRouter();
     const layouts = [
         { key: "list", title: "List", icon: List },
         { key: "kanban", title: "Kanban", icon: Kanban },

@@ -1,7 +1,7 @@
 import React from "react";
 
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 
 // components
 import { ProfileIssuesFilter } from "components/profile";
@@ -25,7 +25,7 @@ export const ProfileNavbar: React.FC<Props> = (props) => {
     <div className="sticky -top-0.5 z-10 hidden md:flex items-center justify-between gap-4 border-b border-custom-border-300 bg-custom-background-100 px-4 sm:px-5 md:static">
       <div className="flex items-center overflow-x-scroll">
         {tabsList.map((tab) => (
-          <Link key={tab.route} href={`/${workspaceSlug}/profile/${userId}/${tab.route}`}>
+          <Link key={tab.route} to={`/${workspaceSlug}/profile/${userId}/${tab.route}`}>
             <span
               className={`flex whitespace-nowrap border-b-2 p-4 text-sm font-medium outline-none ${router.pathname === tab.selected
                 ? "border-custom-primary-100 text-custom-primary-100"

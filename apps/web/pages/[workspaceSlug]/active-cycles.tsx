@@ -5,9 +5,9 @@ import { WorkspaceActiveCyclesUpgrade } from "components/workspace";
 // layouts
 import { AppLayout } from "layouts/app-layout";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const WorkspaceActiveCyclesPage: NextPageWithLayout = () => <WorkspaceActiveCyclesUpgrade />;
+const WorkspaceActiveCyclesPage: PageWithLayout = () => <WorkspaceActiveCyclesUpgrade />;
 
 WorkspaceActiveCyclesPage.getLayout = function getLayout(page: ReactElement) {
   return <AppLayout header={<WorkspaceActiveCycleHeader />}>{page}</AppLayout>;

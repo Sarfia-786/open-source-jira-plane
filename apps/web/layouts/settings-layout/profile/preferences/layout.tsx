@@ -5,8 +5,8 @@ import { ProfilePreferenceSettingsSidebar } from "./sidebar";
 import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
 import { CustomMenu } from "@plane/ui";
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 
 interface IProfilePreferenceSettingsLayout {
   children: ReactNode;
@@ -60,7 +60,7 @@ export const ProfilePreferenceSettingsLayout: FC<IProfilePreferenceSettingsLayou
             <CustomMenu.MenuItem
               className="flex items-center gap-2"
             >
-              <Link key={link.href} href={link.href} className="text-custom-text-300 w-full">{link.label}</Link>
+              <Link key={link.href} to={link.href} className="text-custom-text-300 w-full">{link.label}</Link>
             </CustomMenu.MenuItem>
           ))}
         </CustomMenu>

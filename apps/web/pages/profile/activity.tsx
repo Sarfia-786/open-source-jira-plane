@@ -1,6 +1,6 @@
 import { ReactElement } from "react";
 import useSWR from "swr";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react";
 //hooks
 import { useUser } from "hooks/store";
@@ -20,12 +20,12 @@ import { USER_ACTIVITY } from "constants/fetch-keys";
 // helper
 import { calculateTimeAgo } from "helpers/date-time.helper";
 // type
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
 
 const userService = new UserService();
 
-const ProfileActivityPage: NextPageWithLayout = observer(() => {
+const ProfileActivityPage: PageWithLayout = observer(() => {
   const { data: userActivity } = useSWR(USER_ACTIVITY, () => userService.getUserActivity());
   // store hooks
   const { currentUser } = useUser();
@@ -155,7 +155,7 @@ const ProfileActivityPage: NextPageWithLayout = observer(() => {
                                 </span>
                               ) : (
                                 <Link
-                                  href={`/${activityItem.workspace_detail.slug}/profile/${activityItem.actor_detail.id}`}
+                                  to={`/${activityItem.workspace_detail.slug}/profile/${activityItem.actor_detail.id}`}
                                 >
                                   <span className="text-gray font-medium">
                                     {currentUser?.id === activityItem.actor_detail.id

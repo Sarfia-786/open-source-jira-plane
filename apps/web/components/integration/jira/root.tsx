@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { mutate } from "swr";
 import { FormProvider, useForm } from "react-hook-form";
 // icons
@@ -22,7 +21,7 @@ import {
   IJiraIntegrationData,
 } from ".";
 // assets
-import JiraLogo from "public/services/jira.svg";
+import JiraLogo from "/services/jira.svg?url";
 // types
 import { IJiraImporterForm } from "@plane/types";
 
@@ -95,7 +94,7 @@ export const JiraImporterRoot: React.FC = () => {
 
   return (
     <div className="mt-4 flex h-full flex-col space-y-2">
-      <Link href={`/${workspaceSlug}/settings/imports`}>
+      <Link to={`/${workspaceSlug}/settings/imports`}>
         <span className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-custom-text-200 hover:text-custom-text-100">
           <div>
             <ArrowLeft className="h-3 w-3" />
@@ -107,7 +106,7 @@ export const JiraImporterRoot: React.FC = () => {
       <div className="flex h-full flex-col space-y-4 rounded-[10px] border border-custom-border-200 bg-custom-background-100 p-4">
         <div className="flex items-center gap-2">
           <div className="h-10 w-10 flex-shrink-0">
-            <Image src={JiraLogo} alt="jira logo" />
+            <img src={JiraLogo} alt="jira logo" />
           </div>
           <div className="flex h-full w-full items-center justify-center">
             {integrationWorkflowData.map((integration, index) => (

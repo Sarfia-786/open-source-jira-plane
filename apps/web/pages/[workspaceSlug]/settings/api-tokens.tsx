@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 // store hooks
@@ -15,14 +15,14 @@ import { Button, Spinner } from "@plane/ui";
 // services
 import { APITokenService } from "services/api_token.service";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { API_TOKENS_LIST } from "constants/fetch-keys";
 import { EUserWorkspaceRoles } from "constants/workspace";
 
 const apiTokenService = new APITokenService();
 
-const ApiTokensPage: NextPageWithLayout = observer(() => {
+const ApiTokensPage: PageWithLayout = observer(() => {
   // states
   const [isCreateTokenModalOpen, setIsCreateTokenModalOpen] = useState(false);
   // router

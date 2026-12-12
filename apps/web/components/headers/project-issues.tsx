@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Briefcase, Circle, ExternalLink, Plus } from "lucide-react";
 // hooks
@@ -104,7 +104,7 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
   const inboxesMap = currentProjectDetails?.inbox_view ? getInboxesByProjectId(currentProjectDetails.id) : undefined;
   const inboxDetails = inboxesMap && inboxesMap.length > 0 ? getInboxById(inboxesMap[0]) : undefined;
 
-  const deployUrl = process.env.NEXT_PUBLIC_DEPLOY_URL || "/spaces";
+  const deployUrl = import.meta.env.NEXT_PUBLIC_DEPLOY_URL || "/spaces";
   const canUserCreateIssue =
     currentProjectRole && [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER].includes(currentProjectRole);
 
@@ -202,7 +202,7 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
             </FiltersDropdown>
           </div>
           {currentProjectDetails?.inbox_view && inboxDetails && (
-              <Link href={`/${workspaceSlug}/projects/${projectId}/inbox/${inboxDetails?.id}`}>
+              <Link to={`/${workspaceSlug}/projects/${projectId}/inbox/${inboxDetails?.id}`}>
                 <span>
                   <Button variant="neutral-primary" size="sm" className="relative">
                     Inbox

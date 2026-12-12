@@ -1,5 +1,5 @@
 import { FC } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 // ui
 import { CustomMenu, LayersIcon } from "@plane/ui";
 // hooks
@@ -27,7 +27,7 @@ export const IssueParentSiblingItem: FC<TIssueParentSiblingItem> = (props) => {
     <>
       <CustomMenu.MenuItem key={issueDetail.id}>
         <Link
-          href={`/${peekIssue?.workspaceSlug}/projects/${issueDetail?.project_id as string}/issues/${issueDetail.id}`}
+          to={`/${peekIssue?.workspaceSlug}/projects/${issueDetail?.project_id as string}/issues/${issueDetail.id}`}
           className="flex items-center gap-2 py-2"
         >
           <LayersIcon className="h-4 w-4" />

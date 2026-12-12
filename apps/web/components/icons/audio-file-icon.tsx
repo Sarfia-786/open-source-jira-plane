@@ -1,7 +1,6 @@
 import React from "react";
-import Image from "next/image";
 // image
-import AudioFileIcon from "public/attachment/audio-icon.png";
+import AudioFileIcon from "/attachment/audio-icon.png?url";
 
 export type AudioIconProps = {
   width?: number;
@@ -9,5 +8,5 @@ export type AudioIconProps = {
 };
 
 export const AudioIcon: React.FC<AudioIconProps> = ({ width, height }) => (
-  <Image src={AudioFileIcon} height={height} width={width} alt="AudioFileIcon" />
+  <img src={AudioFileIcon} height={height} width={width} alt="AudioFileIcon" />
 );

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
 import { SubmitHandler, useForm } from "react-hook-form";
@@ -133,7 +133,8 @@ export const BulkDeleteIssuesModal: React.FC<Props> = observer((props) => {
               <div className="w-full max-w-2xl transform divide-y divide-custom-border-200 divide-opacity-10 rounded-lg bg-custom-background-100 shadow-custom-shadow-md transition-all">
                 <form>
                   <Combobox
-                    onChange={(val: string) => {
+                    onChange={(val: string | null) => {
+                      if (val == null) return;
                       const selectedIssues = watch("delete_issue_ids");
                       if (selectedIssues.includes(val))
                         setValue(

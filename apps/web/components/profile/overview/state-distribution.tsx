@@ -1,7 +1,7 @@
 // ui
 import { ProfileEmptyState, PieGraph } from "components/ui";
 // image
-import stateGraph from "public/empty-state/state_graph.svg";
+import stateGraph from "/empty-state/state_graph.svg?url";
 // types
 import { IUserProfileData, IUserStateDistribution } from "@plane/types";
 // constants

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import Image from "next/image";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 import { Menu } from "@headlessui/react";
 import { ArchiveRestore, Clock, MessageSquare, MoreVertical, User2 } from "lucide-react";
 // hooks
@@ -128,7 +127,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = (props) => {
         });
         closePopover();
       }}
-      href={`/${workspaceSlug}/projects/${notification.project}/${
+      to={`/${workspaceSlug}/projects/${notification.project}/${
         notification.data.issue_activity.field === "archived_at" ? "archived-issues" : "issues"
       }/${notification.data.issue.id}`}
       className={`group relative flex w-full cursor-pointer items-center gap-4 p-3 pl-6 ${
@@ -141,11 +140,10 @@ export const NotificationCard: React.FC<NotificationCardProps> = (props) => {
       <div className="relative h-12 w-12 rounded-full">
         {notification.triggered_by_details.avatar && notification.triggered_by_details.avatar !== "" ? (
           <div className="h-12 w-12 rounded-full">
-            <Image
+            <img
               src={notification.triggered_by_details.avatar}
               alt="Profile Image"
-              layout="fill"
-              objectFit="cover"
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
               className="rounded-full"
             />
           </div>

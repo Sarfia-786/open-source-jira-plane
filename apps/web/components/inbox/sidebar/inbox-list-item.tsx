@@ -1,7 +1,7 @@
 import { FC, useEffect } from "react";
 import { observer } from "mobx-react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 // icons
 import { CalendarDays } from "lucide-react";
 // hooks
@@ -57,7 +57,7 @@ export const InboxIssueListItem: FC<TInboxIssueListItem> = observer((props) => {
       <Link
         id={`inbox-issue-list-item-${issue.id}`}
         key={`${inboxId}_${issueId}`}
-        href={`/${workspaceSlug}/projects/${projectId}/inbox/${inboxId}?inboxIssueId=${issueId}`}
+        to={`/${workspaceSlug}/projects/${projectId}/inbox/${inboxId}?inboxIssueId=${issueId}`}
       >
         <div
           className={`relative min-h-[5rem]select-none space-y-3 border-b border-custom-border-200 px-4 py-2 hover:bg-custom-primary/5 cursor-pointer ${

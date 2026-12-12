@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import {
   useApplication,
@@ -167,7 +167,7 @@ export const ProjectViewIssuesHeader: React.FC = observer(() => {
                   return (
                     <CustomMenu.MenuItem key={viewId}>
                       <Link
-                        href={`/${workspaceSlug}/projects/${projectId}/views/${viewId}`}
+                        to={`/${workspaceSlug}/projects/${projectId}/views/${viewId}`}
                         className="flex items-center gap-1.5"
                       >
                         <PhotoFilterIcon height={12} width={12} />

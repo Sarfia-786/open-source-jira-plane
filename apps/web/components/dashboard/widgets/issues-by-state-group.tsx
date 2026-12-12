@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useDashboard } from "hooks/store";
@@ -133,7 +133,7 @@ export const IssuesByStateGroupWidget: React.FC<WidgetProps> = observer((props) 
     <div className="bg-custom-background-100 rounded-xl border-[0.5px] border-custom-border-200 w-full py-6 hover:shadow-custom-shadow-4xl duration-300 overflow-hidden min-h-96 flex flex-col">
       <div className="flex items-center justify-between gap-2 pl-7 pr-6">
         <Link
-          href={`/${workspaceSlug}/workspace-views/assigned`}
+          to={`/${workspaceSlug}/workspace-views/assigned`}
           className="text-lg font-semibold text-custom-text-300 hover:underline"
         >
           Assigned by state

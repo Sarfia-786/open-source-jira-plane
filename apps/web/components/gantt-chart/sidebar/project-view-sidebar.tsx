@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { DragDropContext, Draggable, Droppable, DropResult } from "@hello-pangea/dnd";
 import { MoreVertical } from "lucide-react";
 // hooks

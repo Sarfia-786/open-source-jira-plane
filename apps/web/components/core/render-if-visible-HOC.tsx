@@ -7,7 +7,7 @@ type Props = {
   horizonatlOffset?: number;
   root?: MutableRefObject<HTMLElement | null>;
   children: ReactNode;
-  as?: keyof JSX.IntrinsicElements;
+  as?: keyof React.JSX.IntrinsicElements;
   classNames?: string;
   alwaysRender?: boolean;
   placeholderChildren?: ReactNode;

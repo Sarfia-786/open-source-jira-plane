@@ -1,11 +1,10 @@
-import Image from "next/image";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useApplication, useEventTracker, useUser } from "hooks/store";
 // ui
 import { Button } from "@plane/ui";
 // assets
-import ProjectEmptyStateImage from "public/empty-state/dashboard/project.svg";
+import ProjectEmptyStateImage from "/empty-state/dashboard/project.svg?url";
 // constants
 import { EUserWorkspaceRoles } from "constants/workspace";
 
@@ -29,7 +28,7 @@ export const DashboardProjectEmptyState = observer(() => {
         page will transform into a space that helps you progress. Admins will also see items which help their team
         progress.
       </p>
-      <Image src={ProjectEmptyStateImage} className="w-full" alt="Project empty state" />
+      <img src={ProjectEmptyStateImage} className="w-full" alt="Project empty state" />
       {canCreateProject && (
         <div className="flex justify-center">
           <Button

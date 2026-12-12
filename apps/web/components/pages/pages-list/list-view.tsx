@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { useTheme } from "next-themes";
 // hooks
 import { useApplication, useUser } from "hooks/store";

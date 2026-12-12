@@ -69,13 +69,15 @@ class UserStore implements IUserStore {
       return;
     }
 
-    const currentPath = window.location.pathname + window.location.search;
+    const base = import.meta.env.BASE_URL;
+    const path = "/" + location.pathname.slice(base.length) + location.search + location.hash;
+    const signIn = base + "?next_path=" + encodeURIComponent(path);
     this.fetchCurrentUser()
       .then(() => {
-        if (!this.currentUser) window.location.href = `/?next_path=${currentPath}`;
+        if (!this.currentUser) window.location.href = signIn;
         else callback();
       })
-      .catch(() => (window.location.href = `/?next_path=${currentPath}`));
+      .catch(() => (window.location.href = signIn));
   };
 
   fetchCurrentUser = async () => {

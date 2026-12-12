@@ -1,5 +1,5 @@
 // nivo
-import { ResponsiveLine, LineSvgProps } from "@nivo/line";
+import { ResponsiveLine, LineSeries, LineSvgProps } from "@nivo/line";
 // helpers
 import { generateYAxisTickValues } from "helpers/graph.helper";
 // types
@@ -11,7 +11,7 @@ type Props = {
   customYAxisTickValues?: number[];
 };
 
-export const LineGraph: React.FC<Props & TGraph & LineSvgProps> = ({
+export const LineGraph: React.FC<Props & TGraph & Omit<LineSvgProps<LineSeries & { color: string }>, "height" | "width">> = ({
   customYAxisTickValues,
   height = "400px",
   width = "100%",

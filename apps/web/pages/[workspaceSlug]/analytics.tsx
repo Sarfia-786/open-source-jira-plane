@@ -14,10 +14,10 @@ import { EmptyState, getEmptyStateImagePath } from "components/empty-state";
 import { ANALYTICS_TABS } from "constants/analytics";
 import { EUserWorkspaceRoles } from "constants/workspace";
 // type
-import { NextPageWithLayout } from "lib/types";
-import { useRouter } from "next/router";
+import { PageWithLayout } from "lib/types";
+import { useRouter } from "@plane/navigation";
 
-const AnalyticsPage: NextPageWithLayout = observer(() => {
+const AnalyticsPage: PageWithLayout = observer(() => {
   const router = useRouter()
   const { analytics_tab } = router.query
   // theme
@@ -51,8 +51,7 @@ const AnalyticsPage: NextPageWithLayout = observer(() => {
                     }`
                   }
                   onClick={() => {
-                    router.query.analytics_tab = tab.key
-                    router.push(router)
+                    router.push({ pathname: router.pathname, query: { ...router.query, analytics_tab: tab.key } });
                   }}
                 >
                   {tab.title}

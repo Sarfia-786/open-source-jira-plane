@@ -1,9 +1,9 @@
 // nivo
-import { Theme } from "@nivo/core";
+import { PartialTheme as Theme } from "@nivo/theming";
 
 export const CHARTS_THEME: Theme = {
   background: "transparent",
-  textColor: "rgb(var(--color-text-200))",
+  text: { fill: "rgb(var(--color-text-200))" },
   axis: {
     domain: {
       line: {

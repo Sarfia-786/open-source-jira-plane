@@ -1,7 +1,5 @@
-import { NextPage } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { useTheme } from "next-themes";
 import { Lightbulb } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -13,8 +11,8 @@ import useSignInRedirection from "hooks/use-sign-in-redirection";
 // ui
 import { Button, Input } from "@plane/ui";
 // images
-import BluePlaneLogoWithoutText from "public/plane-logos/blue-without-text-new.png";
-import latestFeatures from "public/onboarding/onboarding-pages.svg";
+import BluePlaneLogoWithoutText from "/plane-logos/blue-without-text-new.png?url";
+import latestFeatures from "/onboarding/onboarding-pages.svg?url";
 // helpers
 import { checkEmailValidity } from "helpers/string.helper";
 
@@ -31,7 +29,7 @@ const defaultValues: TResetPasswordFormValues = {
 // services
 const authService = new AuthService();
 
-const HomePage: NextPage = () => {
+const HomePage = () => {
   // router
   const router = useRouter();
   const { uidb64, token, email } = router.query;
@@ -76,7 +74,7 @@ const HomePage: NextPage = () => {
     <div className="h-full w-full bg-onboarding-gradient-100">
       <div className="flex items-center justify-between px-8 pb-4 sm:px-16 sm:py-5 lg:px-28 ">
         <div className="flex items-center gap-x-2 py-10">
-          <Image src={BluePlaneLogoWithoutText} height={30} width={30} alt="Plane Logo" className="mr-2" />
+          <img src={BluePlaneLogoWithoutText} height={30} width={30} alt="Plane Logo" className="mr-2" />
           <span className="text-2xl font-semibold sm:text-3xl">Plane</span>
         </div>
       </div>
@@ -149,14 +147,14 @@ const HomePage: NextPage = () => {
             <Lightbulb className="mx-3 mr-2 h-7 w-7" />
             <p className="text-left text-sm text-onboarding-text-100">
               Try the latest features, like Tiptap editor, to write compelling responses.{" "}
-              <Link href="https://github.com/Sarfia-786/open-source-jira-plane/releases" target="_blank" rel="noopener noreferrer">
+              <Link to="https://github.com/Sarfia-786/open-source-jira-plane/releases" target="_blank" rel="noopener noreferrer">
                 <span className="text-sm font-medium underline hover:cursor-pointer">See new features</span>
               </Link>
             </p>
           </div>
           <div className="mx-auto mt-8 overflow-hidden rounded-md border border-onboarding-border-200 bg-onboarding-background-100 object-cover sm:h-52 sm:w-96">
             <div className="h-[90%]">
-              <Image
+              <img
                 src={latestFeatures}
                 alt="Plane Issues"
                 className={`-mt-2 ml-8 h-full rounded-md ${

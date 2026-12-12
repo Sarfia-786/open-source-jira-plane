@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useDashboard, useMember, useUser } from "hooks/store";
@@ -30,7 +30,7 @@ const CollaboratorListItem: React.FC<CollaboratorListItemProps> = observer((prop
   if (!userDetails) return null;
 
   return (
-    <Link href={`/${workspaceSlug}/profile/${userId}`} className="group text-center">
+    <Link to={`/${workspaceSlug}/profile/${userId}`} className="group text-center">
       <div className="flex justify-center">
         <Avatar
           src={userDetails.avatar}

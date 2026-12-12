@@ -1,5 +1,5 @@
 import React, { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useProject, useUser } from "hooks/store";
@@ -12,12 +12,12 @@ import useToast from "hooks/use-toast";
 import { AutoArchiveAutomation, AutoCloseAutomation } from "components/automation";
 import { ProjectSettingHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { IProject } from "@plane/types";
 // constants
 import { EUserProjectRoles } from "constants/project";
 
-const AutomationSettingsPage: NextPageWithLayout = observer(() => {
+const AutomationSettingsPage: PageWithLayout = observer(() => {
   // router
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;

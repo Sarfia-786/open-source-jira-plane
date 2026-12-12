@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 // hooks
 import { useCycle } from "hooks/store";
@@ -13,11 +13,11 @@ import { CycleLayoutRoot } from "components/issues/issue-layouts";
 // ui
 import { EmptyState } from "components/common";
 // assets
-import emptyCycle from "public/empty-state/cycle.svg";
+import emptyCycle from "/empty-state/cycle.svg?url";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const CycleDetailPage: NextPageWithLayout = () => {
+const CycleDetailPage: PageWithLayout = () => {
   // router
   const router = useRouter();
   const { workspaceSlug, projectId, cycleId } = router.query;

@@ -1,5 +1,4 @@
 import { FC, useEffect, useRef, useCallback, useState } from "react";
-import Script from "next/script";
 
 type Props = {
   clientId: string;
@@ -53,7 +52,7 @@ export const GoogleSignInButton: FC<Props> = (props) => {
 
   return (
     <>
-      <Script src="https://accounts.google.com/gsi/client" async defer onLoad={loadScript} />
+      <script src="https://accounts.google.com/gsi/client" async defer onLoad={loadScript} />
       <div className="!w-full overflow-hidden rounded" id="googleSignInButton" ref={googleSignInButton} />
     </>
   );

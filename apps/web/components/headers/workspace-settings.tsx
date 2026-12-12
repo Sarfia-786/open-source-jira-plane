@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // ui
 import { Breadcrumbs, CustomMenu } from "@plane/ui";
 import { Settings } from "lucide-react";

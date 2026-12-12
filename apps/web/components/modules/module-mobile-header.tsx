@@ -5,10 +5,11 @@ import { DisplayFiltersSelection, FilterSelection, FiltersDropdown } from "compo
 import { EIssueFilterType, EIssuesStoreType, ISSUE_DISPLAY_FILTERS_BY_LAYOUT, ISSUE_LAYOUTS } from "constants/issue";
 import { useIssues, useLabel, useMember, useModule, useProjectState } from "hooks/store";
 import { Calendar, ChevronDown, Kanban, List } from "lucide-react";
-import router from "next/router";
+import { useRouter } from "@plane/navigation";
 import { useCallback, useState } from "react";
 
 export const ModuleMobileHeader = () => {
+  const router = useRouter();
     const [analyticsModal, setAnalyticsModal] = useState(false);
     const { getModuleById } = useModule();
     const layouts = [

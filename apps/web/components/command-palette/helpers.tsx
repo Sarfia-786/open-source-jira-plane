@@ -10,7 +10,7 @@ import {
 
 export const commandGroups: {
   [key: string]: {
-    icon: JSX.Element;
+    icon: React.JSX.Element;
     itemName: (item: any) => React.ReactNode;
     path: (item: any) => string;
     title: string;

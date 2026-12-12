@@ -23,32 +23,30 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "peerDependencies": {
-    "next": "12.3.2",
-    "next-themes": "^0.2.1",
-    "react": "^18.2.0",
-    "react-dom": "18.2.0"
+    "next-themes": "0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "dependencies": {
     "@plane/editor-core": "*",
     "@plane/ui": "*"
   },
   "devDependencies": {
-    "@types/node": "18.15.3",
-    "@types/react": "^18.2.42",
-    "@types/react-dom": "^18.2.17",
-    "eslint": "^7.32.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "8.57.1",
+    "eslint-config-custom": "*",
     "postcss": "^8.4.29",
     "tailwind-config-custom": "*",
-    "eslint-config-custom": "*",
     "tsconfig": "*",
-    "tsup": "^7.2.0",
-    "typescript": "4.9.5"
+    "tsup": "8.5.1",
+    "typescript": "5.9.3"
   },
   "keywords": [
     "editor",
     "rich-text",
     "markdown",
-    "nextjs",
     "react"
   ]
 }

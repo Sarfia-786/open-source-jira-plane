@@ -1,43 +1,27 @@
-import Head from "next/head";
-import { useRouter } from "next/router";
-
+import { useParams } from "react-router";
+import { observer } from "mobx-react-lite";
 import useSWR from "swr";
-
-/// layouts
 import ProjectLayout from "layouts/project-layout";
-// components
 import { ProjectDetailsView } from "components/views/project-details";
-// lib
 import { useMobxStore } from "lib/mobx/store-provider";
+import { SITE_TITLE } from "constants/seo";
 
-const WorkspaceProjectPage = (props: any) => {
-  const SITE_TITLE = props?.project_settings?.project_details?.name || "Plane | Deploy";
+const WorkspaceProjectPage = observer(() => {
+  const { workspace_slug, project_slug } = useParams();
+  const { project } = useMobxStore();
 
-  const router = useRouter();
-  const { workspace_slug, project_slug, states, labels, priorities } = router.query;
-
-  const { project: projectStore, issue: issueStore } = useMobxStore();
-
-  useSWR("REVALIDATE_ALL", () => {
-    if (workspace_slug && project_slug) {
-      projectStore.fetchProjectSettings(workspace_slug.toString(), project_slug.toString());
-      const params = {
-        state: states || null,
-        labels: labels || null,
-        priority: priorities || null,
-      };
-      issueStore.fetchPublicIssues(workspace_slug.toString(), project_slug.toString(), params);
-    }
-  });
+  // Board filters are handled in ProjectDetailsView. Fetch settings once per project.
+  useSWR(workspace_slug && project_slug ? ["settings", workspace_slug, project_slug] : null,
+    ([, workspace, slug]) => project.fetchProjectSettings(workspace, slug),
+    { revalidateOnFocus: false }
+  );
 
   return (
     <ProjectLayout>
-      <Head>
-        <title>{SITE_TITLE}</title>
-      </Head>
+      <title>{project.project?.name || SITE_TITLE}</title>
       <ProjectDetailsView />
     </ProjectLayout>
   );
-};
+});
 
 export default WorkspaceProjectPage;

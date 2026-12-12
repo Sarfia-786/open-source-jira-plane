@@ -1,11 +1,11 @@
 import { ReactElement, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
 // layouts
 import { InstanceAdminLayout } from "layouts/admin-layout";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // hooks
 import { useApplication } from "hooks/store";
 // hooks
@@ -15,7 +15,7 @@ import { Loader, ToggleSwitch } from "@plane/ui";
 // components
 import { InstanceGithubConfigForm, InstanceGoogleConfigForm } from "components/instance";
 
-const InstanceAdminAuthorizationPage: NextPageWithLayout = observer(() => {
+const InstanceAdminAuthorizationPage: PageWithLayout = observer(() => {
   // store
   const {
     instance: { fetchInstanceConfigurations, formattedConfig, updateInstanceConfigurations },
@@ -83,7 +83,7 @@ const InstanceAdminAuthorizationPage: NextPageWithLayout = observer(() => {
                 <div className="text-xs font-normal text-custom-text-300">
                   <p>Slack-like emails for authentication.</p>
                   You need to have set up email{" "}
-                  <Link href="email">
+                  <Link to="email">
                     <span className="text-custom-primary-100 hover:underline">here</span>
                   </Link>{" "}
                   to enable this.

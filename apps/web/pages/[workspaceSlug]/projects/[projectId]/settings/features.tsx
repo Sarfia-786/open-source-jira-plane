@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 // hooks
 import { useUser } from "hooks/store";
@@ -10,9 +10,9 @@ import { ProjectSettingLayout } from "layouts/settings-layout";
 import { ProjectSettingHeader } from "components/headers";
 import { ProjectFeaturesList } from "components/project";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const FeaturesSettingsPage: NextPageWithLayout = () => {
+const FeaturesSettingsPage: PageWithLayout = () => {
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;
   // store

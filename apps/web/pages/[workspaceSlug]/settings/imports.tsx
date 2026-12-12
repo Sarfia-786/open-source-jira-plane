@@ -8,11 +8,11 @@ import { AppLayout } from "layouts/app-layout";
 import IntegrationGuide from "components/integration/guide";
 import { WorkspaceSettingHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { EUserWorkspaceRoles } from "constants/workspace";
 
-const ImportsPage: NextPageWithLayout = observer(() => {
+const ImportsPage: PageWithLayout = observer(() => {
   // store hooks
   const {
     membership: { currentWorkspaceRole },

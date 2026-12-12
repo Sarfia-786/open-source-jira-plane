@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { Plus } from "lucide-react";
 // store hooks
@@ -24,7 +24,7 @@ const ViewTab = observer((props: { viewId: string }) => {
   if (!view) return null;
 
   return (
-    <Link key={viewId} href={`/${workspaceSlug}/workspace-views/${viewId}`}>
+    <Link key={viewId} to={`/${workspaceSlug}/workspace-views/${viewId}`}>
       <span
         id={`global-view-${viewId}`}
         className={`flex min-w-min flex-shrink-0 whitespace-nowrap border-b-2 p-3 text-sm font-medium outline-none ${
@@ -76,7 +76,7 @@ export const GlobalViewsHeader: React.FC = observer(() => {
       <div className="group relative flex border-b border-custom-border-200">
         <div className="flex w-full items-center overflow-x-auto px-4">
           {DEFAULT_GLOBAL_VIEWS_LIST.map((tab) => (
-            <Link key={tab.key} href={`/${workspaceSlug}/workspace-views/${tab.key}`}>
+            <Link key={tab.key} to={`/${workspaceSlug}/workspace-views/${tab.key}`}>
               <span
                 className={`flex min-w-min flex-shrink-0 whitespace-nowrap border-b-2 p-3 text-sm font-medium outline-none ${
                   tab.key === globalViewId

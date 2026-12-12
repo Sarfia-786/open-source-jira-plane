@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // mobx store
 import { useCycle, useIssues } from "hooks/store";
 // components

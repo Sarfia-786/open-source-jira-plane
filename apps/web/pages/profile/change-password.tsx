@@ -1,5 +1,5 @@
 import { ReactElement, useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Controller, useForm } from "react-hook-form";
 // hooks
@@ -13,7 +13,7 @@ import { ProfileSettingsLayout } from "layouts/settings-layout";
 // ui
 import { Button, Input, Spinner } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
 
 interface FormValues {
@@ -30,7 +30,7 @@ const defaultValues: FormValues = {
 
 const userService = new UserService();
 
-const ChangePasswordPage: NextPageWithLayout = observer(() => {
+const ChangePasswordPage: PageWithLayout = observer(() => {
   const [isPageLoading, setIsPageLoading] = useState(true);
 
   const { currentUser } = useUser();

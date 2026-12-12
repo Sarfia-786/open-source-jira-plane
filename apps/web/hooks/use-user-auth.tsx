@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // services
 import { WorkspaceService } from "services/workspace.service";
 // types

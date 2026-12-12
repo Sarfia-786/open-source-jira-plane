@@ -4,7 +4,7 @@ import { observer } from "mobx-react-lite";
 // layouts
 import { InstanceAdminLayout } from "layouts/admin-layout";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // hooks
 import { useApplication } from "hooks/store";
 // ui
@@ -12,7 +12,7 @@ import { Loader } from "@plane/ui";
 // components
 import { InstanceGeneralForm } from "components/instance";
 
-const InstanceAdminPage: NextPageWithLayout = observer(() => {
+const InstanceAdminPage: PageWithLayout = observer(() => {
   // store hooks
   const {
     instance: { fetchInstanceInfo, instance, fetchInstanceAdmins, instanceAdmins },

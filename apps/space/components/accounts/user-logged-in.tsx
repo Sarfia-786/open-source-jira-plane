@@ -1,10 +1,9 @@
-import Image from "next/image";
 
 // mobx
 import { useMobxStore } from "lib/mobx/store-provider";
 // assets
-import UserLoggedInImage from "public/user-logged-in.svg";
-import PlaneLogo from "public/plane-logos/black-horizontal-with-blue-logo.svg";
+import UserLoggedInImage from "/user-logged-in.svg?url";
+import PlaneLogo from "/plane-logos/black-horizontal-with-blue-logo.svg?url";
 
 export const UserLoggedIn = () => {
   const { user: userStore } = useMobxStore();
@@ -16,12 +15,11 @@ export const UserLoggedIn = () => {
     <div className="flex h-screen w-screen flex-col">
       <div className="relative flex w-full items-center justify-between gap-4 border-b border-custom-border-200 px-6 py-5">
         <div>
-          <Image src={PlaneLogo} alt="User already logged in" />
+          <img src={PlaneLogo} alt="User already logged in" />
         </div>
         <div className="flex items-center gap-2 rounded border border-custom-border-200 p-2">
           {user.avatar && user.avatar !== "" ? (
             <div className="h-5 w-5 rounded-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={user.avatar} alt={user.display_name ?? ""} className="rounded-full" />
             </div>
           ) : (
@@ -37,7 +35,7 @@ export const UserLoggedIn = () => {
         <div className="text-center">
           <div className="mx-auto grid h-52 w-52 place-items-center rounded-full bg-custom-background-80">
             <div className="h-32 w-32">
-              <Image src={UserLoggedInImage} alt="User already logged in" />
+              <img src={UserLoggedInImage} alt="User already logged in" />
             </div>
           </div>
           <h1 className="mt-12 text-3xl font-semibold">Logged in Successfully!</h1>

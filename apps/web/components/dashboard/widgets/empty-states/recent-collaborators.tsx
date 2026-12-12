@@ -1,12 +1,11 @@
-import Image from "next/image";
 import { useTheme } from "next-themes";
 // assets
-import DarkImage1 from "public/empty-state/dashboard/dark/recent-collaborators-1.svg";
-import DarkImage2 from "public/empty-state/dashboard/dark/recent-collaborators-2.svg";
-import DarkImage3 from "public/empty-state/dashboard/dark/recent-collaborators-3.svg";
-import LightImage1 from "public/empty-state/dashboard/light/recent-collaborators-1.svg";
-import LightImage2 from "public/empty-state/dashboard/light/recent-collaborators-2.svg";
-import LightImage3 from "public/empty-state/dashboard/light/recent-collaborators-3.svg";
+import DarkImage1 from "/empty-state/dashboard/dark/recent-collaborators-1.svg?url";
+import DarkImage2 from "/empty-state/dashboard/dark/recent-collaborators-2.svg?url";
+import DarkImage3 from "/empty-state/dashboard/dark/recent-collaborators-3.svg?url";
+import LightImage1 from "/empty-state/dashboard/light/recent-collaborators-1.svg?url";
+import LightImage2 from "/empty-state/dashboard/light/recent-collaborators-2.svg?url";
+import LightImage3 from "/empty-state/dashboard/light/recent-collaborators-3.svg?url";
 
 export const RecentCollaboratorsEmptyState = () => {
   // next-themes
@@ -25,13 +24,13 @@ export const RecentCollaboratorsEmptyState = () => {
       </p>
       <div className="flex items-center justify-evenly gap-20 lg:w-3/5 flex-shrink-0">
         <div className="h-24 w-24 flex-shrink-0">
-          <Image src={image1} className="w-full h-full" alt="Recent collaborators" />
+          <img src={image1} className="w-full h-full" alt="Recent collaborators" />
         </div>
         <div className="h-24 w-24 flex-shrink-0">
-          <Image src={image2} className="w-full h-full" alt="Recent collaborators" />
+          <img src={image2} className="w-full h-full" alt="Recent collaborators" />
         </div>
         <div className="h-24 w-24 flex-shrink-0 hidden xl:block">
-          <Image src={image3} className="w-full h-full" alt="Recent collaborators" />
+          <img src={image3} className="w-full h-full" alt="Recent collaborators" />
         </div>
       </div>
     </div>

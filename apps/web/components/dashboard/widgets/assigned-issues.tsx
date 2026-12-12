@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { Tab } from "@headlessui/react";
 // hooks
@@ -74,7 +74,7 @@ export const AssignedIssuesWidget: React.FC<WidgetProps> = observer((props) => {
     <div className="bg-custom-background-100 rounded-xl border-[0.5px] border-custom-border-200 w-full hover:shadow-custom-shadow-4xl duration-300 flex flex-col min-h-96">
       <div className="flex items-center justify-between gap-2 p-6 pl-7">
         <Link
-          href={`/${workspaceSlug}/workspace-views/assigned/${filterParams}`}
+          to={`/${workspaceSlug}/workspace-views/assigned/${filterParams}`}
           className="text-lg font-semibold text-custom-text-300 hover:underline"
         >
           Assigned to you

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
 // hooks
@@ -13,9 +13,9 @@ import { WebhooksList, WebhooksEmptyState, CreateWebhookModal } from "components
 // ui
 import { Button, Spinner } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const WebhooksListPage: NextPageWithLayout = observer(() => {
+const WebhooksListPage: PageWithLayout = observer(() => {
   // states
   const [showCreateWebhookModal, setShowCreateWebhookModal] = useState(false);
   // router

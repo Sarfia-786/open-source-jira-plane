@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useState, ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Tab } from "@headlessui/react";
 import { useTheme } from "next-themes";
@@ -16,12 +16,12 @@ import { EmptyState, getEmptyStateImagePath } from "components/empty-state";
 import { Spinner, Tooltip } from "@plane/ui";
 // types
 import { TCycleView, TCycleLayout } from "@plane/types";
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { CYCLE_TAB_LIST, CYCLE_VIEW_LAYOUTS } from "constants/cycle";
 import { EUserWorkspaceRoles } from "constants/workspace";
 
-const ProjectCyclesPage: NextPageWithLayout = observer(() => {
+const ProjectCyclesPage: PageWithLayout = observer(() => {
   const [createModal, setCreateModal] = useState(false);
   // theme
   const { resolvedTheme } = useTheme();

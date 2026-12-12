@@ -1,6 +1,6 @@
 import { useState, FC } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { ChevronDown, Dot, XCircle } from "lucide-react";
 // hooks
@@ -107,7 +107,7 @@ export const WorkspaceMembersListItem: FC<Props> = observer((props) => {
       <div className="group flex items-center justify-between px-3 py-4 hover:bg-custom-background-90">
         <div className="flex items-center gap-x-4 gap-y-2">
           {memberDetails.member.avatar && memberDetails.member.avatar.trim() !== "" ? (
-            <Link href={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
               <span className="relative flex h-10 w-10 items-center justify-center rounded p-4 capitalize text-white">
                 <img
                   src={memberDetails.member.avatar}
@@ -117,14 +117,14 @@ export const WorkspaceMembersListItem: FC<Props> = observer((props) => {
               </span>
             </Link>
           ) : (
-            <Link href={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
               <span className="relative flex h-10 w-10 items-center justify-center rounded bg-gray-700 p-4 capitalize text-white">
                 {(memberDetails.member.email ?? memberDetails.member.display_name ?? "?")[0]}
               </span>
             </Link>
           )}
           <div>
-            <Link href={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${memberDetails.member.id}`}>
               <span className="text-sm font-medium">
                 {memberDetails.member.first_name} {memberDetails.member.last_name}
               </span>

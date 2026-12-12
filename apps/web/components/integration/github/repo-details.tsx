@@ -1,6 +1,6 @@
 import { FC, useEffect } from "react";
 
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 
 import useSWR from "swr";
 

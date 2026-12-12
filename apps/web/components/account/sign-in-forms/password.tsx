@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { Controller, useForm } from "react-hook-form";
 import { Eye, EyeOff, XCircle } from "lucide-react";
@@ -195,7 +195,7 @@ export const SignInPasswordForm: React.FC<Props> = observer((props) => {
             {isSmtpConfigured ? (
               <Link
                 onClick={() => captureEvent(FORGOT_PASSWORD)}
-                href={`/accounts/forgot-password?email=${email}`}
+                to={`/accounts/forgot-password?email=${email}`}
                 className="text-xs font-medium text-custom-primary-100"
               >
                 Forgot your password?

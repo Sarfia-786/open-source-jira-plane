@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useCycle } from "hooks/store";
@@ -21,11 +21,7 @@ export const CyclePeekOverview: React.FC<Props> = observer(({ projectId, workspa
   const { fetchCycleDetails } = useCycle();
 
   const handleClose = () => {
-    delete router.query.peekCycle;
-    router.push({
-      pathname: router.pathname,
-      query: { ...router.query },
-    });
+    router.push({ pathname: router.pathname, query: { ...router.query, peekCycle: undefined } });
   };
 
   useEffect(() => {

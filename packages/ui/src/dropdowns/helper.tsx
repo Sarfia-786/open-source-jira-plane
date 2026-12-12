@@ -1,15 +1,15 @@
 // FIXME: fix this!!!
-import { Placement } from "@blueprintjs/popover2";
+import { Placement } from "@blueprintjs/core";
 
 export interface IDropdownProps {
   customButtonClassName?: string;
   customButtonTabIndex?: number;
   buttonClassName?: string;
   className?: string;
-  customButton?: JSX.Element;
+  customButton?: React.JSX.Element;
   disabled?: boolean;
   input?: boolean;
-  label?: string | JSX.Element;
+  label?: string | React.JSX.Element;
   maxHeight?: "sm" | "rg" | "md" | "lg";
   noChevron?: boolean;
   onOpen?: () => void;
@@ -36,7 +36,7 @@ export interface ICustomSelectProps extends IDropdownProps {
 }
 
 interface CustomSearchSelectProps {
-  footerOption?: JSX.Element;
+  footerOption?: React.JSX.Element;
   onChange: any;
   onClose?: () => void;
   options:

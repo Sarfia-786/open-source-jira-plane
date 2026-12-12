@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // components
 import { IssueListView } from "components/issues/board-views/list";
@@ -14,7 +13,7 @@ import { IssueAppliedFilters } from "components/issues/filters/applied-filters/r
 import { RootStore } from "store/root";
 import { useMobxStore } from "lib/mobx/store-provider";
 // assets
-import SomethingWentWrongImage from "public/something-went-wrong.svg";
+import SomethingWentWrongImage from "/something-went-wrong.svg?url";
 
 export const ProjectDetailsView = observer(() => {
   const router = useRouter();
@@ -63,7 +62,7 @@ export const ProjectDetailsView = observer(() => {
               <div className="text-center">
                 <div className="mx-auto grid h-52 w-52 place-items-center rounded-full bg-custom-background-80">
                   <div className="grid h-32 w-32 place-items-center">
-                    <Image src={SomethingWentWrongImage} alt="Oops! Something went wrong" />
+                    <img src={SomethingWentWrongImage} alt="Oops! Something went wrong" />
                   </div>
                 </div>
                 <h1 className="mt-12 text-3xl font-semibold">Oops! Something went wrong.</h1>

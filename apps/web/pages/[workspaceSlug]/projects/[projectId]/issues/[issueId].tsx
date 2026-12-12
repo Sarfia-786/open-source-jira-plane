@@ -1,5 +1,5 @@
 import React, { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { observer } from "mobx-react-lite";
 // layouts
@@ -10,11 +10,11 @@ import { IssueDetailRoot } from "components/issues";
 // ui
 import { Loader } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // fetch-keys
 import { useIssueDetail } from "hooks/store";
 
-const IssueDetailsPage: NextPageWithLayout = observer(() => {
+const IssueDetailsPage: PageWithLayout = observer(() => {
   // router
   const router = useRouter();
   const { workspaceSlug, projectId, issueId } = router.query;

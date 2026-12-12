@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { Plus } from "lucide-react";
 // hooks
@@ -34,7 +34,7 @@ const ProjectListItem: React.FC<ProjectListItemProps> = observer((props) => {
   if (!projectDetails) return null;
 
   return (
-    <Link href={`/${workspaceSlug}/projects/${projectId}/issues`} className="group flex items-center gap-8">
+    <Link to={`/${workspaceSlug}/projects/${projectId}/issues`} className="group flex items-center gap-8">
       <div
         className={`h-[3.375rem] w-[3.375rem] grid place-items-center rounded border border-transparent flex-shrink-0 ${randomBgColor}`}
       >
@@ -93,7 +93,7 @@ export const RecentProjectsWidget: React.FC<WidgetProps> = observer((props) => {
   return (
     <div className="bg-custom-background-100 rounded-xl border-[0.5px] border-custom-border-200 w-full py-6 hover:shadow-custom-shadow-4xl duration-300 min-h-96">
       <Link
-        href={`/${workspaceSlug}/projects`}
+        to={`/${workspaceSlug}/projects`}
         className="text-lg font-semibold text-custom-text-300 mx-7 hover:underline"
       >
         Your projects

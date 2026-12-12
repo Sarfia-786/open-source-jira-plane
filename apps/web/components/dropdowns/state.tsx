@@ -129,7 +129,7 @@ export const StateDropdown: React.FC<Props> = observer((props) => {
       tabIndex={tabIndex}
       className={cn("h-full", className)}
       value={value}
-      onChange={dropdownOnChange}
+      onChange={(val) => { if (val != null) dropdownOnChange(val); }}
       disabled={disabled}
       onKeyDown={handleKeyDown}
     >

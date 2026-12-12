@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import { useIssueDetail } from "hooks/store";
 // components
@@ -109,7 +109,7 @@ export const WidgetIssuesList: React.FC<WidgetIssuesListProps> = (props) => {
       </div>
       {issues.length > 0 && (
         <Link
-          href={`/${workspaceSlug}/workspace-views/${type}/${filterParams}`}
+          to={`/${workspaceSlug}/workspace-views/${type}/${filterParams}`}
           className={cn(
             getButtonStyling("link-primary", "sm"),
             "w-min my-3 mx-auto py-1 px-2 text-xs hover:bg-custom-primary-100/20"

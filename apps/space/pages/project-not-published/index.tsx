@@ -1,14 +1,12 @@
-// next imports
-import Image from "next/image";
 import { WORKSPACE_URL } from "constants/seo";
-import projectNotPublishedImage from "public/project-not-published.svg";
+import projectNotPublishedImage from "/project-not-published.svg?url";
 
 const CustomProjectNotPublishedError = () => (
   <div className="relative flex h-full min-h-screen w-screen items-center justify-center py-5">
     <div className="max-w-[700px] space-y-5">
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="relative h-[240px] w-[240px]">
-          <Image src={projectNotPublishedImage} layout="fill" alt="404- Page not found" />
+          <img src={projectNotPublishedImage} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} alt="404- Page not found" />
         </div>
         <div className="text-xl font-medium">
           Oops! The page you{`'`}re looking for isn{`'`}t live at the moment.

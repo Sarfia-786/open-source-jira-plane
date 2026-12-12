@@ -1,6 +1,5 @@
 import { useState } from "react";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // hooks
 import { useProject, useUser } from "hooks/store";
 // ui
@@ -8,7 +7,7 @@ import { Button } from "@plane/ui";
 // icons
 import { ClipboardList } from "lucide-react";
 // images
-import JoinProjectImg from "public/auth/project-not-authorized.svg";
+import JoinProjectImg from "/auth/project-not-authorized.svg?url";
 
 export const JoinProject: React.FC = () => {
   // states
@@ -35,7 +34,7 @@ export const JoinProject: React.FC = () => {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-y-5 bg-custom-background-100 text-center">
       <div className="h-44 w-72">
-        <Image src={JoinProjectImg} height="176" width="288" alt="JoinProject" />
+        <img src={JoinProjectImg} height="176" width="288" alt="JoinProject" />
       </div>
       <h1 className="text-xl font-medium text-custom-text-100">You are not a member of this project</h1>
 

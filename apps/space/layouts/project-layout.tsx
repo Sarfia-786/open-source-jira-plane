@@ -1,8 +1,7 @@
-import Image from "next/image";
 
 // mobx
 import { observer } from "mobx-react-lite";
-import planeLogo from "public/plane-logo.svg";
+import planeLogo from "/plane-logo.svg?url";
 // components
 import IssueNavbar from "components/issues/navbar";
 
@@ -20,7 +19,7 @@ const ProjectLayout = ({ children }: { children: React.ReactNode }) => (
       rel="noreferrer noopener"
     >
       <div className="relative grid h-6 w-6 place-items-center">
-        <Image src={planeLogo} alt="Plane logo" className="h-6 w-6" height="24" width="24" />
+        <img src={planeLogo} alt="Plane logo" className="h-6 w-6" height="24" width="24" />
       </div>
       <div className="text-xs">
         Powered by <span className="font-semibold">Plane Deploy</span>

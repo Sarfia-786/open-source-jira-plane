@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { Combobox, Dialog, Transition } from "@headlessui/react";
 
@@ -53,7 +53,7 @@ export const SelectDuplicateInboxIssueModal: React.FC<Props> = (props) => {
     if (!value) {
       setSelectedItem("");
       return;
-    } else setSelectedItem(value);
+    } else setSelectedItem(value ?? "");
   }, [value]);
 
   const handleClose = () => {
@@ -103,7 +103,7 @@ export const SelectDuplicateInboxIssueModal: React.FC<Props> = (props) => {
                   <Combobox
                     value={selectedItem}
                     onChange={(value) => {
-                      setSelectedItem(value);
+                      setSelectedItem(value ?? "");
                     }}
                   >
                     <div className="relative m-1">

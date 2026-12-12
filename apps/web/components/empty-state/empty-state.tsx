@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 // components
 import { ComicBoxButton } from "./comic-box-button";
 // ui
@@ -74,13 +73,12 @@ export const EmptyState: React.FC<Props> = ({
       >
         <div className="flex flex-col gap-1.5 flex-shrink-0">{emptyStateHeader}</div>
 
-        <Image
+        <img
           src={image}
           alt={primaryButton?.text || "button image"}
           width={384}
           height={250}
-          layout="responsive"
-          lazyBoundary="100%"
+          className="h-auto w-full"
         />
 
         <div className="relative flex items-center justify-center gap-2 flex-shrink-0 w-full">

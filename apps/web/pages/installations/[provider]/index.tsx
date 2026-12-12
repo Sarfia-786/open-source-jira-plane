@@ -1,16 +1,16 @@
 import React, { useEffect, ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // services
 import { AppInstallationService } from "services/app_installation.service";
 // ui
 import { Spinner } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
 // services
 const appInstallationService = new AppInstallationService();
 
-const AppPostInstallation: NextPageWithLayout = () => {
+const AppPostInstallation: PageWithLayout = () => {
   const router = useRouter();
   const { installation_id, state, provider, code } = router.query;
 

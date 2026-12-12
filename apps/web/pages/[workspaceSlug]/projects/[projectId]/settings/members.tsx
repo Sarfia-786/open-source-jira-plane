@@ -6,9 +6,9 @@ import { ProjectSettingLayout } from "layouts/settings-layout";
 import { ProjectSettingHeader } from "components/headers";
 import { ProjectMemberList, ProjectSettingsMemberDefaults } from "components/project";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const MembersSettingsPage: NextPageWithLayout = () => (
+const MembersSettingsPage: PageWithLayout = () => (
   <section className={`w-full overflow-y-auto py-8 pr-9`}>
     <ProjectSettingsMemberDefaults />
     <ProjectMemberList />

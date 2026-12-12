@@ -1,9 +1,9 @@
 // services images
-import GithubLogo from "public/services/github.png";
-import JiraLogo from "public/services/jira.svg";
-import CSVLogo from "public/services/csv.svg";
-import ExcelLogo from "public/services/excel.svg";
-import JSONLogo from "public/services/json.svg";
+import GithubLogo from "/services/github.png?url";
+import JiraLogo from "/services/jira.svg?url";
+import CSVLogo from "/services/csv.svg?url";
+import ExcelLogo from "/services/excel.svg?url";
+import JSONLogo from "/services/json.svg?url";
 // types
 import { TStaticViewTypes } from "@plane/types";
 import { Props } from "components/icons/types";

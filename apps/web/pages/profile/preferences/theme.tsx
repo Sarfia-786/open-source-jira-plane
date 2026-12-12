@@ -13,9 +13,9 @@ import { Spinner } from "@plane/ui";
 // constants
 import { I_THEME_OPTION, THEME_OPTIONS } from "constants/themes";
 // type
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const ProfilePreferencesThemePage: NextPageWithLayout = observer(() => {
+const ProfilePreferencesThemePage: PageWithLayout = observer(() => {
   // states
   const [currentTheme, setCurrentTheme] = useState<I_THEME_OPTION | null>(null);
   // store hooks

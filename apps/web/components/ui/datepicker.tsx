@@ -10,7 +10,7 @@ type Props = {
   onChange: (val: string | null) => void;
   handleOnOpen?: () => void;
   handleOnClose?: () => void;
-  customInput?: React.ReactNode;
+  customInput?: React.ReactElement;
   placeholder?: string;
   displayShortForm?: boolean;
   error?: boolean;

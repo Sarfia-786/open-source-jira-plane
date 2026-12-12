@@ -3,11 +3,11 @@ import { ReactElement } from "react";
 import { ProjectLayoutRoot } from "components/issues";
 import { ProjectIssuesHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // layouts
 import { AppLayout } from "layouts/app-layout";
 
-const ProjectIssuesPage: NextPageWithLayout = () => (
+const ProjectIssuesPage: PageWithLayout = () => (
   <div className="h-full w-full">
     <ProjectLayoutRoot />
   </div>

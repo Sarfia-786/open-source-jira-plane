@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { useFormContext, Controller } from "react-hook-form";
 import { Plus } from "lucide-react";
@@ -30,7 +30,7 @@ export const JiraGetImportDetail: React.FC = observer(() => {
           <h3 className="font-semibold">Jira Personal Access Token</h3>
           <p className="text-sm text-custom-text-200">
             Get to know your access token by navigating to{" "}
-            <Link href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noreferrer">
+            <Link to="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noreferrer">
               <span className="text-custom-primary underline">Atlassian Settings</span>
             </Link>
           </p>

@@ -10,7 +10,7 @@ import { ExistingIssuesListModal } from "components/core";
 // ui
 import { Button } from "@plane/ui";
 // assets
-import emptyIssue from "public/empty-state/issue.svg";
+import emptyIssue from "/empty-state/issue.svg?url";
 // types
 import { ISearchIssueResponse } from "@plane/types";
 // constants

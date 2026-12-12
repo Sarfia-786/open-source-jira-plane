@@ -1,5 +1,5 @@
 import React, { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 import { Boxes, Check, Star, User2, X } from "lucide-react";
 import { observer } from "mobx-react-lite";
@@ -14,14 +14,14 @@ import { Spinner } from "@plane/ui";
 // icons
 import { EmptySpace, EmptySpaceItem } from "components/ui/empty-space";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // constants
 import { WORKSPACE_INVITATION } from "constants/fetch-keys";
 
 // services
 const workspaceService = new WorkspaceService();
 
-const WorkspaceInvitationPage: NextPageWithLayout = observer(() => {
+const WorkspaceInvitationPage: PageWithLayout = observer(() => {
   // router
   const router = useRouter();
   const { invitation_id, email, slug } = router.query;

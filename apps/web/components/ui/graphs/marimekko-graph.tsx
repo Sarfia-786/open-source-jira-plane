@@ -1,5 +1,5 @@
 // nivo
-import { ResponsiveMarimekko, SvgProps } from "@nivo/marimekko";
+import { ResponsiveMarimekko, MarimekkoSvgProps } from "@nivo/marimekko";
 // helpers
 import { generateYAxisTickValues } from "helpers/graph.helper";
 // types
@@ -13,7 +13,7 @@ type Props = {
   customYAxisTickValues?: number[];
 };
 
-export const MarimekkoGraph: React.FC<Props & TGraph & Omit<SvgProps<any>, "height" | "width">> = ({
+export const MarimekkoGraph: React.FC<Props & TGraph & Omit<MarimekkoSvgProps<any>, "height" | "width">> = ({
   id,
   value,
   customYAxisTickValues,
@@ -39,7 +39,6 @@ export const MarimekkoGraph: React.FC<Props & TGraph & Omit<SvgProps<any>, "heig
         tickPadding: 10,
         tickRotation: rest.data.length > 7 ? -45 : 0,
       }}
-      labelTextColor={{ from: "color", modifiers: [["darker", 1.6]] }}
       theme={{ ...CHARTS_THEME, ...(theme ?? {}) }}
       animate
       {...rest}

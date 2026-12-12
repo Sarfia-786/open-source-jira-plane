@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 // hooks
@@ -15,10 +15,10 @@ import { DeleteWebhookModal, WebhookDeleteSection, WebhookForm } from "component
 // ui
 import { Spinner } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { IWebhook } from "@plane/types";
 
-const WebhookDetailsPage: NextPageWithLayout = observer(() => {
+const WebhookDetailsPage: PageWithLayout = observer(() => {
   // states
   const [deleteWebhookModal, setDeleteWebhookModal] = useState(false);
   // router

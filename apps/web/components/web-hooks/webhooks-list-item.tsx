@@ -1,6 +1,6 @@
 import { FC } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 // hooks
 import { useWebhook } from "hooks/store";
 // ui
@@ -28,7 +28,7 @@ export const WebhooksListItem: FC<IWebhookListItem> = (props) => {
 
   return (
     <div className="border-b border-custom-border-200">
-      <Link href={`/${workspaceSlug}/settings/webhooks/${webhook?.id}`}>
+      <Link to={`/${workspaceSlug}/settings/webhooks/${webhook?.id}`}>
         <span className="flex items-center justify-between gap-4 px-3.5 py-[18px]">
           <h5 className="truncate text-base font-medium">{webhook.url}</h5>
           <ToggleSwitch value={webhook.is_active} onChange={handleToggle} />

@@ -1,7 +1,7 @@
 // ui
 import { BarGraph, ProfileEmptyState } from "components/ui";
 // image
-import emptyBarGraph from "public/empty-state/empty_bar_graph.svg";
+import emptyBarGraph from "/empty-state/empty_bar_graph.svg?url";
 // types
 import { IDefaultAnalyticsResponse } from "@plane/types";
 

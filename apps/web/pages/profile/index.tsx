@@ -19,7 +19,7 @@ import { Button, CustomSelect, CustomSearchSelect, Input, Spinner } from "@plane
 import { ChevronDown, User2 } from "lucide-react";
 // types
 import type { IUser } from "@plane/types";
-import type { NextPageWithLayout } from "lib/types";
+import type { PageWithLayout } from "lib/types";
 // constants
 import { USER_ROLES } from "constants/workspace";
 import { TIME_ZONES } from "constants/timezones";
@@ -38,7 +38,7 @@ const defaultValues: Partial<IUser> = {
 
 const fileService = new FileService();
 
-const ProfileSettingsPage: NextPageWithLayout = observer(() => {
+const ProfileSettingsPage: PageWithLayout = observer(() => {
   // states
   const [isLoading, setIsLoading] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);

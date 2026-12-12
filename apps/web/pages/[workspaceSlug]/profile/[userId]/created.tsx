@@ -7,10 +7,10 @@ import { ProfileAuthWrapper } from "layouts/user-profile-layout";
 // components
 import { UserProfileHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { ProfileIssuesPage } from "components/profile/profile-issues";
 
-const ProfileCreatedIssuesPage: NextPageWithLayout = () => <ProfileIssuesPage type="created" />;
+const ProfileCreatedIssuesPage: PageWithLayout = () => <ProfileIssuesPage type="created" />;
 
 ProfileCreatedIssuesPage.getLayout = function getLayout(page: ReactElement) {
   return (

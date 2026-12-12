@@ -1,6 +1,6 @@
 import * as React from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 // icons
 import { MoveLeft } from "lucide-react";
 
@@ -44,7 +44,7 @@ const BreadcrumbItem: React.FC<BreadcrumbItemProps> = ({
 }) => (
   <>
     {link ? (
-      <Link href={link}>
+      <Link to={link}>
         <span className={`border-r-2 border-custom-sidebar-border-200 px-3 text-sm ${linkTruncate ? "truncate" : ""}`}>
           <p className={`${linkTruncate ? "truncate" : ""}${icon ? "flex items-center gap-2" : ""}`}>
             {icon ?? null}

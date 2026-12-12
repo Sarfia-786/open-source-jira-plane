@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import { useDashboard } from "hooks/store";
 // components
@@ -82,7 +82,7 @@ export const OverviewStatsWidget: React.FC<WidgetProps> = observer((props) => {
             index == 2 ? "rounded-bl-xl lg:rounded-[0px]" : ""
           )}
         >
-          <Link href={stat.link} className="py-4 duration-300 rounded-[10px] w-full ">
+          <Link to={stat.link} className="py-4 duration-300 rounded-[10px] w-full ">
             <div className={`relative flex pl-10 sm:pl-20 md:pl-20 lg:pl-20 items-center`}>
               <div>
                 <h5 className="font-semibold text-xl">{stat.count}</h5>

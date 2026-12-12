@@ -42,7 +42,7 @@ type DropdownOptions =
   | {
       value: string | null;
       query: string;
-      content: JSX.Element;
+      content: React.JSX.Element;
     }[]
   | undefined;
 

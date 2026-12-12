@@ -6,9 +6,9 @@ import { ProjectSettingLayout } from "layouts/settings-layout";
 import { ProjectSettingsLabelList } from "components/labels";
 import { ProjectSettingHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const LabelsSettingsPage: NextPageWithLayout = () => (
+const LabelsSettingsPage: PageWithLayout = () => (
   <div className="w-full gap-10 overflow-y-auto py-8 pr-9">
     <ProjectSettingsLabelList />
   </div>

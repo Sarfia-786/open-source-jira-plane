@@ -1,23 +1,21 @@
 import React from "react";
 
-import Link from "next/link";
-import Image from "next/image";
+import { Link } from "react-router";
 
 // layouts
 import DefaultLayout from "layouts/default-layout";
 // ui
 import { Button } from "@plane/ui";
 // images
-import Image404 from "public/404.svg";
+import Image404 from "/404.svg?url";
 // types
-import type { NextPage } from "next";
 
-const PageNotFound: NextPage = () => (
+const PageNotFound = () => (
   <DefaultLayout>
     <div className="grid h-full place-items-center p-4">
       <div className="space-y-8 text-center">
         <div className="relative mx-auto h-60 w-60 lg:h-80 lg:w-80">
-          <Image src={Image404} layout="fill" alt="404- Page not found" />
+          <img src={Image404} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} alt="404- Page not found" />
         </div>
         <div className="space-y-2">
           <h3 className="text-lg font-semibold">Oops! Something went wrong.</h3>
@@ -26,7 +24,7 @@ const PageNotFound: NextPage = () => (
             temporarily unavailable.
           </p>
         </div>
-        <Link href="/">
+        <Link to="/">
           <span className="flex justify-center">
             <Button variant="neutral-primary" size="md">
               Go to Home

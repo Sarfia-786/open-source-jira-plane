@@ -1,5 +1,5 @@
 import { FC, useCallback } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // components
 import { FiltersDropdown } from "./helpers/dropdown";
@@ -36,7 +36,7 @@ export const IssueFiltersDropdown: FC = observer(() => {
       if (state.length > 0) params = { ...params, states: state.join(",") };
       if (labels.length > 0) params = { ...params, labels: labels.join(",") };
 
-      router.push({ pathname: `/${workspaceSlug}/${projectId}`, query: { ...params } }, undefined, { shallow: true });
+      router.push({ pathname: `/${workspaceSlug}/${projectId}`, query: { ...params } });
     },
     [workspaceSlug, projectId, activeBoard, issueFilters, router]
   );

@@ -1,4 +1,5 @@
-import { Theme, Margin } from "@nivo/core";
+import { Margin } from "@nivo/core";
+import { PartialTheme as Theme } from "@nivo/theming";
 
 export type TGraph = {
   height?: string;

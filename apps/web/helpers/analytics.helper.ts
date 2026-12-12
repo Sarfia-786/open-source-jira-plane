@@ -137,5 +137,5 @@ export const renderMonthAndYear = (date: string | number | null): string => {
   const monthNumber = parseInt(`${date}`.split("-")[1], 10);
   const year = `${date}`.split("-")[0];
 
-  return (MONTHS_LIST[monthNumber]?.shortTitle ?? "None") + ` ${year}` ?? "";
+  return (MONTHS_LIST[monthNumber]?.shortTitle ?? "None") + ` ${year}`;
 };

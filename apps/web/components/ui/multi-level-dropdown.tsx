@@ -13,10 +13,10 @@ type MultiLevelDropdownProps = {
     id: string;
     children?: {
       id: string;
-      label: string | JSX.Element;
+      label: string | React.JSX.Element;
       value: any;
       selected?: boolean;
-      element?: JSX.Element;
+      element?: React.JSX.Element;
     }[];
     hasChildren: boolean;
     label: string;

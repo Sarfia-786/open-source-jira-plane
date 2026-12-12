@@ -4,7 +4,7 @@ import { observer } from "mobx-react-lite";
 // layouts
 import { InstanceAdminLayout } from "layouts/admin-layout";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 // hooks
 import { useApplication } from "hooks/store";
 // ui
@@ -14,7 +14,7 @@ import { Lightbulb } from "lucide-react";
 // components
 import { InstanceAIForm } from "components/instance";
 
-const InstanceAdminAIPage: NextPageWithLayout = observer(() => {
+const InstanceAdminAIPage: PageWithLayout = observer(() => {
   // store
   const {
     instance: { fetchInstanceConfigurations, formattedConfig },

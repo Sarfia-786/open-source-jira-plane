@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 
 // mobx
 import { observer } from "mobx-react-lite";
@@ -48,9 +48,7 @@ export const IssuePeekOverview: React.FC<Props> = observer(() => {
     if (priorities && priorities.length > 0) params.priorities = priorities;
     if (labels && labels.length > 0) params.labels = labels;
 
-    router.replace({ pathname: `/${workspace_slug?.toString()}/${project_slug}`, query: { ...params } }, undefined, {
-      shallow: true,
-    });
+    router.replace({ pathname: `/${workspace_slug?.toString()}/${project_slug}`, query: { ...params } });
   };
 
   useEffect(() => {

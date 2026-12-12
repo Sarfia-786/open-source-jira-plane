@@ -1,10 +1,9 @@
 import React from "react";
-import Image from "next/image";
 // image
-import ImgFileIcon from "public/attachment/img-icon.png";
+import ImgFileIcon from "/attachment/img-icon.png?url";
 // type
 import type { ImageIconPros } from "./types";
 
 export const ImgIcon: React.FC<ImageIconPros> = ({ width, height }) => (
-  <Image src={ImgFileIcon} height={height} width={width} alt="ImgFileIcon" />
+  <img src={ImgFileIcon} height={height} width={width} alt="ImgFileIcon" />
 );

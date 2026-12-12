@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // types
 import { IIssueDisplayProperties, TIssue } from "@plane/types";
 import { EIssueActions } from "../types";

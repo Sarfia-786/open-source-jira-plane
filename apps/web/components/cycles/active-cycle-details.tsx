@@ -1,5 +1,5 @@
 import { MouseEvent } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 import { useTheme } from "next-themes";
@@ -244,7 +244,7 @@ export const ActiveCycleDetails: React.FC<IActiveCycleDetails> = observer((props
               </div>
 
               <Link
-                href={`/${workspaceSlug}/projects/${projectId}/cycles/${activeCycle.id}`}
+                to={`/${workspaceSlug}/projects/${projectId}/cycles/${activeCycle.id}`}
                 className="w-min text-nowrap rounded-md bg-custom-primary px-4 py-2 text-center text-sm font-medium text-white hover:bg-custom-primary/90"
               >
                 View Cycle
@@ -295,7 +295,7 @@ export const ActiveCycleDetails: React.FC<IActiveCycleDetails> = observer((props
                 activeCycleIssues.map((issue: any) => (
                   <Link
                     key={issue.id}
-                    href={`/${workspaceSlug}/projects/${projectId}/issues/${issue.id}`}
+                    to={`/${workspaceSlug}/projects/${projectId}/issues/${issue.id}`}
                     className="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border border-custom-border-200  px-3 py-1.5"
                   >
                     <div className="flex items-center gap-1.5">

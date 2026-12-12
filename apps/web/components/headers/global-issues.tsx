@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useLabel, useMember, useUser, useIssues } from "hooks/store";
@@ -131,7 +131,7 @@ export const GlobalIssuesHeader: React.FC<Props> = observer((props) => {
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 rounded bg-custom-background-80 p-1">
             {GLOBAL_VIEW_LAYOUTS.map((layout) => (
-              <Link key={layout.key} href={`/${workspaceSlug}/${layout.link}`}>
+              <Link key={layout.key} to={`/${workspaceSlug}/${layout.link}`}>
                 <span>
                   <Tooltip tooltipContent={layout.title}>
                     <div

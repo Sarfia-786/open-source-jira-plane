@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import { History } from "lucide-react";
 // hooks
@@ -35,7 +35,7 @@ export const RecentActivityWidget: React.FC<WidgetProps> = observer((props) => {
 
   return (
     <div className="bg-custom-background-100 rounded-xl border-[0.5px] border-custom-border-200 w-full py-6 hover:shadow-custom-shadow-4xl duration-300 min-h-96">
-      <Link href="/profile/activity" className="text-lg font-semibold text-custom-text-300 mx-7 hover:underline">
+      <Link to="/profile/activity" className="text-lg font-semibold text-custom-text-300 mx-7 hover:underline">
         Your issue activities
       </Link>
       {widgetStats.length > 0 ? (

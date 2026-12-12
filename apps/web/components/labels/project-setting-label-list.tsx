@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import {
   DragDropContext,
@@ -23,7 +23,7 @@ import {
 import { Button, Loader } from "@plane/ui";
 import { EmptyState } from "components/common";
 // images
-import emptyLabel from "public/empty-state/label.svg";
+import emptyLabel from "/empty-state/label.svg?url";
 // types
 import { IIssueLabel } from "@plane/types";
 

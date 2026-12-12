@@ -1,5 +1,5 @@
 import { useState, Fragment } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Transition, Dialog } from "@headlessui/react";
 // hooks
 import { useProject, useUser } from "hooks/store";

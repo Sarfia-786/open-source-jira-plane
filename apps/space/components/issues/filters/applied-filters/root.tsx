@@ -1,5 +1,5 @@
 import { FC, useCallback } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // components
 import { AppliedFiltersList } from "./filters-list";
@@ -43,7 +43,7 @@ export const IssueAppliedFilters: FC = observer(() => {
         if (labels.length > 0) params = { ...params, labels: labels.join(",") };
       }
 
-      router.push({ pathname: `/${workspaceSlug}/${projectId}`, query: { ...params } }, undefined, { shallow: true });
+      router.push({ pathname: `/${workspaceSlug}/${projectId}`, query: { ...params } });
     },
     [workspaceSlug, projectId, activeBoard, issueFilters, router]
   );

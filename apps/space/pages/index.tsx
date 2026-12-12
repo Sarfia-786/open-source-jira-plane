@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { NextPage } from "next";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 
 // components
@@ -9,7 +8,7 @@ import { LoginView } from "components/views";
 import { RootStore } from "store/root";
 import { useMobxStore } from "lib/mobx/store-provider";
 
-const Index: NextPage = observer(() => {
+const Index = observer(() => {
   const router = useRouter();
   const { next_path } = router.query;
 

@@ -1,5 +1,5 @@
 import { FC, ReactNode } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 // hooks
@@ -22,7 +22,7 @@ import { Spinner } from "@plane/ui";
 import { JoinProject } from "components/auth-screens";
 import { EmptyState } from "components/common";
 // images
-import emptyProject from "public/empty-state/project.svg";
+import emptyProject from "/empty-state/project.svg?url";
 
 interface IProjectAuthWrapper {
   children: ReactNode;

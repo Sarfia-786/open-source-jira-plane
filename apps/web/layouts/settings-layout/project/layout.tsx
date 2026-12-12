@@ -1,7 +1,7 @@
 import { FC, ReactNode } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { Link } from "react-router";
 // hooks
 import { useUser } from "hooks/store";
 // components
@@ -33,7 +33,7 @@ export const ProjectSettingLayout: FC<IProjectSettingLayout> = observer((props) 
       type="project"
       actionButton={
         //TODO: Create a new component called Button Link to handle such scenarios
-        <Link href={`/${workspaceSlug}/projects/${projectId}/issues`}>
+        <Link to={`/${workspaceSlug}/projects/${projectId}/issues`}>
           <Button variant="primary" size="md" prependIcon={<LayersIcon />}>
             Go to issues
           </Button>

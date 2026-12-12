@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import Image from "next/image";
 import { useTheme } from "next-themes";
 // hooks
 import { useApplication } from "hooks/store";
@@ -7,9 +6,9 @@ import { useApplication } from "hooks/store";
 import { Button } from "@plane/ui";
 import { UserCog2 } from "lucide-react";
 // images
-import instanceSetupDone from "public/instance-setup-done.webp";
-import PlaneBlackLogo from "public/plane-logos/black-horizontal-with-blue-logo.svg";
-import PlaneWhiteLogo from "public/plane-logos/white-horizontal-with-blue-logo.svg";
+import instanceSetupDone from "/instance-setup-done.webp?url";
+import PlaneBlackLogo from "/plane-logos/black-horizontal-with-blue-logo.svg?url";
+import PlaneWhiteLogo from "/plane-logos/white-horizontal-with-blue-logo.svg?url";
 
 export const InstanceSetupDone = () => {
   // states
@@ -36,13 +35,13 @@ export const InstanceSetupDone = () => {
           <div className="relative flex h-full flex-col items-center overflow-y-auto rounded-t-md bg-onboarding-gradient-200 px-7 pb-8 sm:px-0">
             <div className="flex justify-center py-10">
               <div className="h-[30px]">
-                <Image src={planeLogo} className="h-full w-full" alt="Plane logo" />
+                <img src={planeLogo} className="h-full w-full" alt="Plane logo" />
               </div>
             </div>
 
             <div className="my-8 grid place-items-center">
               <div className="w-[444px]">
-                <Image src={instanceSetupDone} className="h-full w-full" alt="image" />
+                <img src={instanceSetupDone} className="h-full w-full" alt="image" />
               </div>
             </div>
 

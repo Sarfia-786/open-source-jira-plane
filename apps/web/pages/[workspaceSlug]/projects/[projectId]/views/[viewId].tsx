@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
 // hooks
 import { useProjectView } from "hooks/store";
@@ -11,11 +11,11 @@ import { ProjectViewIssuesHeader } from "components/headers";
 // ui
 import { EmptyState } from "components/common";
 // assets
-import emptyView from "public/empty-state/view.svg";
+import emptyView from "/empty-state/view.svg?url";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const ProjectViewIssuesPage: NextPageWithLayout = () => {
+const ProjectViewIssuesPage: PageWithLayout = () => {
   // router
   const router = useRouter();
   const { workspaceSlug, projectId, viewId } = router.query;

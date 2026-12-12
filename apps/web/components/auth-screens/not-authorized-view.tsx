@@ -1,15 +1,14 @@
 import React from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useUser } from "hooks/store";
 // layouts
 import DefaultLayout from "layouts/default-layout";
 // images
-import ProjectNotAuthorizedImg from "public/auth/project-not-authorized.svg";
-import WorkspaceNotAuthorizedImg from "public/auth/workspace-not-authorized.svg";
+import ProjectNotAuthorizedImg from "/auth/project-not-authorized.svg?url";
+import WorkspaceNotAuthorizedImg from "/auth/workspace-not-authorized.svg?url";
 
 type Props = {
   actionButton?: React.ReactNode;
@@ -26,7 +25,7 @@ export const NotAuthorizedView: React.FC<Props> = observer((props) => {
     <DefaultLayout>
       <div className="flex h-full w-full flex-col items-center justify-center gap-y-5 bg-custom-background-100 text-center">
         <div className="h-44 w-72">
-          <Image
+          <img
             src={type === "project" ? ProjectNotAuthorizedImg : WorkspaceNotAuthorizedImg}
             height="176"
             width="288"
@@ -39,7 +38,7 @@ export const NotAuthorizedView: React.FC<Props> = observer((props) => {
           {currentUser ? (
             <p>
               You have signed in as {currentUser.email}. <br />
-              <Link href={`/?next_path=${next_path}`}>
+              <Link to={`/?next_path=${next_path}`}>
                 <span className="font-medium text-custom-text-100">Sign in</span>
               </Link>{" "}
               with different account that has access to this page.
@@ -47,7 +46,7 @@ export const NotAuthorizedView: React.FC<Props> = observer((props) => {
           ) : (
             <p>
               You need to{" "}
-              <Link href={`/?next_path=${next_path}`}>
+              <Link to={`/?next_path=${next_path}`}>
                 <span className="font-medium text-custom-text-100">Sign in</span>
               </Link>{" "}
               with an account that has access to this page.

@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useTheme } from "next-themes";
 import { Menu, Transition } from "@headlessui/react";
 import { mutate } from "swr";
@@ -64,7 +64,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
   const { setTheme } = useTheme();
   // popper-js refs
   const [referenceElement, setReferenceElement] = useState<HTMLButtonElement | null>(null);
-  const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(null);
+  const [popperElement, setPopperElement] = useState<HTMLElement | null>(null);
   // popper-js init
   const { styles, attributes } = usePopper(referenceElement, popperElement, {
     placement: "right",
@@ -166,7 +166,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
                           workspacesList.map((workspace) => (
                             <Link
                               key={workspace.id}
-                              href={`/${workspace.slug}`}
+                              to={`/${workspace.slug}`}
                               onClick={() => {
                                 handleWorkspaceNavigation(workspace);
                                 handleItemClick();
@@ -221,7 +221,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
                   </div>
                   <div className="flex w-full flex-col items-start justify-start gap-2 px-4 py-2 text-sm">
                     <Link
-                      href="/create-workspace"
+                      to="/create-workspace"
                       className="w-full"
                     >
                       <Menu.Item
@@ -235,7 +235,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
                     {userLinks(workspaceSlug?.toString() ?? "", currentUser?.id ?? "").map((link, index) => (
                       <Link
                         key={link.key}
-                        href={link.href}
+                        to={link.href}
                         className="w-full"
                         onClick={() => {
                           if (index > 0) handleItemClick();
@@ -300,7 +300,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
                 {profileLinks(workspaceSlug?.toString() ?? "", currentUser?.id ?? "").map((link, index) => (
                   <Link
                     key={index}
-                    href={link.link}
+                    to={link.link}
                     onClick={() => {
                       if (index == 0) handleItemClick();
                     }}
@@ -327,7 +327,7 @@ export const WorkspaceSidebarDropdown = observer(() => {
               </div>
               {isUserInstanceAdmin && (
                 <div className="p-2 pb-0">
-                  <Link href="/god-mode">
+                  <Link to="/god-mode">
                     <Menu.Item as="button" type="button" className="w-full">
                       <span className="flex w-full items-center justify-center rounded bg-custom-primary-100/20 px-2 py-1 text-sm font-medium text-custom-primary-100 hover:bg-custom-primary-100/30 hover:text-custom-primary-200">
                         Enter God Mode

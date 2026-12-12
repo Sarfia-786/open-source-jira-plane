@@ -1,5 +1,5 @@
 import React, { Fragment, useRef, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Combobox } from "@headlessui/react";
 import { usePopper } from "react-popper";
 import { observer } from "mobx-react-lite";
@@ -17,7 +17,7 @@ type Props = {
   value: string[];
   onChange: (value: string[]) => void;
   projectId: string;
-  label?: JSX.Element;
+  label?: React.JSX.Element;
   disabled?: boolean;
   tabIndex?: number;
 };

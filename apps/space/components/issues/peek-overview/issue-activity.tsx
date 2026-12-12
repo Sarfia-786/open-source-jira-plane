@@ -1,7 +1,7 @@
 import React from "react";
 
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 
 // mobx
 import { observer } from "mobx-react-lite";
@@ -55,7 +55,7 @@ export const PeekOverviewIssueActivity: React.FC<Props> = observer(() => {
                 <Icon iconName="lock" className="!text-sm" />
                 Sign in to add your comment
               </p>
-              <Link href={`/?next_path=${router.asPath}`}>
+              <Link to={`/?next_path=${encodeURIComponent(router.asPath)}`}>
                 <Button variant="primary">Sign in</Button>
               </Link>
             </div>

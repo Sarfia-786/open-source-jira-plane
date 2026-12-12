@@ -11,7 +11,7 @@ import { IssueBlockDueDate } from "components/issues/board-views/block-due-date"
 // interfaces
 import { IIssue } from "types/issue";
 import { RootStore } from "store/root";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 
 export const IssueKanBanBlock = observer(({ issue }: { issue: IIssue }) => {
   const { project: projectStore, issueDetails: issueDetailStore }: RootStore = useMobxStore();
@@ -37,10 +37,7 @@ export const IssueKanBanBlock = observer(({ issue }: { issue: IIssue }) => {
       {
         pathname: `/${workspace_slug}/${project_slug}`,
         query: { ...params },
-      },
-      undefined,
-      { shallow: true }
-    );
+      });
   };
 
   return (

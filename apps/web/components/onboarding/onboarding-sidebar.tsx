@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { useTheme } from "next-themes";
-import Image from "next/image";
 import { Control, Controller, UseFormSetValue, UseFormWatch } from "react-hook-form";
 import {
   BarChart2,
@@ -22,7 +21,7 @@ import { useUser, useWorkspace } from "hooks/store";
 // types
 import { IWorkspace } from "@plane/types";
 // assets
-import projectEmoji from "public/emoji/project-emoji.svg";
+import projectEmoji from "/emoji/project-emoji.svg?url";
 
 const workspaceLinks = [
   {
@@ -264,7 +263,7 @@ export const OnboardingSidebar: React.FC<Props> = (props) => {
             {" "}
             <div className="mb-3 flex w-4/5 items-center justify-between text-base font-medium text-custom-text-200">
               <div className="flex items-center gap-x-2">
-                <Image src={projectEmoji} alt="Plane Logo" className="h-4 w-4" />
+                <img src={projectEmoji} alt="Plane Logo" className="h-4 w-4" />
                 <span> Plane</span>
               </div>
 

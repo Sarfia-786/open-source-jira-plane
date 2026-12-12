@@ -1,5 +1,5 @@
 import { FC, useMemo } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // components
 import { IssuePeekOverview } from "components/issues";
 import { IssueMainContent } from "./main-content";
@@ -7,7 +7,7 @@ import { IssueDetailsSidebar } from "./sidebar";
 // ui
 import { EmptyState } from "components/common";
 // images
-import emptyIssue from "public/empty-state/issue.svg";
+import emptyIssue from "/empty-state/issue.svg?url";
 // hooks
 import { useEventTracker, useIssueDetail, useIssues, useUser } from "hooks/store";
 import useToast from "hooks/use-toast";

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 
 const useIntegrationPopup = ({
   provider,
@@ -25,7 +25,7 @@ const useIntegrationPopup = ({
     }`,
   };
 
-  const popup = useRef<any>();
+  const popup = useRef<any>(null);
 
   const checkPopup = () => {
     const check = setInterval(() => {

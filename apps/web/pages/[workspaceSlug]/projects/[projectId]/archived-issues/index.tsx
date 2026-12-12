@@ -1,5 +1,5 @@
 import { ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // layouts
 import { AppLayout } from "layouts/app-layout";
 // contexts
@@ -10,9 +10,9 @@ import { ProjectArchivedIssuesHeader } from "components/headers";
 // icons
 import { X } from "lucide-react";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const ProjectArchivedIssuesPage: NextPageWithLayout = () => {
+const ProjectArchivedIssuesPage: PageWithLayout = () => {
   const router = useRouter();
   const { workspaceSlug, projectId } = router.query;
 

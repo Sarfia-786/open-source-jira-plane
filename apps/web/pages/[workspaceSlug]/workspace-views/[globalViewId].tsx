@@ -6,9 +6,9 @@ import { GlobalViewsHeader } from "components/workspace";
 import { AllIssueLayoutRoot } from "components/issues";
 import { GlobalIssuesHeader } from "components/headers";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
-const GlobalViewIssuesPage: NextPageWithLayout = () => (
+const GlobalViewIssuesPage: PageWithLayout = () => (
   <div className="h-full overflow-hidden bg-custom-background-100">
     <div className="flex h-full w-full flex-col border-b border-custom-border-300">
       <GlobalViewsHeader />

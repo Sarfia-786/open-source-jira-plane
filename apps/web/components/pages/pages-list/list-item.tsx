@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 import {
   AlertCircle,
@@ -21,7 +21,7 @@ import { CustomMenu, Tooltip } from "@plane/ui";
 import { CreateUpdatePageModal, DeletePageModal } from "components/pages";
 // constants
 import { EUserProjectRoles } from "constants/project";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { useProjectPages } from "hooks/store/use-project-specific-pages";
 import { useMember, usePage, useUser } from "hooks/store";
 import { IIssueLabel } from "@plane/types";
@@ -154,7 +154,7 @@ export const PagesListItem: FC<IPagesListItem> = observer(({ pageId, projectId }
       />
       <DeletePageModal isOpen={deletePageModal} onClose={() => setDeletePageModal(false)} pageId={pageId} />
       <li>
-        <Link href={`/${workspaceSlug}/projects/${projectId}/pages/${pageId}`}>
+        <Link to={`/${workspaceSlug}/projects/${projectId}/pages/${pageId}`}>
           <div className="relative rounded p-4 text-custom-text-200 hover:bg-custom-background-80">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 overflow-hidden">

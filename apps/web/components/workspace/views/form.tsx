@@ -39,7 +39,7 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
     reset,
     setValue,
     watch,
-  } = useForm({
+  } = useForm<Partial<IWorkspaceView>>({
     defaultValues,
   });
 

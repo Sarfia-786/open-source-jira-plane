@@ -1,6 +1,6 @@
 import { FC } from "react";
 import useSWR from "swr";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useProject } from "hooks/store";
@@ -82,7 +82,7 @@ export const ProjectArchivedIssueDetailsHeader: FC = observer(() => {
               link={
                 <BreadcrumbLink
                   label={
-                    `${getProjectById(issueDetails?.project_id || "")?.identifier}-${issueDetails?.sequence_id}` ??
+                    issueDetails ? `${getProjectById(issueDetails?.project_id || "")?.identifier}-${issueDetails?.sequence_id}` :
                     "..."
                   }
                 />

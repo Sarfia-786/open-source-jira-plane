@@ -1,5 +1,5 @@
 import { useState, Fragment, FC } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { mutate } from "swr";
 import { Dialog, Transition } from "@headlessui/react";
 // services

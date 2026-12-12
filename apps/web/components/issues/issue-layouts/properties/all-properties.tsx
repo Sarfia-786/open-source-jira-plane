@@ -1,5 +1,5 @@
 import { observer } from "mobx-react-lite";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { CalendarCheck2, CalendarClock, Layers, Link, Paperclip } from "lucide-react";
 // hooks
 import { useEventTracker, useEstimate, useLabel } from "hooks/store";

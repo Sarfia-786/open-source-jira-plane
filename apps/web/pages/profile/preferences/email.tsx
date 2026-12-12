@@ -9,12 +9,12 @@ import { EmailNotificationForm } from "components/profile/preferences";
 // services
 import { UserService } from "services/user.service";
 // type
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 
 // services
 const userService = new UserService();
 
-const ProfilePreferencesThemePage: NextPageWithLayout = () => {
+const ProfilePreferencesThemePage: PageWithLayout = () => {
   // fetching user email notification settings
   const { data, isLoading } = useSWR("CURRENT_USER_EMAIL_NOTIFICATION_SETTINGS", () =>
     userService.currentUserEmailNotificationSettings()

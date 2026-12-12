@@ -1,7 +1,6 @@
 import React, { useState, ReactElement } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import useSWR, { mutate } from "swr";
 import { useTheme } from "next-themes";
 import { observer } from "mobx-react-lite";
@@ -18,14 +17,14 @@ import { UserAuthWrapper } from "layouts/auth-layout";
 // ui
 import { Button } from "@plane/ui";
 // images
-import BlackHorizontalLogo from "public/plane-logos/black-horizontal-with-blue-logo.svg";
-import WhiteHorizontalLogo from "public/plane-logos/white-horizontal-with-blue-logo.svg";
-import emptyInvitation from "public/empty-state/invitation.svg";
+import BlackHorizontalLogo from "/plane-logos/black-horizontal-with-blue-logo.svg?url";
+import WhiteHorizontalLogo from "/plane-logos/white-horizontal-with-blue-logo.svg?url";
+import emptyInvitation from "/empty-state/invitation.svg?url";
 // helpers
 import { truncateText } from "helpers/string.helper";
 import { getUserRole } from "helpers/user.helper";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import type { IWorkspaceMemberInvitation } from "@plane/types";
 // constants
 import { ROLE } from "constants/workspace";
@@ -37,7 +36,7 @@ import { EmptyState } from "components/common";
 const workspaceService = new WorkspaceService();
 const userService = new UserService();
 
-const UserInvitationsPage: NextPageWithLayout = observer(() => {
+const UserInvitationsPage: PageWithLayout = observer(() => {
   // states
   const [invitationsRespond, setInvitationsRespond] = useState<string[]>([]);
   const [isJoiningWorkspaces, setIsJoiningWorkspaces] = useState(false);
@@ -132,9 +131,9 @@ const UserInvitationsPage: NextPageWithLayout = observer(() => {
         <div className="absolute left-5 top-1/2 grid -translate-y-1/2 place-items-center bg-custom-background-100 px-3 sm:left-1/2 sm:top-12 sm:-translate-x-[15px] sm:translate-y-0 sm:px-0 sm:py-5 md:left-1/3">
           <div className="h-[30px] w-[133px]">
             {theme === "light" ? (
-              <Image src={BlackHorizontalLogo} alt="Plane black logo" />
+              <img src={BlackHorizontalLogo} alt="Plane black logo" />
             ) : (
-              <Image src={WhiteHorizontalLogo} alt="Plane white logo" />
+              <img src={WhiteHorizontalLogo} alt="Plane white logo" />
             )}
           </div>
         </div>
@@ -203,7 +202,7 @@ const UserInvitationsPage: NextPageWithLayout = observer(() => {
                 >
                   Accept & Join
                 </Button>
-                <Link href={`/${redirectWorkspaceSlug}`}>
+                <Link to={`/${redirectWorkspaceSlug}`}>
                   <span>
                     <Button variant="neutral-primary" size="md">
                       Go Home

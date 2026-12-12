@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 
 // services
 import { AuthService } from "services/auth.service";
@@ -61,22 +61,6 @@ const CustomErrorComponent = () => {
       </div>
     </DefaultLayout>
   );
-};
-
-CustomErrorComponent.getInitialProps = async (contextData: any) => {
-  const dsn = typeof window === "undefined"
-    ? process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN
-    : process.env.NEXT_PUBLIC_SENTRY_DSN;
-  if (process.env.NEXT_PUBLIC_ENABLE_SENTRY === "1" && dsn?.trim()) {
-    const { captureUnderscoreErrorException } = await import("@sentry/nextjs");
-    await captureUnderscoreErrorException(contextData);
-  }
-
-  const { res, err } = contextData;
-
-  const statusCode = res ? res.statusCode : err ? err.statusCode : 404;
-
-  return { statusCode };
 };
 
 export default CustomErrorComponent;

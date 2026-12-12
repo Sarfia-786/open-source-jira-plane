@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { DraggableProvided, DraggableStateSnapshot } from "@hello-pangea/dnd";
 
 const useDraggableInPortal = () => {
-  const self = useRef<Element>();
+  const self = useRef<Element | null>(null);
 
   useEffect(() => {
     const div = document.createElement("div");

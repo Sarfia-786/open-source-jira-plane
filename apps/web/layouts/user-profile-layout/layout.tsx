@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useUser } from "hooks/store";
@@ -25,7 +25,7 @@ export const ProfileAuthWrapper: React.FC<Props> = observer((props) => {
 
   const isAuthorized = AUTHORIZED_ROLES.includes(currentWorkspaceRole);
 
-  const isAuthorizedPath = router.pathname.includes("assigned" || "created" || "subscribed");
+  const isAuthorizedPath = ["assigned", "created", "subscribed"].some((tab) => router.pathname.endsWith("/" + tab));
 
   return (
     <div className="h-full w-full realtive flex flex-row">

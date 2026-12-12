@@ -1,10 +1,9 @@
 import React from "react";
-import Image from "next/image";
 import { useTheme } from "next-themes";
 // images
-import instanceNotReady from "public/instance/plane-instance-not-ready.webp";
-import PlaneWhiteLogo from "public/plane-logos/white-horizontal-with-blue-logo.svg";
-import PlaneBlackLogo from "public/plane-logos/black-horizontal-with-blue-logo.svg";
+import instanceNotReady from "/instance/plane-instance-not-ready.webp?url";
+import PlaneWhiteLogo from "/plane-logos/white-horizontal-with-blue-logo.svg?url";
+import PlaneBlackLogo from "/plane-logos/black-horizontal-with-blue-logo.svg?url";
 
 export const InstanceNotReady = () => {
   const { resolvedTheme } = useTheme();
@@ -17,10 +16,10 @@ export const InstanceNotReady = () => {
         <div className="mx-auto h-full rounded-t-md border-x border-t border-custom-border-100 bg-onboarding-gradient-100 px-4 pt-4 shadow-sm sm:w-4/5 md:w-2/3">
           <div className="relative h-full rounded-t-md bg-onboarding-gradient-200 px-7 sm:px-0">
             <div className="flex items-center justify-center py-10">
-              <Image src={planeLogo} className="h-[44px] w-full" alt="Plane logo" />
+              <img src={planeLogo} className="h-[44px] w-full" alt="Plane logo" />
             </div>
             <div className="mt-20">
-              <Image src={instanceNotReady} className="w-full" alt="Instance not ready" />
+              <img src={instanceNotReady} className="w-full" alt="Instance not ready" />
             </div>
             <div className="flex w-full flex-col items-center gap-5 py-12 pb-20">
               <h3 className="text-2xl font-medium">Your Plane instance isn{"'"}t ready yet</h3>

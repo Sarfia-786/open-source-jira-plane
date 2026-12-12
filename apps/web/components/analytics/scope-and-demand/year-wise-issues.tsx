@@ -1,7 +1,7 @@
 // ui
 import { LineGraph, ProfileEmptyState } from "components/ui";
 // image
-import emptyGraph from "public/empty-state/empty_graph.svg";
+import emptyGraph from "/empty-state/empty_graph.svg?url";
 // types
 import { IDefaultAnalyticsResponse } from "@plane/types";
 // constants

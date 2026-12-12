@@ -128,7 +128,8 @@ export const ExistingIssuesListModal: React.FC<Props> = (props) => {
               <Dialog.Panel className="relative mx-auto max-w-2xl transform rounded-lg bg-custom-background-100 shadow-custom-shadow-md transition-all">
                 <Combobox
                   as="div"
-                  onChange={(val: ISearchIssueResponse) => {
+                  onChange={(val: ISearchIssueResponse | null) => {
+                      if (val == null) return;
                     if (selectedIssues.some((i) => i.id === val.id))
                       setSelectedIssues((prevData) => prevData.filter((i) => i.id !== val.id));
                     else setSelectedIssues((prevData) => [...prevData, val]);

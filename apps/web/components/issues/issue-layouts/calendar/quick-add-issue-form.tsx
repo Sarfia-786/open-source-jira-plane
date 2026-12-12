@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { useForm } from "react-hook-form";
 import { observer } from "mobx-react-lite";
 // hooks

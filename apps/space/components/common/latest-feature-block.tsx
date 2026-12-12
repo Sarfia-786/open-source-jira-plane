@@ -1,10 +1,9 @@
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 import { useTheme } from "next-themes";
 // icons
 import { Lightbulb } from "lucide-react";
 // images
-import latestFeatures from "public/onboarding/onboarding-pages.svg";
+import latestFeatures from "/onboarding/onboarding-pages.svg?url";
 
 export const LatestFeatureBlock = () => {
   const { resolvedTheme } = useTheme();
@@ -15,7 +14,7 @@ export const LatestFeatureBlock = () => {
         <Lightbulb className="mx-3 mr-2 h-7 w-7" />
         <p className="text-left text-sm text-onboarding-text-100">
           Pages gets a facelift! Write anything and use Galileo to help you start.{" "}
-          <Link href="https://github.com/Sarfia-786/open-source-jira-plane/releases" target="_blank" rel="noopener noreferrer">
+          <Link to="https://github.com/Sarfia-786/open-source-jira-plane/releases" target="_blank" rel="noopener noreferrer">
             <span className="text-sm font-medium underline hover:cursor-pointer">Learn more</span>
           </Link>
         </p>
@@ -26,7 +25,7 @@ export const LatestFeatureBlock = () => {
         }`}
       >
         <div className="h-[90%]">
-          <Image
+          <img
             src={latestFeatures}
             alt="Plane Issues"
             className={`-mt-2 ml-10 h-full rounded-md ${

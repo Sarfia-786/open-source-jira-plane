@@ -1,14 +1,12 @@
-// next imports
-import Image from "next/image";
 import { WORKSPACE_URL } from "constants/seo";
-import notFoundImage from "public/404.svg";
+import notFoundImage from "/404.svg?url";
 
 const Custom404Error = () => (
   <div className="relative flex h-full min-h-screen w-screen items-center justify-center py-5">
     <div className="max-w-[700px] space-y-5">
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="relative h-[240px] w-[240px]">
-          <Image src={notFoundImage} layout="fill" alt="404- Page not found" />
+          <img src={notFoundImage} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} alt="404- Page not found" />
         </div>
         <div className="text-xl font-medium">Oops! Something went wrong.</div>
         <div className="text-sm text-custom-text-200">

@@ -1,5 +1,5 @@
 import { observer } from "mobx-react-lite";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 // hooks
 import { useIssues } from "hooks/store";
 // components

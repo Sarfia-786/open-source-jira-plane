@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useApplication, useEventTracker } from "hooks/store";
@@ -114,7 +114,7 @@ export const SignInRoot = observer(() => {
             <p className="text-xs text-onboarding-text-300 text-center mt-6">
               Don{"'"}t have an account?{" "}
               <Link
-                href="/accounts/sign-up"
+                to="/accounts/sign-up"
                 onClick={() => captureEvent(NAVIGATE_TO_SIGNUP, {})}
                 className="text-custom-primary-100 font-medium underline"
               >

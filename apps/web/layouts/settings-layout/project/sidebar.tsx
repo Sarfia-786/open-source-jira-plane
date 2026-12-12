@@ -1,6 +1,6 @@
 import React from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 // hooks
 import { useUser } from "hooks/store";
 // constants
@@ -24,7 +24,7 @@ export const ProjectSettingsSidebar = () => {
           {PROJECT_SETTINGS_LINKS.map(
             (link) =>
               projectMemberInfo >= link.access && (
-                <Link key={link.key} href={`/${workspaceSlug}/projects/${projectId}${link.href}`}>
+                <Link key={link.key} to={`/${workspaceSlug}/projects/${projectId}${link.href}`}>
                   <div
                     className={`rounded-md px-4 py-2 text-sm font-medium ${
                       link.highlight(router.asPath, `/${workspaceSlug}/projects/${projectId}`)

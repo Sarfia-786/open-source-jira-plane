@@ -1,41 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useBeforeUnload, useBlocker } from "react-router";
 
-//TODO: remove temp flag isActive later and use showAlert as the source of truth
 const useReloadConfirmations = (isActive = true) => {
   const [showAlert, setShowAlert] = useState(false);
-  const router = useRouter();
+  const dirty = isActive && showAlert;
+  useBeforeUnload(useCallback((event) => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  }, [dirty]));
 
-  const handleBeforeUnload = useCallback(
-    (event: BeforeUnloadEvent) => {
-      if (!isActive || !showAlert) return;
-      event.preventDefault();
-      event.returnValue = "";
-    },
-    [isActive, showAlert]
-  );
-
-  const handleRouteChangeStart = useCallback(
-    (url: string) => {
-      if (!isActive || !showAlert) return;
-      const leave = confirm("Are you sure you want to leave? Changes you made may not be saved.");
-      if (!leave) {
-        router.events.emit("routeChangeError");
-        throw `Route change to "${url}" was aborted (this error can be safely ignored).`;
-      }
-    },
-    [isActive, showAlert, router.events]
-  );
-
+  const blocker = useBlocker(dirty);
   useEffect(() => {
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    router.events.on("routeChangeStart", handleRouteChangeStart);
-
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-      router.events.off("routeChangeStart", handleRouteChangeStart);
-    };
-  }, [handleBeforeUnload, handleRouteChangeStart, router.events]);
+    if (blocker.state !== "blocked") return;
+    if (window.confirm("Are you sure you want to leave? Changes you made may not be saved.")) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
 
   return { setShowAlert };
 };

@@ -52,7 +52,7 @@ export const CommandPaletteHelpActions: React.FC<Props> = (props) => {
           Report a bug
         </div>
       </Command.Item>
-      {process.env.NEXT_PUBLIC_CRISP_ID?.trim() && (
+      {import.meta.env.NEXT_PUBLIC_CRISP_ID?.trim() && (
         <Command.Item
           onSelect={() => {
             closePalette();

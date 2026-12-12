@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { useTheme } from "next-themes";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
+import { Link } from "react-router";
 import { mutate } from "swr";
 // components
 import { Menu, Transition } from "@headlessui/react";
@@ -78,7 +78,7 @@ export const InstanceSidebarDropdown = observer(() => {
               <h4 className="grow truncate text-base font-medium text-custom-text-200">Instance admin</h4>
               <Tooltip position="bottom-left" tooltipContent="Exit God Mode">
                 <div className="flex-shrink-0">
-                  <Link href={`/${redirectWorkspaceSlug}`}>
+                  <Link to={`/${redirectWorkspaceSlug}`}>
                     <span>
                       <LogIn className="h-5 w-5 rotate-180 text-custom-text-200" />
                     </span>
@@ -119,7 +119,7 @@ export const InstanceSidebarDropdown = observer(() => {
                 <span className="px-2 text-custom-sidebar-text-200">{currentUser?.email}</span>
                 {PROFILE_LINKS.map((link) => (
                   <Menu.Item key={link.key} as="button" type="button">
-                    <Link href={link.link}>
+                    <Link to={link.link}>
                       <span className="flex w-full items-center gap-2 rounded px-2 py-1 hover:bg-custom-sidebar-background-80">
                         <link.icon className="h-4 w-4 stroke-[1.5]" />
                         {link.name}
@@ -142,7 +142,7 @@ export const InstanceSidebarDropdown = observer(() => {
 
               <div className="p-2 pb-0">
                 <Menu.Item as="button" type="button" className="w-full">
-                  <Link href={`/${redirectWorkspaceSlug}`}>
+                  <Link to={`/${redirectWorkspaceSlug}`}>
                     <span className="flex w-full items-center justify-center rounded bg-custom-primary-100/20 px-2 py-1 text-sm font-medium text-custom-primary-100 hover:bg-custom-primary-100/30 hover:text-custom-primary-200">
                       Exit God Mode
                     </span>

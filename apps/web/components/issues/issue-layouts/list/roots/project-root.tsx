@@ -1,5 +1,5 @@
 import { FC, useMemo } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useIssues } from "hooks/store";

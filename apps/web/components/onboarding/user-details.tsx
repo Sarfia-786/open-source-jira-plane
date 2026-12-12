@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import Image from "next/image";
 import { Controller, useForm } from "react-hook-form";
 import { observer } from "mobx-react-lite";
 import { Camera, User2 } from "lucide-react";
@@ -14,7 +13,7 @@ import { IUser } from "@plane/types";
 // services
 import { FileService } from "services/file.service";
 // assets
-import IssuesSvg from "public/onboarding/onboarding-issues.webp";
+import IssuesSvg from "/onboarding/onboarding-issues.webp?url";
 import { USER_DETAILS } from "constants/event-tracker";
 
 const defaultValues: Partial<IUser> = {
@@ -235,7 +234,7 @@ export const UserDetails: React.FC<Props> = observer((props) => {
           </form>
         </div>
         <div className="relative bottom-0 ml-auto flex  justify-end md:w-11/12">
-          <Image src={IssuesSvg} className="h-[w-2/3] w-2/3 object-cover" alt="issue-image" />
+          <img src={IssuesSvg} className="h-[w-2/3] w-2/3 object-cover" alt="issue-image" />
         </div>
       </div>
     </div>

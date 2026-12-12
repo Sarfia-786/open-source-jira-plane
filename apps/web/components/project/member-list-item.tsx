@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
+import { useRouter } from "@plane/navigation";
+import { Link } from "react-router";
 import { observer } from "mobx-react-lite";
 // hooks
 import { useEventTracker, useMember, useProject, useUser } from "hooks/store";
@@ -88,7 +88,7 @@ export const ProjectMemberListItem: React.FC<Props> = observer((props) => {
       <div className="group flex items-center justify-between px-3 py-4 hover:bg-custom-background-90">
         <div className="flex items-center gap-x-4 gap-y-2">
           {userDetails.member.avatar && userDetails.member.avatar !== "" ? (
-            <Link href={`/${workspaceSlug}/profile/${userDetails.member.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${userDetails.member.id}`}>
               <span className="relative flex h-10 w-10 items-center justify-center rounded p-4 capitalize text-white">
                 <img
                   src={userDetails.member.avatar}
@@ -98,7 +98,7 @@ export const ProjectMemberListItem: React.FC<Props> = observer((props) => {
               </span>
             </Link>
           ) : (
-            <Link href={`/${workspaceSlug}/profile/${userDetails.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${userDetails.id}`}>
               <span className="relative flex h-10 w-10 items-center justify-center rounded bg-gray-700 p-4 capitalize text-white">
                 {(userDetails.member.display_name ?? userDetails.member.email ?? "?")[0]}
               </span>
@@ -106,7 +106,7 @@ export const ProjectMemberListItem: React.FC<Props> = observer((props) => {
           )}
 
           <div>
-            <Link href={`/${workspaceSlug}/profile/${userDetails.member.id}`}>
+            <Link to={`/${workspaceSlug}/profile/${userDetails.member.id}`}>
               <span className="text-sm font-medium">
                 {userDetails.member.first_name} {userDetails.member.last_name}
               </span>

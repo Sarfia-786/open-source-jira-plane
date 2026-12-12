@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 import { DraggableProvided, DraggableStateSnapshot } from "@hello-pangea/dnd";
 import { Disclosure, Transition } from "@headlessui/react";
 import { observer } from "mobx-react-lite";
@@ -261,7 +261,7 @@ export const ProjectSidebarListItem: React.FC<Props> = observer((props) => {
 
                   {project.archive_in > 0 && (
                     <CustomMenu.MenuItem>
-                      <Link href={`/${workspaceSlug}/projects/${project?.id}/archived-issues/`}>
+                      <Link to={`/${workspaceSlug}/projects/${project?.id}/archived-issues/`}>
                         <div className="flex items-center justify-start gap-2">
                           <ArchiveIcon className="h-3.5 w-3.5 stroke-[1.5]" />
                           <span>Archived Issues</span>
@@ -270,7 +270,7 @@ export const ProjectSidebarListItem: React.FC<Props> = observer((props) => {
                     </CustomMenu.MenuItem>
                   )}
                   <CustomMenu.MenuItem>
-                    <Link href={`/${workspaceSlug}/projects/${project?.id}/draft-issues/`}>
+                    <Link to={`/${workspaceSlug}/projects/${project?.id}/draft-issues/`}>
                       <div className="flex items-center justify-start gap-2">
                         <PenSquare className="h-3.5 w-3.5 stroke-[1.5] text-custom-text-300" />
                         <span>Draft Issues</span>
@@ -278,7 +278,7 @@ export const ProjectSidebarListItem: React.FC<Props> = observer((props) => {
                     </Link>
                   </CustomMenu.MenuItem>
                   <CustomMenu.MenuItem>
-                    <Link href={`/${workspaceSlug}/projects/${project?.id}/settings`}>
+                    <Link to={`/${workspaceSlug}/projects/${project?.id}/settings`}>
                       <div className="flex items-center justify-start gap-2">
                         <Settings className="h-3.5 w-3.5 stroke-[1.5]" />
                         <span>Settings</span>
@@ -317,7 +317,7 @@ export const ProjectSidebarListItem: React.FC<Props> = observer((props) => {
                     return;
 
                   return (
-                    <Link key={item.name} href={item.href} onClick={handleProjectClick}>
+                    <Link key={item.name} to={item.href} onClick={handleProjectClick}>
                       <span className="block w-full">
                         <Tooltip
                           tooltipContent={`${project?.name}: ${item.name}`}

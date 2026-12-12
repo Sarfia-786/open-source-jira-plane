@@ -1,5 +1,5 @@
 import { useState, ReactElement } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Search } from "lucide-react";
 // hooks
@@ -14,7 +14,7 @@ import { SendWorkspaceInvitationModal, WorkspaceMembersList } from "components/w
 // ui
 import { Button } from "@plane/ui";
 // types
-import { NextPageWithLayout } from "lib/types";
+import { PageWithLayout } from "lib/types";
 import { IWorkspaceBulkInviteFormData } from "@plane/types";
 // helpers
 import { getUserRole } from "helpers/user.helper";
@@ -22,7 +22,7 @@ import { getUserRole } from "helpers/user.helper";
 import { EUserWorkspaceRoles } from "constants/workspace";
 import { MEMBER_INVITED } from "constants/event-tracker";
 
-const WorkspaceMembersSettingsPage: NextPageWithLayout = observer(() => {
+const WorkspaceMembersSettingsPage: PageWithLayout = observer(() => {
   // states
   const [inviteModal, setInviteModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>("");

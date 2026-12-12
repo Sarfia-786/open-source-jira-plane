@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
-import Link from "next/link";
-import { useRouter } from "next/router";
+import { Link } from "react-router";
+import { useRouter } from "@plane/navigation";
 
 // mobx
 import { observer } from "mobx-react-lite";
@@ -50,12 +50,6 @@ const IssueNavbar = observer(() => {
   };
 
   const user = userStore?.currentUser;
-
-  useEffect(() => {
-    if (workspace_slug && project_slug) {
-      projectStore.fetchProjectSettings(workspace_slug.toString(), project_slug.toString());
-    }
-  }, [projectStore, workspace_slug, project_slug]);
 
   useEffect(() => {
     if (workspace_slug && project_slug && projectStore?.deploySettings) {
@@ -174,7 +168,7 @@ const IssueNavbar = observer(() => {
         </div>
       ) : (
         <div className="flex-shrink-0">
-          <Link href={`/?next_path=${router.asPath}`}>
+          <Link to={`/?next_path=${encodeURIComponent(router.asPath)}`}>
             <Button variant="outline-primary">Sign in</Button>
           </Link>
         </div>

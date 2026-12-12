@@ -1,4 +1,4 @@
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Command } from "cmdk";
 // helpers
 import { commandGroups } from "components/command-palette";

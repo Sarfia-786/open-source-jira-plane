@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "@plane/navigation";
 import { Dialog, Transition } from "@headlessui/react";
 // components
 import { WebhookForm } from "./form";

@@ -64,7 +64,6 @@ export const CommentCard: React.FC<Props> = observer((props) => {
     <div className="relative flex items-start space-x-3">
       <div className="relative px-1">
         {comment.actor_detail.avatar && comment.actor_detail.avatar !== "" ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={comment.actor_detail.avatar}
             alt={
