@@ -41,7 +41,7 @@ export const SignUpRoot = observer(() => {
 
   // step 2 submit handler- unique code sign in
   const handleUniqueCodeSignIn = async (isPasswordAutoset: boolean) => {
-    if (isPasswordAutoset) setSignInStep(ESignUpSteps.OPTIONAL_SET_PASSWORD);
+    if (isPasswordAutoset && envConfig?.email_password_login) setSignInStep(ESignUpSteps.OPTIONAL_SET_PASSWORD);
     else await handleRedirection();
   };
 
@@ -56,6 +56,14 @@ export const SignUpRoot = observer(() => {
     if (envConfig?.magic_login) setSignInStep(ESignUpSteps.EMAIL);
     else setSignInStep(ESignUpSteps.PASSWORD);
   }, [envConfig?.magic_login]);
+
+  if (envConfig && !envConfig.magic_login && !envConfig.email_password_login) {
+    return isOAuthEnabled ? (
+      <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_up" />
+    ) : (
+      <p role="alert">No sign-in method is enabled. Contact your instance administrator.</p>
+    );
+  }
 
   return (
     <>

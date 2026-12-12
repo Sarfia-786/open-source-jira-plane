@@ -45,6 +45,14 @@ export const SignInRoot = observer(() => {
   if (!envConfig) return null;
 
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
+  if (envConfig && !envConfig.magic_login && !envConfig.email_password_login) {
+    return isOAuthEnabled ? (
+      <OAuthOptions handleSignInRedirection={handleRedirection} />
+    ) : (
+      <p role="alert">No sign-in method is enabled. Contact your instance administrator.</p>
+    );
+  }
+
   return (
     <>
       <div className="mx-auto flex flex-col">

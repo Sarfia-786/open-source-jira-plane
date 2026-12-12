@@ -31,7 +31,12 @@ def session_response(request, **data):
 
 class CsrfEndpoint(PublicAuthEndpoint):
     def get(self, request):
-        return session_response(request)
+        user = (
+            {"id": str(request.user.pk)}
+            if request.user.is_authenticated
+            else None
+        )
+        return session_response(request, user=user)
 
 
 def start_session(request, user, medium, *, created=False):

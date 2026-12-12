@@ -43,6 +43,8 @@ class InstanceEndpoint(BaseAPIView):
         # Return instance
         serializer = InstanceSerializer(instance)
         data = serializer.data
+        if not InstanceAdminPermission().has_permission(request, self):
+            data.pop("whitelist_emails", None)
         data["is_activated"] = True
         return Response(data, status=status.HTTP_200_OK)
 
@@ -68,6 +70,11 @@ class InstanceAdminEndpoint(BaseAPIView):
         email = request.data.get("email", False)
         role = request.data.get("role", 20)
 
+        if str(role) != "20":
+            return Response(
+                {"error": "Invalid instance admin role."}, status=400
+            )
+
         if not email:
             return Response(
                 {"error": "Email is required"},
@@ -82,7 +89,7 @@ class InstanceAdminEndpoint(BaseAPIView):
             )
 
         # Fetch the user
-        user = User.objects.get(email=email)
+        user = User.objects.get(email=email, is_active=True, is_bot=False)
 
         instance_admin = InstanceAdmin.objects.create(
             instance=instance,
@@ -103,11 +110,15 @@ class InstanceAdminEndpoint(BaseAPIView):
         serializer = InstanceAdminSerializer(instance_admins, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @transaction.atomic
     def delete(self, request, pk):
-        instance = Instance.objects.first()
-        instance_admin = InstanceAdmin.objects.filter(
-            instance=instance, pk=pk
-        ).delete()
+        instance = Instance.objects.select_for_update().first()
+        admins = InstanceAdmin.objects.filter(instance=instance, role=20)
+        if not admins.exclude(pk=pk).filter(user__is_active=True).exists():
+            return Response(
+                {"error": "The instance needs an active admin."}, status=400
+            )
+        admins.filter(pk=pk).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

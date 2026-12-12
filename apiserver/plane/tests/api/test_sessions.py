@@ -254,6 +254,46 @@ class SessionTests(BrowserTests):
         self.assertEqual(self.client.get(self.me).status_code, 200)
         self.assertEqual(other.get(self.me).status_code, 401)
 
+    def test_instance_keys_are_private_and_last_admin_is_protected(self):
+        self.instance.whitelist_emails = "private@example.com"
+        self.instance.save()
+        url = "/api/instances/"
+        result = self.client.get(url)
+        self.assertEqual(result.status_code, 200)
+        for field in ("api_key", "license_key", "whitelist_emails"):
+            self.assertNotIn(field, result.data)
+        self.login()
+        self.assertEqual(
+            self.client.get(url + "configurations/").status_code, 403
+        )
+        admin = InstanceAdmin.objects.create(
+            instance=self.instance, user=self.user
+        )
+        self.assertEqual(
+            self.client.get(url + "configurations/").status_code, 200
+        )
+        self.assertEqual(
+            self.client.delete(url + f"admins/{admin.pk}/").status_code, 400
+        )
+        self.assertTrue(InstanceAdmin.objects.filter(pk=admin.pk).exists())
+
+    def test_deactivation_clears_login_and_invalidates_current_cookie(self):
+        self.login()
+        key = self.client.session.session_key
+        self.assertEqual(self.client.delete(self.me).status_code, 204)
+        self.assertFalse(Session.objects.filter(pk=key).exists())
+        self.assertEqual(self.client.get(self.me).status_code, 401)
+
+    def test_disabled_login_method_cannot_create_session(self):
+        InstanceConfiguration.objects.filter(
+            key="ENABLE_EMAIL_PASSWORD"
+        ).update(value="0")
+        for path in (self.sign_in, "/api/sign-up/", "/api/magic-generate/"):
+            self.assertEqual(
+                self.client.post(path, self.credentials).status_code, 403
+            )
+        self.assertEqual(self.client.get(self.me).status_code, 401)
+
     def test_first_admin_requires_credentials_and_is_one_time(self):
         self.instance.is_setup_done = False
         self.instance.save()

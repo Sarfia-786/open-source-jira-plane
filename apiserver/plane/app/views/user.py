@@ -42,7 +42,7 @@ class UserEndpoint(BaseViewSet):
     def retrieve_instance_admin(self, request):
         instance = Instance.objects.first()
         is_admin = InstanceAdmin.objects.filter(
-            instance=instance, user=request.user
+            instance=instance, user=request.user, role=20
         ).exists()
         return Response(
             {"is_instance_admin": is_admin}, status=status.HTTP_200_OK
