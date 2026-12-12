@@ -53,9 +53,9 @@ export const SignUpRoot = observer(() => {
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
 
   useEffect(() => {
-    if (envConfig?.is_smtp_configured) setSignInStep(ESignUpSteps.EMAIL);
+    if (envConfig?.magic_login) setSignInStep(ESignUpSteps.EMAIL);
     else setSignInStep(ESignUpSteps.PASSWORD);
-  }, [envConfig?.is_smtp_configured]);
+  }, [envConfig?.magic_login]);
 
   return (
     <>

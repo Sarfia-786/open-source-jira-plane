@@ -4,6 +4,7 @@
   "license": "AGPL-3.0",
   "private": true,
   "workspaces": [
+    "apps/admin",
     "web",
     "space",
     "packages/editor/*",

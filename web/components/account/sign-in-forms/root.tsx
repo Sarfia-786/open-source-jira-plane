@@ -36,11 +36,11 @@ export const SignInRoot = observer(() => {
   } = useApplication();
   const { captureEvent } = useEventTracker();
   // derived values
-  const isSmtpConfigured = envConfig?.is_smtp_configured;
+  const canUseEmailCode = envConfig?.magic_login;
 
   // step 1 submit handler- email verification
   const handleEmailVerification = (isPasswordAutoset: boolean) => {
-    if (isSmtpConfigured && isPasswordAutoset) setSignInStep(ESignInSteps.UNIQUE_CODE);
+    if (canUseEmailCode && isPasswordAutoset) setSignInStep(ESignInSteps.UNIQUE_CODE);
     else setSignInStep(ESignInSteps.PASSWORD);
   };
 
@@ -58,9 +58,9 @@ export const SignInRoot = observer(() => {
   const isOAuthEnabled = envConfig && (envConfig.google_client_id || envConfig.github_client_id);
 
   useEffect(() => {
-    if (isSmtpConfigured) setSignInStep(ESignInSteps.EMAIL);
+    if (canUseEmailCode) setSignInStep(ESignInSteps.EMAIL);
     else setSignInStep(ESignInSteps.PASSWORD);
-  }, [isSmtpConfigured]);
+  }, [canUseEmailCode]);
 
   return (
     <>
@@ -108,7 +108,7 @@ export const SignInRoot = observer(() => {
         </>
       </div>
       {isOAuthEnabled &&
-        (signInStep === ESignInSteps.EMAIL || (!isSmtpConfigured && signInStep === ESignInSteps.PASSWORD)) && (
+        (signInStep === ESignInSteps.EMAIL || (!canUseEmailCode && signInStep === ESignInSteps.PASSWORD)) && (
           <>
             <OAuthOptions handleSignInRedirection={handleRedirection} type="sign_in" />
             <p className="text-xs text-onboarding-text-300 text-center mt-6">

@@ -33,7 +33,15 @@ export class InstanceService extends APIService {
       });
   }
 
-  async getInstanceConfigurations() {
+  async checkSMTP(): Promise<void> {
+    return this.post("/api/instances/configurations/check-smtp/")
+      .then(() => undefined)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getInstanceConfigurations(): Promise<IInstanceConfiguration[]> {
     return this.get("/api/instances/configurations/")
       .then((response) => response.data)
       .catch((error) => {

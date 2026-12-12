@@ -26,7 +26,7 @@ const StoreWrapper: FC<IStoreWrapper> = observer((props) => {
   } = useApplication();
   const { currentUser } = useUser();
   // fetching application Config
-  useSWR("APP_CONFIG", () => fetchAppConfig(), { revalidateIfStale: false, revalidateOnFocus: false });
+  useSWR("APP_CONFIG", () => fetchAppConfig(), { revalidateIfStale: false, revalidateOnFocus: true });
   // theme
   const { setTheme } = useTheme();
 

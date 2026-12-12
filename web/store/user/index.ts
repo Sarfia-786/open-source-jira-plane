@@ -16,6 +16,7 @@ export interface IUserRootStore {
   isUserLoggedIn: boolean | null;
   currentUser: IUser | null;
   isUserInstanceAdmin: boolean | null;
+  canCreateWorkspace: boolean | null;
   currentUserSettings: IUserSettings | null;
   dashboardInfo: any;
   // fetch actions
@@ -43,6 +44,7 @@ export class UserRootStore implements IUserRootStore {
   isUserLoggedIn: boolean | null = null;
   currentUser: IUser | null = null;
   isUserInstanceAdmin: boolean | null = null;
+  canCreateWorkspace: boolean | null = null;
   currentUserSettings: IUserSettings | null = null;
 
   dashboardInfo: any = null;
@@ -62,6 +64,7 @@ export class UserRootStore implements IUserRootStore {
       // observable
       currentUser: observable,
       isUserInstanceAdmin: observable.ref,
+      canCreateWorkspace: observable.ref,
       currentUserSettings: observable,
       dashboardInfo: observable,
       // action
@@ -114,6 +117,7 @@ export class UserRootStore implements IUserRootStore {
     await this.userService.currentUserInstanceAdminStatus().then((response) => {
       runInAction(() => {
         this.isUserInstanceAdmin = response.is_instance_admin;
+        this.canCreateWorkspace = response.can_create_workspace;
       });
       return response.is_instance_admin;
     });
@@ -262,6 +266,8 @@ export class UserRootStore implements IUserRootStore {
     await this.authService.signOut().then(() => {
       runInAction(() => {
         this.currentUser = null;
+        this.isUserInstanceAdmin = null;
+        this.canCreateWorkspace = null;
         this.isUserLoggedIn = false;
       });
       this.membership = new UserMembershipStore(this.rootStore);
