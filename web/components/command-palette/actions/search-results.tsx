@@ -21,7 +21,7 @@ export const CommandPaletteSearchResults: React.FC<Props> = (props) => {
         const section = (results.results as any)[key];
         const currentSection = commandGroups[key];
 
-        if (section.length > 0) {
+        if (currentSection && Array.isArray(section) && section.length > 0) {
           return (
             <Command.Group key={key} heading={`${currentSection.title} search`}>
               {section.map((item: any) => (
@@ -31,12 +31,12 @@ export const CommandPaletteSearchResults: React.FC<Props> = (props) => {
                     closePalette();
                     router.push(currentSection.path(item));
                   }}
-                  value={`${key}-${item?.id}-${item.name}-${item.project__identifier ?? ""}-${item.sequence_id ?? ""}`}
+                  value={`result:${key}-${item.id}`}
                   className="focus:outline-none"
                 >
                   <div className="flex items-center gap-2 overflow-hidden text-custom-text-200">
                     {currentSection.icon}
-                    <p className="block flex-1 truncate">{currentSection.itemName(item)}</p>
+                    <div className="block flex-1 truncate">{currentSection.itemName(item)}</div>
                   </div>
                 </Command.Item>
               ))}
