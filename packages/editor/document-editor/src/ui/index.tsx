@@ -1,4 +1,5 @@
 "use client";
+import type { EditorHandle } from "@plane/editor-core";
 import React, { useState } from "react";
 import { UploadImage, DeleteImage, RestoreImage, getEditorClassNames, useEditor } from "@plane/editor-core";
 import { DocumentEditorExtensions } from "src/ui/extensions";
@@ -49,11 +50,6 @@ interface IDocumentEditor {
 }
 interface DocumentEditorProps extends IDocumentEditor {
   forwardedRef?: React.Ref<EditorHandle>;
-}
-
-interface EditorHandle {
-  clearEditor: () => void;
-  setEditorValue: (content: string) => void;
 }
 
 const DocumentEditor = ({

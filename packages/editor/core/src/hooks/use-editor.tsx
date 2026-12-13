@@ -9,6 +9,13 @@ import { IMentionSuggestion } from "src/types/mention-suggestion";
 import { RestoreImage } from "src/types/restore-image";
 import { UploadImage } from "src/types/upload-image";
 
+export interface EditorHandle {
+  clearEditor: () => void;
+  setEditorValue: (content: string) => void;
+  getText: () => string;
+  appendText: (text: string) => boolean;
+}
+
 interface CustomEditorProps {
   uploadFile: UploadImage;
   restoreFile: RestoreImage;
@@ -83,7 +90,20 @@ export const useEditor = ({
   const editorRef: MutableRefObject<Editor | null> = useRef(null);
   editorRef.current = editor;
 
-  useImperativeHandle(forwardedRef, () => ({
+  useImperativeHandle(forwardedRef, (): EditorHandle => ({
+    getText: () => editorRef.current?.getText() ?? "",
+    appendText: (text) => {
+      const current = editorRef.current;
+      if (!current?.isEditable || !text.trim()) return false;
+
+      // Insert text nodes in one undoable edit. The usual onChange and
+      // autosave run without interpreting the provider's output as HTML.
+      const paragraphs = text.split(/\r\n?|\n/).map((line) => ({
+        type: "paragraph",
+        content: line ? [{ type: "text", text: line }] : [],
+      }));
+      return current.commands.insertContentAt(current.state.doc.content.size, paragraphs);
+    },
     clearEditor: () => {
       editorRef.current?.commands.clearContent();
     },
