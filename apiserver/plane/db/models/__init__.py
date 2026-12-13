@@ -1,4 +1,5 @@
 from .base import BaseModel
+from .ai import AIProviderSetting
 
 from .user import User
 

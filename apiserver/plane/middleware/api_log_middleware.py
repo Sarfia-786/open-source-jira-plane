@@ -6,6 +6,9 @@ class APITokenLogMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        # Credentials, prompts and generated text must stay out of activity logs.
+        if request.path_info.rstrip("/").endswith(("/ai-provider", "/ai-assistant")):
+            return self.get_response(request)
         request_body = request.body
         response = self.get_response(request)
         self.process_request(request, response, request_body)
