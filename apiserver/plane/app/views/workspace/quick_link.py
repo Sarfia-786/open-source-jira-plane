@@ -13,9 +13,15 @@ class QuickLinkSerializer(serializers.ModelSerializer):
         fields = ("id", "title", "url", "pinned", "updated_at")
 
     def validate_url(self, value):
-        parts = urlsplit(value)
+        try:
+            parts = urlsplit(value)
+            # urlsplit only validates the port range when the attribute is read.
+            port = parts.port
+        except ValueError:
+            raise serializers.ValidationError("Enter a valid link and port.")
         if (
-            parts.scheme not in ("https", "http")
+            port == 0
+            or parts.scheme not in ("https", "http")
             or parts.username is not None
             or "\\" in value
         ):

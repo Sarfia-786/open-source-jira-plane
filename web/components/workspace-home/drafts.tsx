@@ -27,6 +27,7 @@ export function Drafts({ scope, settings }: { scope: HomeScope; settings: HomeSe
       title="Drafts"
       icon={<FileEdit size={17} />}
       status={status}
+      addLabel="Add draft"
       onAdd={editing ? undefined : () => edit("new")}
       empty={
         !editing && !items.length && !projectDrafts.length

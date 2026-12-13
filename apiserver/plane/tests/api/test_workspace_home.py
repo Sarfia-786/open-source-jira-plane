@@ -157,6 +157,8 @@ class WorkspaceHomeTests(APITestCase):
             "data:text/html,hello",
             "ftp://example.org",
             "https://user:pass@example.org",
+            "https://example.org:99999/docs",
+            "http://example.org:0",
         ):
             self.post(path, {"title": "Bad", "url": url}, 400)
         first = self.post(path, {"title": "Docs", "url": "https://example.org/guide"})
@@ -299,6 +301,21 @@ class WorkspaceHomeTests(APITestCase):
         self.assertEqual(
             [draft["name"] for draft in self.read()["project_drafts"]], ["alice"]
         )
+
+    def test_existing_overview_is_preserved_and_owned_by_caller(self):
+        path = "/api/workspaces/studio/dashboard/"
+        result = self.client.get(path, {"dashboard_type": "home"})
+        self.assertEqual(result.status_code, 200)
+        dashboard_id = result.json()["dashboard"]["id"]
+        self.assertTrue(
+            Dashboard.objects.filter(pk=dashboard_id, owned_by=self.alice).exists()
+        )
+        self.assertTrue(
+            any(widget["is_visible"] for widget in result.json()["widgets"])
+        )
+        self.assertEqual(self.client.get(path + dashboard_id + "/").status_code, 200)
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.client.get(path + dashboard_id + "/").status_code, 404)
 
     def test_legacy_widget_updates_require_ownership(self):
         dashboard = Dashboard.objects.create(name="Home", owned_by=self.alice)

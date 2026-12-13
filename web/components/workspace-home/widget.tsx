@@ -61,15 +61,16 @@ type CardProps = {
   children: ReactNode;
   status: { loading: boolean; loadError: boolean; retry: () => void; pending: boolean; failure: string };
   onAdd?: () => void;
+  addLabel?: string;
   action?: ReactNode;
   empty?: string;
 };
 
-export function Widget({ title, icon, children, status, onAdd, action, empty }: CardProps) {
+export function Widget({ title, icon, children, status, onAdd, addLabel, action, empty }: CardProps) {
   return (
     <section
       aria-label={title}
-      className="min-w-0 rounded-xl border border-custom-border-200 bg-custom-background-100 p-4 shadow-sm"
+      className="h-full min-w-0 rounded-xl border border-custom-border-200 bg-custom-background-100 p-4 shadow-sm"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -82,7 +83,8 @@ export function Widget({ title, icon, children, status, onAdd, action, empty }: 
             <button
               className={iconStyle}
               type="button"
-              aria-label={`Add ${title.toLowerCase()}`}
+              aria-label={addLabel}
+              title={addLabel}
               disabled={status.pending}
               onClick={onAdd}
             >

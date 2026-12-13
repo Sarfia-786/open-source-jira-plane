@@ -585,19 +585,14 @@ class DashboardEndpoint(BaseAPIView):
                         "recent_collaborators",
                     ]
 
-                    updated_dashboard_widgets = []
-                    for widget_key in widgets_to_fetch:
-                        widget = Widget.objects.filter(key=widget_key).values_list("id", flat=True).first()
-                        if widget:
-                            updated_dashboard_widgets.append(
-                                DashboardWidget(
-                                    widget_id=widget,
-                                    dashboard_id=dashboard.id,
-                                )
-                            )
-
+                    widget_ids = Widget.objects.filter(
+                        key__in=widgets_to_fetch
+                    ).values_list("id", flat=True)
                     DashboardWidget.objects.bulk_create(
-                        updated_dashboard_widgets, batch_size=100
+                        [
+                            DashboardWidget(widget_id=widget_id, dashboard=dashboard)
+                            for widget_id in widget_ids
+                        ]
                     )
 
                 widgets = (

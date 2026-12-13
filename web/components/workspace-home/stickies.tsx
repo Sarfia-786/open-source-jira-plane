@@ -18,6 +18,7 @@ export function Stickies(scope: HomeScope) {
       title="Sticky notes"
       icon={<StickyNote size={17} />}
       status={status}
+      addLabel="Add sticky note"
       onAdd={editing ? undefined : () => edit("new")}
       empty={!editing && !items.length ? "Write a private note or reminder." : undefined}
     >

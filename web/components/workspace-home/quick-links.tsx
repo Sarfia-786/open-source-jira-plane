@@ -10,6 +10,7 @@ export function QuickLinks(scope: HomeScope) {
       title="Quick links"
       icon={<Link2 size={17} />}
       status={status}
+      addLabel="Add quick link"
       onAdd={editing ? undefined : () => edit("new")}
       empty={!editing && !items.length ? "Pin the links you use most." : undefined}
     >
@@ -73,7 +74,9 @@ export function QuickLinks(scope: HomeScope) {
                   <span className="truncate">{link.title}</span>
                   <ExternalLink size={12} className="shrink-0" />
                 </span>
-                <span className="block truncate text-xs text-custom-text-300">{new URL(link.url).hostname}</span>
+                <span className="block truncate text-xs text-custom-text-300">
+                  {link.url.replace(/^https?:\/\//i, "")}
+                </span>
               </a>
               <Actions
                 name={link.title}
