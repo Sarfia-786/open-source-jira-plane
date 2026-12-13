@@ -16,7 +16,8 @@ from plane.db.models import (
     Workspace,
     WorkspaceMember,
 )
-from plane.license.utils.encryption import decrypt_data
+from plane.license.models import InstanceConfiguration
+from plane.license.utils.encryption import decrypt_data, encrypt_data
 
 
 @override_settings(
@@ -293,3 +294,56 @@ class AIProviderTests(APITestCase):
                 for call in self.send.call_args_list
             )
         )
+
+    @override_settings(SKIP_ENV_VAR=True)
+    def test_legacy_env_defaults_and_instance_configuration(self):
+        os.environ["OPENAI_API_KEY"] = "env-secret"
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(
+            self.send.call_args.kwargs["headers"]["Authorization"], "Bearer env-secret"
+        )
+        self.assertEqual(self.send.call_args.kwargs["json"]["model"], "legacy-model")
+        InstanceConfiguration.objects.create(
+            key="OPENAI_API_KEY",
+            value=encrypt_data("instance-secret"),
+            is_encrypted=True,
+            category="OPENAI",
+        )
+        InstanceConfiguration.objects.create(
+            key="GPT_ENGINE", value="instance-model", category="OPENAI"
+        )
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(
+            self.send.call_args.kwargs["headers"]["Authorization"],
+            "Bearer instance-secret",
+        )
+        self.assertEqual(self.send.call_args.kwargs["json"]["model"], "instance-model")
+
+    def test_workspace_settings_do_not_cross_workspaces(self):
+        self.save(self.shared)
+        second = Workspace.objects.create(name="Second", slug="second", owner=self.user)
+        WorkspaceMember.objects.create(workspace=second, member=self.user, role=20)
+        project = Project.objects.create(
+            workspace=second, name="Second", identifier="SEC", network=0
+        )
+        ProjectMember.objects.create(project=project, member=self.user, role=20)
+        endpoint = f"/api/workspaces/second/projects/{project.pk}/ai-assistant/"
+        self.assertIsNone(self.client.get(endpoint).data["configuration"])
+        self.assertEqual(
+            self.client.post(endpoint, self.prompt, format="json").status_code, 400
+        )
+        self.send.assert_not_called()
+        self.save(self.personal)
+        self.assertEqual(
+            self.client.get(endpoint).data["configuration"]["source"], "personal"
+        )
+
+    def test_throttling_is_per_user_and_only_counts_generation(self):
+        self.save(self.shared)
+        with patch("plane.app.views.external.base.AssistantThrottle.rate", "1/min"):
+            self.assertEqual(self.client.get(self.assistant).status_code, 200)
+            self.assertEqual(self.ask().status_code, 200)
+            self.assertEqual(self.ask().status_code, 429)
+            self.client.force_authenticate(self.other)
+            self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(self.send.call_count, 2)

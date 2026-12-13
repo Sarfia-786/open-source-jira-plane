@@ -1,5 +1,6 @@
 """Text-only providers. Credentials always go to a fixed host in a header."""
 
+import os
 from dataclasses import dataclass, field
 
 import requests
@@ -142,8 +143,11 @@ def resolve_provider(user, workspace):
 
     key, model = get_configuration_value(
         [
-            {"key": "OPENAI_API_KEY", "default": None},
-            {"key": "GPT_ENGINE", "default": OpenAIProvider.default_model},
+            {"key": "OPENAI_API_KEY", "default": os.environ.get("OPENAI_API_KEY")},
+            {
+                "key": "GPT_ENGINE",
+                "default": os.environ.get("GPT_ENGINE", OpenAIProvider.default_model),
+            },
         ]
     )
     if key and key.strip() not in ("", "sk-", "1") and model:
