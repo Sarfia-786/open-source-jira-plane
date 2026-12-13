@@ -15,6 +15,7 @@ from django.db.models import (
     Func,
     Prefetch,
 )
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 # Third Party imports
@@ -23,6 +24,7 @@ from rest_framework import status
 
 # Module imports
 from . import BaseAPIView
+from plane.app.permissions import WorkspaceViewerPermission
 from plane.db.models import (
     Issue,
     IssueActivity,
@@ -540,6 +542,8 @@ def dashboard_recent_collaborators(self, request, slug):
 
 
 class DashboardEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def create(self, request, slug):
         serializer = DashboardSerializer(data=request.data)
         if serializer.is_valid():
@@ -583,7 +587,7 @@ class DashboardEndpoint(BaseAPIView):
 
                     updated_dashboard_widgets = []
                     for widget_key in widgets_to_fetch:
-                        widget = Widget.objects.filter(key=widget_key).values_list("id", flat=True)
+                        widget = Widget.objects.filter(key=widget_key).values_list("id", flat=True).first()
                         if widget:
                             updated_dashboard_widgets.append(
                                 DashboardWidget(
@@ -640,6 +644,7 @@ class DashboardEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        get_object_or_404(Dashboard, pk=dashboard_id, owned_by=request.user)
         widget_key = request.GET.get("widget_key", "overview_stats")
 
         WIDGETS_MAPPER = {
@@ -671,10 +676,12 @@ class DashboardEndpoint(BaseAPIView):
 
 class WidgetsEndpoint(BaseAPIView):
     def patch(self, request, dashboard_id, widget_id):
-        dashboard_widget = DashboardWidget.objects.filter(
+        dashboard_widget = get_object_or_404(
+            DashboardWidget,
             widget_id=widget_id,
             dashboard_id=dashboard_id,
-        ).first()
+            dashboard__owned_by=request.user,
+        )
         dashboard_widget.is_visible = request.data.get(
             "is_visible", dashboard_widget.is_visible
         )

@@ -50,8 +50,7 @@ from plane.app.serializers import (
     StateSerializer,
     LabelSerializer,
 )
-from plane.app.views.base import BaseAPIView
-from . import BaseViewSet
+from plane.app.views.base import BaseAPIView, BaseViewSet
 from plane.db.models import (
     State,
     User,
