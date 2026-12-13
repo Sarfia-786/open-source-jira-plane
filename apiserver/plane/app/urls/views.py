@@ -1,6 +1,7 @@
 from django.urls import path
 
 
+from plane.app.views.view import IssueFilterOptionsEndpoint
 from plane.app.views import (
     IssueViewViewSet,
     GlobalViewViewSet,
@@ -10,6 +11,11 @@ from plane.app.views import (
 
 
 urlpatterns = [
+    path(
+        "workspaces/<str:slug>/issue-filter-options/",
+        IssueFilterOptionsEndpoint.as_view(),
+        name="issue-filter-options",
+    ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/views/",
         IssueViewViewSet.as_view(
