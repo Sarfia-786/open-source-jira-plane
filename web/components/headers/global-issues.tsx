@@ -1,3 +1,4 @@
+import { toggleFilter, effectiveDisplay } from "components/filters/presets";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -52,16 +53,7 @@ export const GlobalIssuesHeader: React.FC<Props> = observer((props) => {
   const handleFiltersUpdate = useCallback(
     (key: keyof IIssueFilterOptions, value: string | string[]) => {
       if (!workspaceSlug || !globalViewId) return;
-      const newValues = issueFilters?.filters?.[key] ?? [];
-
-      if (Array.isArray(value)) {
-        value.forEach((val) => {
-          if (!newValues.includes(val)) newValues.push(val);
-        });
-      } else {
-        if (issueFilters?.filters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-        else newValues.push(value);
-      }
+      const newValues = toggleFilter(issueFilters?.filters?.[key], value);
 
       updateFilters(
         workspaceSlug.toString(),
@@ -106,7 +98,14 @@ export const GlobalIssuesHeader: React.FC<Props> = observer((props) => {
 
   return (
     <>
-      <CreateUpdateWorkspaceViewModal isOpen={createViewModal} onClose={() => setCreateViewModal(false)} />
+      <CreateUpdateWorkspaceViewModal
+        preLoadedData={{
+          filters: issueFilters?.filters,
+          display_filters: effectiveDisplay(issueFilters?.displayFilters),
+        }}
+        isOpen={createViewModal}
+        onClose={() => setCreateViewModal(false)}
+      />
       <div className="relative z-10 flex h-[3.75rem] w-full items-center justify-between gap-x-2 gap-y-4 border-b border-custom-border-200 bg-custom-sidebar-background-100 p-4">
         <div className="relative flex gap-2">
           <SidebarHamburgerToggle />

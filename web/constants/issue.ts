@@ -1,3 +1,4 @@
+import { projectFilterKeys, workspaceFilterKeys } from "components/filters/presets";
 // icons
 import { Calendar, GanttChartSquare, Kanban, List, Sheet } from "lucide-react";
 // types
@@ -304,17 +305,7 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
   },
   my_issues: {
     spreadsheet: {
-      filters: [
-        "priority",
-        "state_group",
-        "labels",
-        "assignees",
-        "created_by",
-        "subscriber",
-        "project",
-        "start_date",
-        "target_date",
-      ],
+      filters: workspaceFilterKeys,
       display_properties: true,
       display_filters: {
         type: [null, "active", "backlog"],
@@ -325,30 +316,20 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
       },
     },
     list: {
-      filters: [
-        "priority",
-        "state_group",
-        "labels",
-        "assignees",
-        "created_by",
-        "subscriber",
-        "project",
-        "start_date",
-        "target_date",
-      ],
+      filters: workspaceFilterKeys,
       display_properties: true,
       display_filters: {
         type: [null, "active", "backlog"],
       },
       extra_options: {
-        access: false,
-        values: [],
+        access: true,
+        values: ["sub_issue"],
       },
     },
   },
   issues: {
     list: {
-      filters: ["priority", "state", "assignees", "mentions", "created_by", "labels", "start_date", "target_date"],
+      filters: projectFilterKeys,
       display_properties: true,
       display_filters: {
         group_by: ["state", "priority", "labels", "assignees", "created_by", null],
@@ -361,7 +342,7 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
       },
     },
     kanban: {
-      filters: ["priority", "state", "assignees", "mentions", "created_by", "labels", "start_date", "target_date"],
+      filters: projectFilterKeys,
       display_properties: true,
       display_filters: {
         group_by: ["state", "priority", "labels", "assignees", "created_by"],
@@ -375,7 +356,7 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
       },
     },
     calendar: {
-      filters: ["priority", "state", "assignees", "mentions", "created_by", "labels", "start_date"],
+      filters: projectFilterKeys,
       display_properties: true,
       display_filters: {
         type: [null, "active", "backlog"],
@@ -386,7 +367,7 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
       },
     },
     spreadsheet: {
-      filters: ["priority", "state", "assignees", "mentions", "created_by", "labels", "start_date", "target_date"],
+      filters: projectFilterKeys,
       display_properties: true,
       display_filters: {
         order_by: ["sort_order", "-created_at", "-updated_at", "start_date", "priority"],
@@ -398,7 +379,7 @@ export const ISSUE_DISPLAY_FILTERS_BY_LAYOUT: {
       },
     },
     gantt_chart: {
-      filters: ["priority", "state", "assignees", "mentions", "created_by", "labels", "start_date", "target_date"],
+      filters: projectFilterKeys,
       display_properties: false,
       display_filters: {
         order_by: ["sort_order", "-created_at", "-updated_at", "start_date", "priority"],
