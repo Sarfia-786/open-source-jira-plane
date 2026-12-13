@@ -36,36 +36,16 @@ def get_posthog_configuration():
 
 
 def get_email_configuration():
-    return get_configuration_value(
-        [
-            {
-                "key": "EMAIL_HOST",
-                "default": os.environ.get("EMAIL_HOST"),
-            },
-            {
-                "key": "EMAIL_HOST_USER",
-                "default": os.environ.get("EMAIL_HOST_USER"),
-            },
-            {
-                "key": "EMAIL_HOST_PASSWORD",
-                "default": os.environ.get("EMAIL_HOST_PASSWORD"),
-            },
-            {
-                "key": "EMAIL_PORT",
-                "default": os.environ.get("EMAIL_PORT", "587"),
-            },
-            {
-                "key": "EMAIL_USE_TLS",
-                "default": os.environ.get("EMAIL_USE_TLS", "1"),
-            },
-            {
-                "key": "EMAIL_FROM",
-                "default": os.environ.get(
-                    "EMAIL_FROM", "Open Source Jira Plane <noreply@example.com>"
-                ),
-            },
-        ]
+    names = (
+        "EMAIL_HOST",
+        "EMAIL_HOST_USER",
+        "EMAIL_HOST_PASSWORD",
+        "EMAIL_PORT",
+        "EMAIL_USE_TLS",
+        "EMAIL_FROM",
     )
+    values = resolve({key: SETTINGS[key].default for key in names})
+    return tuple(values[key] or "" for key in names)
 
 
 def email_codes_enabled():

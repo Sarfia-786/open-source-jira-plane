@@ -3,6 +3,8 @@
 ​
 Environment variables are distributed in various files. Please refer them carefully.
 
+Set up the first administrator at `/god-mode`. See the [God Mode guide](apps/admin/README.md) to change SMTP, OAuth, workspace creation and integration settings at runtime.
+
 ## {PROJECT_FOLDER}/.env
 
 File is available in the project root folder​
@@ -137,7 +139,7 @@ WEB_URL="http://localhost"
 
 These integrations are off by default. Set the backend variables in the API and worker environments. Set the `NEXT_PUBLIC_*` variables before building the applicable frontend image.
 
-- **PostHog** requires `POSTHOG_ENABLED=1`, `POSTHOG_API_KEY`, and `POSTHOG_HOST`. To enable tracking in Web as well, build it with `NEXT_PUBLIC_POSTHOG_ENABLED=1`. Use an explicit host for your PostHog instance or account.
+- **PostHog** requires `POSTHOG_ENABLED=1`, `POSTHOG_API_KEY`, and `POSTHOG_HOST`. The instance admin must also allow usage analytics in God Mode. To enable tracking in Web as well, build it with `NEXT_PUBLIC_POSTHOG_ENABLED=1`. Use an explicit host for your PostHog instance or account.
 - **Crisp** requires `NEXT_PUBLIC_CRISP_ID` in the Web build.
 - **Sentry** uses `SENTRY_DSN` for Django. For Web and Space, set `NEXT_PUBLIC_ENABLE_SENTRY=1` and provide `NEXT_PUBLIC_SENTRY_DSN` at build time. Next.js server initialization can use a separate `SENTRY_DSN`. Source-map uploads during native builds also require `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`.
 - **Scout APM** requires `SCOUT_MONITOR=1` and `SCOUT_KEY` in the Django production environment.

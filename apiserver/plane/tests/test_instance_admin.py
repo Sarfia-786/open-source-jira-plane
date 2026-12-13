@@ -12,7 +12,7 @@ from django.test import override_settings
 from rest_framework.test import APIClient, APITestCase, APITransactionTestCase
 
 from plane.bgtasks.magic_link_code_task import magic_link
-from plane.db.models import User, Workspace
+from plane.db.models import SocialLoginConnection, User, Workspace
 from plane.license.models import Instance, InstanceAdmin, InstanceConfiguration
 from plane.license.utils.instance_value import (
     get_email_configuration,
@@ -173,6 +173,23 @@ class InstanceTests(APITestCase):
         self.assertTrue(row.is_encrypted and row.is_managed)
         self.assertNotIn("test-only-password", row.value)
 
+    @override_settings(SKIP_ENV_VAR=False)
+    @patch.dict(os.environ, {**SMTP, "GITHUB_CLIENT_ID": "original"})
+    def test_secret_only_edits_keep_their_original_target(self):
+        self.save(
+            {"EMAIL_HOST_PASSWORD": "new-password", "GITHUB_CLIENT_SECRET": "new-key"}
+        )
+        with patch.dict(
+            os.environ, {"EMAIL_HOST": "other.example.org", "GITHUB_CLIENT_ID": "other"}
+        ):
+            self.assertEqual(
+                get_email_configuration()[:3],
+                ("mail.example.org", "mailer", "new-password"),
+            )
+            self.assertEqual(
+                self.client.get("/api/configs/").json()["github_client_id"], "original"
+            )
+
     @patch("plane.license.api.views.instance.get_connection")
     @patch("plane.bgtasks.magic_link_code_task.get_connection")
     def test_worker_and_smtp_check_use_latest_credentials(self, worker, check):
@@ -286,6 +303,62 @@ class InstanceTests(APITestCase):
         self.assertIsNone(self.client.get("/api/configs/").json()["github_client_id"])
         self.assertEqual(login("google", "g-client").status_code, 400)
 
+    @patch("plane.app.views.oauth.auth_events.delay")
+    @patch("plane.app.views.oauth.id_token.verify_oauth2_token")
+    def test_google_registration_follows_saved_signup_policy(self, verify, events):
+        self.save({"GOOGLE_CLIENT_ID": "google-web", "ENABLE_SIGNUP": "0"})
+        email = "new@example.org"
+        verify.return_value = {"email": email, "email_verified": True}
+        payload = {
+            "medium": "google",
+            "clientId": "google-web",
+            "credential": "test-google-credential",
+        }
+        guest = APIClient()
+        self.assertEqual(
+            guest.post("/api/social-auth/", payload, format="json").status_code, 400
+        )
+        self.save({"ENABLE_SIGNUP": "1"})
+        verify.return_value["email_verified"] = False
+        self.assertIn(
+            guest.post("/api/social-auth/", payload, format="json").status_code,
+            (401, 403),
+        )
+        self.assertFalse(User.objects.filter(email=email).exists())
+        verify.return_value["email_verified"] = True
+        self.assertEqual(
+            guest.post("/api/social-auth/", payload, format="json").status_code, 201
+        )
+        user = User.objects.get(email=email)
+        self.assertTrue(user.is_email_verified)
+        self.assertIsNone(SocialLoginConnection.objects.get(user=user).token_data)
+        events.assert_called_once()
+
+    @patch("plane.app.views.oauth.requests.get")
+    @patch("plane.app.views.oauth.requests.post")
+    def test_github_requires_a_verified_primary_email_and_an_active_user(
+        self, exchange, fetch
+    ):
+        self.save({"GITHUB_CLIENT_ID": "project", "GITHUB_CLIENT_SECRET": "private"})
+        exchange.return_value.json.return_value = {"access_token": "test-token"}
+        payload = {"medium": "github", "clientId": "project", "credential": "code"}
+        email = self.member.email
+        self.member.is_active = False
+        self.member.save()
+        for verified, expected in [(False, 400), (True, 403)]:
+            fetch.return_value.json.side_effect = [
+                {"email": email},
+                [{"email": email, "verified": verified, "primary": True}],
+            ]
+            self.assertEqual(
+                self.client.post(
+                    "/api/social-auth/", payload, format="json"
+                ).status_code,
+                expected,
+            )
+        self.member.refresh_from_db()
+        self.assertFalse(self.member.is_active)
+
     def test_workspace_policy_applies_to_ui_status_and_creation(self):
         self.save({"WORKSPACE_CREATION": "admins"})
         data = {"name": "Team", "slug": "team"}
@@ -315,6 +388,32 @@ class InstanceTests(APITestCase):
         self.member.save()
         result = self.client.post("/api/workspaces/", data)
         self.assertEqual(result.status_code, 201, result.content[:200])
+
+    def test_allowlist_requires_verification_after_changing_email(self):
+        self.save(
+            {
+                "WORKSPACE_CREATION": "allowlist",
+                "WORKSPACE_CREATION_ALLOWLIST": "allowed@example.org",
+            }
+        )
+        self.member.is_email_verified = True
+        self.member.save()
+        self.client.force_authenticate(self.member)
+        response = self.client.patch(
+            "/api/users/me/",
+            {"email": "allowed@example.org", "is_email_verified": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.email, "allowed@example.org")
+        self.assertFalse(self.member.is_email_verified)
+        self.assertEqual(
+            self.client.post(
+                "/api/workspaces/", {"name": "Test", "slug": "test"}
+            ).status_code,
+            403,
+        )
 
     @override_settings(POSTHOG_ENABLED=True)
     @patch.dict(

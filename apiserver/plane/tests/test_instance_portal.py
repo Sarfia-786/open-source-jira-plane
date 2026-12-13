@@ -2,10 +2,12 @@
 
 import os
 import re
+from base64 import b64encode
 from io import StringIO
 from socketserver import StreamRequestHandler, TCPServer
 from threading import Thread
 from unittest import skipUnless
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.core.management import call_command
@@ -21,8 +23,21 @@ class Relay(StreamRequestHandler):
     def handle(self):
         self.connection.settimeout(5)
         self.wfile.write(b"220 Local test relay\r\n")
-        self.server.commands.append(self.rfile.readline().strip())
-        self.wfile.write(b"221 Bye\r\n")
+        while line := self.rfile.readline(1024):
+            command = line.split(b" ", 1)[0].strip().lower()
+            self.server.commands.append(command)
+            if command == b"quit":
+                self.wfile.write(b"221 Bye\r\n")
+                return
+            if command == b"ehlo":
+                self.wfile.write(b"250-test.example.org\r\n250 AUTH PLAIN\r\n")
+            elif line.strip() == b"AUTH PLAIN " + b64encode(
+                b"\0mailer\0test-relay-password"
+            ):
+                self.wfile.write(b"235 Authenticated\r\n")
+            else:
+                self.wfile.write(b"535 Rejected\r\n")
+                return
 
 
 @skipUnless(WEB, "Set PLANE_TEST_WEB_URL to a local production Web build.")
@@ -44,6 +59,20 @@ class PortalTests(LiveServerTestCase):
         response = route.fetch(url=self.live_server_url + path)
         route.fulfill(response=response)
 
+    @patch.dict(
+        os.environ,
+        {
+            "EMAIL_HOST": "",
+            "EMAIL_HOST_USER": "",
+            "EMAIL_HOST_PASSWORD": "",
+            "ENABLE_MAGIC_LINK_LOGIN": "0",
+            "GITHUB_CLIENT_ID": "",
+            "GITHUB_CLIENT_SECRET": "",
+            "GOOGLE_CLIENT_ID": "",
+            "WORKSPACE_CREATION": "all",
+            "GITHUB_APP_NAME": "",
+        },
+    )
     def test_first_admin_to_live_settings(self):
         from playwright.sync_api import expect, sync_playwright
 
@@ -90,15 +119,21 @@ class PortalTests(LiveServerTestCase):
             page.get_by_label("SMTP port").fill(str(relay.server_address[1]))
             page.get_by_label("Use STARTTLS").uncheck()
             page.get_by_label("Sender address").fill("help@example.org")
-            page.get_by_label("Username").fill("")
-            clear = page.get_by_label("Remove saved SMTP password")
-            if clear.count():
-                clear.check()
             save()
             button("Check connection").click()
             expect(page.get_by_role("status")).to_contain_text("Connected")
             self.assertEqual(relay.commands, [b"quit"])
+
+            # Switch the same running connection check from relay to authenticated SMTP.
+            page.get_by_label("Username").fill("mailer")
+            page.get_by_label("SMTP password", exact=True).fill("test-relay-password")
+            save()
+            button("Check connection").click()
+            expect(page.get_by_role("status")).to_contain_text("Connected")
+            self.assertEqual(relay.commands, [b"quit", b"ehlo", b"auth", b"quit"])
             page.reload()
+            expect(page.get_by_label("SMTP password", exact=True)).to_have_value("")
+            expect(page.get_by_label("Remove saved SMTP password")).to_be_visible()
             expect(page.get_by_label("SMTP host")).to_have_value("127.0.0.1")
 
             navigate("Sign-in and OAuth")
@@ -132,14 +167,24 @@ class PortalTests(LiveServerTestCase):
             navigate("Environment")
             page.get_by_label("GitHub app name").fill("northwind-app")
             save()
-            self.assertEqual(errors, [])
 
             guest = browser.new_page()
             guest.route("**/*", self.proxy)
-            guest.goto(WEB + "/")
+            for path in ("/", "/accounts/sign-up"):
+                guest.goto(WEB + path)
+                expect(
+                    guest.locator('a[href^="https://github.com/login/oauth/authorize"]')
+                ).to_have_attribute("href", re.compile("client_id=demo-github"))
+            navigate("Sign-in and OAuth")
+            page.get_by_label("GitHub client ID").fill("")
+            page.get_by_label("Remove saved GitHub client secret").check()
+            save()
+            guest.reload()
+            expect(guest.get_by_role("button", name="Create account")).to_be_visible()
             expect(
                 guest.locator('a[href^="https://github.com/login/oauth/authorize"]')
-            ).to_have_attribute("href", re.compile("client_id=demo-github"))
+            ).to_have_count(0)
+            self.assertEqual(errors, [])
             browser.close()
 
         self.assertFalse(Instance.objects.get().is_telemetry_enabled)

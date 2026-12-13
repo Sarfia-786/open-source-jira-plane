@@ -164,6 +164,13 @@ def save_settings(data):
         keys.discard("ENABLE_MAGIC_LINK_LOGIN")
     previous = resolve({k: SETTINGS[k].default for k in keys}, reveal=False)
     _validate_group(changes, previous)
+    # A later environment change must not send a managed credential to
+    # another server or pair it with a different OAuth client.
+    if changes.get("EMAIL_HOST_PASSWORD"):
+        for name in ("EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_PORT", "EMAIL_USE_TLS"):
+            changes.setdefault(name, previous[name])
+    if changes.get("GITHUB_CLIENT_SECRET"):
+        changes.setdefault("GITHUB_CLIENT_ID", previous["GITHUB_CLIENT_ID"])
     for key, value in changes.items():
         InstanceConfiguration.objects.update_or_create(
             key=key, defaults={**stored_fields(key, value), "is_managed": True}

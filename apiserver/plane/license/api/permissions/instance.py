@@ -27,7 +27,7 @@ def can_create_workspace(user):
     return (
         policy == "allowlist"
         and user.is_email_verified
-        and user.email.lower() in allowed
+        and (user.email or "").lower() in allowed
     )
 
 

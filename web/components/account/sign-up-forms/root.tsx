@@ -22,7 +22,7 @@ export enum ESignUpSteps {
   OPTIONAL_SET_PASSWORD = "OPTIONAL_SET_PASSWORD",
 }
 
-const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL];
+const OAUTH_ENABLED_STEPS = [ESignUpSteps.EMAIL, ESignUpSteps.PASSWORD];
 
 export const SignUpRoot = observer(() => {
   // states

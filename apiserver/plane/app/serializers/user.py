@@ -8,6 +8,15 @@ from plane.license.models import InstanceAdmin, Instance
 
 
 class UserSerializer(BaseSerializer):
+    def validate_email(self, value):
+        return serializers.EmailField(max_length=255).run_validation(value).lower()
+
+    def update(self, instance, validated_data):
+        # Workspace creation allowlists require proof of the current address.
+        if "email" in validated_data and validated_data["email"] != instance.email:
+            validated_data["is_email_verified"] = False
+        return super().update(instance, validated_data)
+
     class Meta:
         model = User
         fields = "__all__"
