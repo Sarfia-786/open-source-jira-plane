@@ -3,7 +3,7 @@ WORKDIR /src
 COPY apps/proxy/go.mod apps/proxy/main.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /plane-proxy .
 
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 RUN apk add --no-cache libc6-compat
 # Set working directory
 WORKDIR /app
@@ -17,7 +17,7 @@ RUN turbo prune --scope=app --scope=plane-deploy --docker
 CMD tree -I node_modules/
 
 # Add lockfile and package.json's of isolated subworkspace
-FROM node:18-alpine AS installer
+FROM node:22-alpine AS installer
 
 RUN apk add --no-cache libc6-compat
 WORKDIR /app

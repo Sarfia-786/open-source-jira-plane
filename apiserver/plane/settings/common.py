@@ -310,6 +310,12 @@ if SENTRY_DSN.startswith("https://"):
 
 
 # Application Envs
+# Public HTTPS authorities for administrator-approved Jira installations.
+JIRA_IMPORT_ALLOWED_HOSTS = {
+    host.strip().lower()
+    for host in os.environ.get("JIRA_IMPORT_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+}
 PROXY_BASE_URL = os.environ.get("PROXY_BASE_URL", False)  # For External
 
 FILE_SIZE_LIMIT = int(os.environ.get("FILE_SIZE_LIMIT", 5242880))
