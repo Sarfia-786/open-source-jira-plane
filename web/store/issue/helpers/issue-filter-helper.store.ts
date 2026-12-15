@@ -1,3 +1,4 @@
+import { filterParams, normalizeFilters } from "components/filters/presets";
 import isEmpty from "lodash/isEmpty";
 // types
 import {
@@ -65,19 +66,8 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
     displayFilters: IIssueDisplayFilterOptions,
     acceptableParamsByLayout: TIssueParams[]
   ) => {
-    const computedFilters: Partial<Record<TIssueParams, undefined | string[] | boolean | string>> = {
-      // issue filters
-      priority: filters?.priority || undefined,
-      state_group: filters?.state_group || undefined,
-      state: filters?.state || undefined,
-      assignees: filters?.assignees || undefined,
-      mentions: filters?.mentions || undefined,
-      created_by: filters?.created_by || undefined,
-      labels: filters?.labels || undefined,
-      start_date: filters?.start_date || undefined,
-      target_date: filters?.target_date || undefined,
-      project: filters.project || undefined,
-      subscriber: filters.subscriber || undefined,
+    const computedFilters: Partial<Record<TIssueParams, boolean | string>> = {
+      ...filterParams(filters),
       // display filters
       type: displayFilters?.type || undefined,
       sub_issue: displayFilters?.sub_issue ?? true,
@@ -86,9 +76,8 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
     const issueFiltersParams: Partial<Record<TIssueParams, boolean | string>> = {};
     Object.keys(computedFilters).forEach((key) => {
       const _key = key as TIssueParams;
-      const _value: string | boolean | string[] | undefined = computedFilters[_key];
-      if (_value != undefined && acceptableParamsByLayout.includes(_key))
-        issueFiltersParams[_key] = Array.isArray(_value) ? _value.join(",") : _value;
+      const _value = computedFilters[_key];
+      if (_value != undefined && acceptableParamsByLayout.includes(_key)) issueFiltersParams[_key] = _value;
     });
 
     return issueFiltersParams;
@@ -99,19 +88,7 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
    * @param {IIssueFilterOptions} filters
    * @returns {IIssueFilterOptions}
    */
-  computedFilters = (filters: IIssueFilterOptions): IIssueFilterOptions => ({
-    priority: filters?.priority || null,
-    state: filters?.state || null,
-    state_group: filters?.state_group || null,
-    assignees: filters?.assignees || null,
-    mentions: filters?.mentions || null,
-    created_by: filters?.created_by || null,
-    labels: filters?.labels || null,
-    start_date: filters?.start_date || null,
-    target_date: filters?.target_date || null,
-    project: filters?.project || null,
-    subscriber: filters?.subscriber || null,
-  });
+  computedFilters = normalizeFilters;
 
   /**
    * This PR is to get the filters of the fixed global views
@@ -167,7 +144,7 @@ export class IssueFilterHelperStore implements IIssueFilterHelperStore {
       group_by: filters?.group_by || null,
       sub_group_by: filters?.sub_group_by || null,
       type: filters?.type || null,
-      sub_issue: filters?.sub_issue || false,
+      sub_issue: filters?.sub_issue ?? (filters?.layout !== "spreadsheet"),
       show_empty_groups: filters?.show_empty_groups || false,
     };
   };
