@@ -10,12 +10,18 @@ from plane.license.models import InstanceAdmin, Instance
 class UserSerializer(BaseSerializer):
     class Meta:
         model = User
-        fields = "__all__"
+        exclude = ("password", "token", "groups", "user_permissions")
         read_only_fields = [
             "id",
             "created_at",
             "updated_at",
             "is_superuser",
+            "email",
+            "is_active",
+            "is_managed",
+            "is_password_expired",
+            "last_login",
+            "last_login_medium",
             "is_staff",
             "last_active",
             "last_login_time",
@@ -29,7 +35,6 @@ class UserSerializer(BaseSerializer):
             "is_password_autoset",
             "is_email_verified",
         ]
-        extra_kwargs = {"password": {"write_only": True}}
 
         # If the user has already filled first name or last name then he is onboarded
         def get_is_onboarded(self, obj):
@@ -171,9 +176,9 @@ class ChangePasswordSerializer(serializers.Serializer):
     """
     Serializer for password change endpoint.
     """
-    old_password = serializers.CharField(required=True)
-    new_password = serializers.CharField(required=True, min_length=8)
-    confirm_password = serializers.CharField(required=True, min_length=8)
+    old_password = serializers.CharField(trim_whitespace=False, required=True)
+    new_password = serializers.CharField(trim_whitespace=False, required=True, min_length=8)
+    confirm_password = serializers.CharField(trim_whitespace=False, required=True, min_length=8)
 
     def validate(self, data):
         if data.get("old_password") == data.get("new_password"):
@@ -196,4 +201,4 @@ class ResetPasswordSerializer(serializers.Serializer):
     Serializer for password change endpoint.
     """
 
-    new_password = serializers.CharField(required=True, min_length=8)
+    new_password = serializers.CharField(trim_whitespace=False, required=True, min_length=8)

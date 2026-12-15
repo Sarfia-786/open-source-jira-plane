@@ -55,6 +55,11 @@ class ManifestTests(unittest.TestCase):
                             " AS " + build["target"] + "\n", (context / "Dockerfile").read_text()
                         )
                 if not aio:
+                    self.assertEqual(services["proxy"]["build"]["target"], "proxy")
+                    self.assertEqual(
+                        services["proxy"]["environment"]["STORAGE_UPSTREAM"],
+                        services["api"]["environment"]["AWS_S3_ENDPOINT_URL"],
+                    )
                     self.assertEqual(
                         services["api"]["environment"]["AWS_SECRET_ACCESS_KEY"],
                         services["minio"]["environment"]["MINIO_ROOT_PASSWORD"],

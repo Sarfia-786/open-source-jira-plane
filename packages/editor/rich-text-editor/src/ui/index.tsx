@@ -1,4 +1,5 @@
 "use client";
+import type { EditorHandle } from "@plane/editor-core";
 import {
   DeleteImage,
   EditorContainer,
@@ -39,11 +40,6 @@ export type IRichTextEditor = {
 
 export interface RichTextEditorProps extends IRichTextEditor {
   forwardedRef?: React.Ref<EditorHandle>;
-}
-
-interface EditorHandle {
-  clearEditor: () => void;
-  setEditorValue: (content: string) => void;
 }
 
 const RichTextEditor = ({

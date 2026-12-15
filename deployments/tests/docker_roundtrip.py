@@ -59,6 +59,11 @@ def main():
             )
             if phase == "seed":
                 cli(home, "backup", root / "backup")
+        except subprocess.CalledProcessError:
+            # Record readiness/exit status without dumping configuration or keys.
+            if (home / "plane.env").is_file():
+                cli(home, "ps")
+            raise
         finally:
             if (home / "plane.env").is_file():
                 cli(home, "down")
