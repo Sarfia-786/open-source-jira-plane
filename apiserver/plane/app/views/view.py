@@ -35,6 +35,9 @@ from plane.app.permissions import (
 )
 from plane.db.models import (
     Workspace,
+    State,
+    Cycle,
+    Module,
     GlobalView,
     IssueView,
     Issue,
@@ -44,8 +47,32 @@ from plane.db.models import (
     IssueAttachment,
     IssueSubscriber,
 )
-from plane.utils.issue_filters import issue_filters
+from plane.utils.issue_filters import issue_filters, normalize_filters
 from plane.utils.grouper import group_results
+
+
+class IssueFilterOptionsEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceEntityPermission]
+
+    def get(self, request, slug):
+        scope = {
+            "workspace__slug": slug,
+            "project__project_projectmember__member": request.user,
+            "project__project_projectmember__is_active": True,
+        }
+        if "project" in request.query_params:
+            scope["project_id__in"] = normalize_filters(request.query_params).get("project", [])
+
+        def options(model):
+            return model.objects.filter(**scope).order_by(
+                "project__identifier", "name", "id"
+            ).values("id", "name", "project_id", "project__identifier")
+
+        return Response({
+            "state": options(State),
+            "cycle": options(Cycle),
+            "module": options(Module),
+        })
 
 
 class GlobalViewViewSet(BaseViewSet):
@@ -121,7 +148,11 @@ class GlobalViewIssuesViewSet(BaseViewSet):
         issue_queryset = (
             self.get_queryset()
             .filter(**filters)
-            .filter(project__project_projectmember__member=self.request.user)
+            .filter(
+                project__project_projectmember__member=self.request.user,
+                project__project_projectmember__is_active=True,
+            )
+            .distinct()
             .annotate(cycle_id=F("issue_cycle__cycle_id"))
             .annotate(
                 link_count=IssueLink.objects.filter(issue=OuterRef("id"))

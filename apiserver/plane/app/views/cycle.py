@@ -56,7 +56,7 @@ from plane.db.models import (
     IssueSubscriber,
 )
 from plane.bgtasks.issue_activites_task import issue_activity
-from plane.utils.issue_filters import issue_filters
+from plane.utils.issue_filters import issue_filters, normalize_filters
 from plane.utils.analytics_plot import burndown_plot
 
 
@@ -520,6 +520,7 @@ class CycleIssueViewSet(WebhookMixin, BaseViewSet):
             .prefetch_related("assignees", "labels", "issue_module__module")
             .order_by(order_by)
             .filter(**filters)
+            .distinct()
             .annotate(cycle_id=F("issue_cycle__cycle_id"))
             .annotate(
                 link_count=IssueLink.objects.filter(issue=OuterRef("id"))
@@ -936,9 +937,8 @@ class CycleUserPropertiesEndpoint(BaseAPIView):
             workspace__slug=slug,
         )
 
-        cycle_properties.filters = request.data.get(
-            "filters", cycle_properties.filters
-        )
+        if "filters" in request.data:
+            cycle_properties.filters = normalize_filters(request.data["filters"])
         cycle_properties.display_filters = request.data.get(
             "display_filters", cycle_properties.display_filters
         )

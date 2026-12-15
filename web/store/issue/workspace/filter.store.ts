@@ -1,3 +1,4 @@
+import { applyPreset, FilterPreset } from "components/filters/presets";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import isEmpty from "lodash/isEmpty";
 import set from "lodash/set";
@@ -31,7 +32,7 @@ export interface IWorkspaceIssuesFilter {
   issueFilters: IIssueFilters | undefined;
   appliedFilters: Partial<Record<TIssueParams, string | boolean>> | undefined;
   // fetch action
-  fetchFilters: (workspaceSlug: string, viewId: string) => Promise<void>;
+  fetchFilters: (workspaceSlug: string, viewId: string, preset?: FilterPreset) => Promise<void>;
   updateFilters: (
     workspaceSlug: string,
     projectId: string | undefined,
@@ -114,7 +115,7 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
     return this.getAppliedFilters(viewId);
   }
 
-  fetchFilters = async (workspaceSlug: string, viewId: TWorkspaceFilters) => {
+  fetchFilters = async (workspaceSlug: string, viewId: TWorkspaceFilters, preset?: FilterPreset) => {
     try {
       let filters: IIssueFilterOptions;
       let displayFilters: IIssueDisplayFilterOptions;
@@ -132,7 +133,8 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
         sub_group_by: _filters?.kanban_filters?.sub_group_by || [],
       };
 
-      if (["all-issues", "assigned", "created", "subscribed"].includes(viewId)) {
+      const staticView = ["all-issues", "assigned", "created", "subscribed"].includes(viewId);
+      if (staticView) {
         const currentUserId = this.rootIssueStore.currentUserId;
         filters = this.getComputedFiltersBasedOnViews(currentUserId, viewId as TStaticViewTypes);
       } else {
@@ -142,9 +144,10 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
         displayProperties = this.computedDisplayProperties(_filters?.display_properties);
       }
 
+      const selected = applyPreset(preset, filters, displayFilters, staticView);
       runInAction(() => {
-        set(this.filters, [viewId, "filters"], filters);
-        set(this.filters, [viewId, "displayFilters"], displayFilters);
+        set(this.filters, [viewId, "filters"], selected.filters);
+        set(this.filters, [viewId, "displayFilters"], selected.display);
         set(this.filters, [viewId, "displayProperties"], displayProperties);
         set(this.filters, [viewId, "kanbanFilters"], kanbanFilters);
       });

@@ -1,3 +1,4 @@
+import { applyPreset, FilterPreset } from "components/filters/presets";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import isEmpty from "lodash/isEmpty";
 import set from "lodash/set";
@@ -29,7 +30,7 @@ export interface ICycleIssuesFilter {
   issueFilters: IIssueFilters | undefined;
   appliedFilters: Partial<Record<TIssueParams, string | boolean>> | undefined;
   // action
-  fetchFilters: (workspaceSlug: string, projectId: string, cycleId: string) => Promise<void>;
+  fetchFilters: (workspaceSlug: string, projectId: string, cycleId: string, preset?: FilterPreset) => Promise<void>;
   updateFilters: (
     workspaceSlug: string,
     projectId: string,
@@ -95,7 +96,7 @@ export class CycleIssuesFilter extends IssueFilterHelperStore implements ICycleI
     return filteredRouteParams;
   }
 
-  fetchFilters = async (workspaceSlug: string, projectId: string, cycleId: string) => {
+  fetchFilters = async (workspaceSlug: string, projectId: string, cycleId: string, preset?: FilterPreset) => {
     try {
       const _filters = await this.issueFilterService.fetchCycleIssueFilters(workspaceSlug, projectId, cycleId);
 
@@ -120,9 +121,10 @@ export class CycleIssuesFilter extends IssueFilterHelperStore implements ICycleI
         kanbanFilters.sub_group_by = _kanbanFilters?.kanban_filters?.sub_group_by || [];
       }
 
+      const selected = applyPreset(preset, filters, displayFilters);
       runInAction(() => {
-        set(this.filters, [cycleId, "filters"], filters);
-        set(this.filters, [cycleId, "displayFilters"], displayFilters);
+        set(this.filters, [cycleId, "filters"], selected.filters);
+        set(this.filters, [cycleId, "displayFilters"], selected.display);
         set(this.filters, [cycleId, "displayProperties"], displayProperties);
         set(this.filters, [cycleId, "kanbanFilters"], kanbanFilters);
       });

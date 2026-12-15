@@ -1,4 +1,16 @@
+export type TAnalyticsChartType = "bar" | "line" | "area" | "pie" | "donut";
+
+export interface IAnalyticsBucket {
+  key: string;
+  label: string;
+  color: string | null;
+}
+
 export interface IAnalyticsResponse {
+  chart_type: TAnalyticsChartType;
+  dimensions: IAnalyticsBucket[];
+  groups: IAnalyticsBucket[];
+  totals: Record<string, number>;
   total: number;
   distribution: IAnalyticsData;
   extras: {
@@ -50,6 +62,7 @@ export interface IAnalyticsStateDetails {
 }
 
 export type TXAxisValues =
+  | "project_id"
   | "state_id"
   | "state__group"
   | "labels__id"
@@ -66,6 +79,7 @@ export type TXAxisValues =
 export type TYAxisValues = "issue_count" | "estimate";
 
 export interface IAnalyticsParams {
+  chart_type?: TAnalyticsChartType;
   x_axis: TXAxisValues;
   y_axis: TYAxisValues;
   segment?: TXAxisValues | null;
@@ -79,12 +93,7 @@ export interface ISaveAnalyticsFormData {
   description: string;
   query_dict: IExportAnalyticsFormData;
 }
-export interface IExportAnalyticsFormData {
-  x_axis: TXAxisValues;
-  y_axis: TYAxisValues;
-  segment?: TXAxisValues | null;
-  project?: string[];
-}
+export type IExportAnalyticsFormData = IAnalyticsParams;
 
 export interface IDefaultAnalyticsUser {
   assignees__avatar: string | null;

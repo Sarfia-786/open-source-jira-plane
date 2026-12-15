@@ -43,7 +43,6 @@ class FileService extends APIService {
     this.cancelSource = axios.CancelToken.source();
     return this.post(`/api/workspaces/${workspaceSlug}/file-assets/`, file, {
       headers: {
-        ...this.getHeaders(),
         "Content-Type": "multipart/form-data",
       },
       cancelToken: this.cancelSource.token,
@@ -116,10 +115,7 @@ class FileService extends APIService {
   }
 
   async restoreImage(assetUrlWithWorkspaceId: string): Promise<any> {
-    return this.post(`/api/workspaces/file-assets/${assetUrlWithWorkspaceId}/restore/`, {
-      headers: this.getHeaders(),
-      "Content-Type": "application/json",
-    })
+    return this.post(`/api/workspaces/file-assets/${assetUrlWithWorkspaceId}/restore/`)
       .then((response) => response?.status)
       .catch((error) => {
         throw error?.response?.data;

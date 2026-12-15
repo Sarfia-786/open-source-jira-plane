@@ -1,4 +1,5 @@
 from .base import BaseModel
+from .ai import AIProviderSetting
 
 from .user import User
 
@@ -92,3 +93,4 @@ from .exporter import ExporterHistory
 from .webhook import Webhook, WebhookLog
 
 from .dashboard import Dashboard, DashboardWidget, Widget
+from .home import HomePreference, QuickLink, RecentVisit, Sticky, HomeDraft

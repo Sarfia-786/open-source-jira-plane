@@ -99,6 +99,7 @@ export const IssueAttachmentRoot: FC<TIssueAttachmentRoot> = (props) => {
       <h3 className="text-lg">Attachments</h3>
       <div className="grid  grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <IssueAttachmentUpload
+          issueId={issueId}
           workspaceSlug={workspaceSlug}
           disabled={disabled}
           handleAttachmentOperations={handleAttachmentOperations}

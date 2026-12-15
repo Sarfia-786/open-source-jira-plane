@@ -1,30 +1,27 @@
-from .base import BaseSerializer
+import json
+
+from django.core.serializers.json import DjangoJSONEncoder
+
 from plane.db.models import AnalyticView
-from plane.utils.issue_filters import issue_filters
+from plane.utils.analytics import chart_filters, chart_params
+
+from .base import BaseSerializer
 
 
 class AnalyticViewSerializer(BaseSerializer):
     class Meta:
         model = AnalyticView
         fields = "__all__"
-        read_only_fields = [
-            "workspace",
-            "query",
-        ]
+        read_only_fields = ["workspace", "query"]
 
-    def create(self, validated_data):
-        query_params = validated_data.get("query_dict", {})
-        if bool(query_params):
-            validated_data["query"] = issue_filters(query_params, "POST")
-        else:
-            validated_data["query"] = {}
-        return AnalyticView.objects.create(**validated_data)
-
-    def update(self, instance, validated_data):
-        query_params = validated_data.get("query_data", {})
-        if bool(query_params):
-            validated_data["query"] = issue_filters(query_params, "POST")
-        else:
-            validated_data["query"] = {}
-        validated_data["query"] = issue_filters(query_params, "PATCH")
-        return super().update(instance, validated_data)
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is None or "query_dict" in attrs:
+            params = chart_params(attrs.get("query_dict", {}))
+            attrs["query_dict"] = params
+            # Keep the legacy JSON field. Replay uses current permissions and
+            # validated query_dict rather than trusting stored ORM lookups.
+            attrs["query"] = json.loads(
+                json.dumps(chart_filters(params), cls=DjangoJSONEncoder)
+            )
+        return attrs

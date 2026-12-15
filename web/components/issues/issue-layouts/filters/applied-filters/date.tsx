@@ -16,7 +16,7 @@ export const AppliedDateFilters: React.FC<Props> = observer((props) => {
   const { handleRemove, values } = props;
 
   const getDateLabel = (value: string): string => {
-    let dateLabel = "";
+    let dateLabel = value;
 
     const dateDetails = DATE_FILTER_OPTIONS.find((d) => d.value === value);
 
@@ -24,6 +24,7 @@ export const AppliedDateFilters: React.FC<Props> = observer((props) => {
     else {
       const dateParts = value.split(";");
 
+      if (dateParts.length === 1) dateLabel = renderFormattedDate(value) ?? value;
       if (dateParts.length === 2) {
         const [date, time] = dateParts;
 

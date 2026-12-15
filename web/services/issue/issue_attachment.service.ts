@@ -20,7 +20,6 @@ export class IssueAttachmentService extends APIService {
       file,
       {
         headers: {
-          ...this.getHeaders(),
           "Content-Type": "multipart/form-data",
         },
       }

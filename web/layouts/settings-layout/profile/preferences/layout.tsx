@@ -37,6 +37,10 @@ export const ProfilePreferenceSettingsLayout: FC<IProfilePreferenceSettingsLayou
         label: "Email",
         href: `/profile/preferences/email`,
       },
+      {
+        label: "AI assistant",
+        href: `/profile/preferences/ai`,
+      },
     ];
 
   return (

@@ -191,6 +191,36 @@ class IntakeTests(APITestCase):
         self.assertEqual(response["total_estimates"], 3)
         self.assertEqual(response["assignees"][0]["id"], str(self.user.pk))
 
+    def test_mixed_and_empty_board_metrics(self):
+        entry = self.submit()
+        active = Issue.objects.create(
+            project=self.project, name="Active", state=self.ready, estimate_point=2
+        )
+        Issue.objects.filter(pk=entry.issue_id).update(state=self.ready, estimate_point=3)
+        empty = Cycle.objects.create(
+            project=self.project, name="Empty", owned_by=self.user
+        )
+        module = Module.objects.create(project=self.project, name="Mixed")
+        for issue in (active, entry.issue):
+            CycleIssue.objects.create(project=self.project, issue=issue, cycle=self.cycle)
+            ModuleIssue.objects.create(project=self.project, issue=issue, module=module)
+
+        for accepted, total, points in ((False, 1, 2), (True, 2, 5)):
+            if accepted:
+                self.decide(entry, {"status": 1})
+            response = self.client.get(self.path + "cycles/")
+            self.assertEqual(response.status_code, 200)
+            cycles = {row["id"]: row for row in response.json()}
+            self.assertEqual(cycles[str(empty.pk)]["total_issues"], 0)
+            cycle = cycles[str(self.cycle.pk)]
+            self.assertEqual(cycle["total_estimates"], points)
+            response = self.client.get(self.path + "modules/")
+            self.assertEqual(response.status_code, 200)
+            for row in (cycle, response.json()[0]):
+                self.assertEqual(row["total_issues"], total)
+                self.assertEqual(row["unstarted_issues"], total)
+                self.assertEqual(row["completed_issues"], 0)
+
     def test_non_members_cannot_accept_their_own_requests(self):
         entry = self.submit()
         ProjectMember.objects.filter(

@@ -1,115 +1,59 @@
-# Third Party imports
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
-# Module imports
-from plane.db.models import WorkspaceMember
+from plane.db.models.workspace import WorkspaceMember, WorkspaceRole
 
 
-# Permission Mappings
-Owner = 20
-Admin = 15
-Member = 10
-Guest = 5
-
-
-# TODO: Move the below logic to python match - python v3.10
-class WorkSpaceBasePermission(BasePermission):
-    def has_permission(self, request, view):
-        # allow anyone to create a workspace
-        if request.user.is_anonymous:
-            return False
-
-        if request.method == "POST":
-            return True
-
-        ## Safe Methods
-        if request.method in SAFE_METHODS:
-            return True
-
-        # allow only admins and owners to update the workspace settings
-        if request.method in ["PUT", "PATCH"]:
-            return WorkspaceMember.objects.filter(
-                member=request.user,
-                workspace__slug=view.workspace_slug,
-                role__in=[Owner, Admin],
-                is_active=True,
-            ).exists()
-
-        # allow only owner to delete the workspace
-        if request.method == "DELETE":
-            return WorkspaceMember.objects.filter(
-                member=request.user,
-                workspace__slug=view.workspace_slug,
-                role=Owner,
-                is_active=True,
-            ).exists()
-
-
-class WorkspaceOwnerPermission(BasePermission):
-    def has_permission(self, request, view):
-        if request.user.is_anonymous:
-            return False
-
-        return WorkspaceMember.objects.filter(
-            workspace__slug=view.workspace_slug,
-            member=request.user,
-            role=Owner,
-        ).exists()
-
-
-class WorkSpaceAdminPermission(BasePermission):
-    def has_permission(self, request, view):
-        if request.user.is_anonymous:
-            return False
-
-        return WorkspaceMember.objects.filter(
-            member=request.user,
-            workspace__slug=view.workspace_slug,
-            role__in=[Owner, Admin],
-            is_active=True,
-        ).exists()
-
-
-class WorkspaceEntityPermission(BasePermission):
-    def has_permission(self, request, view):
-        if request.user.is_anonymous:
-            return False
-
-        ## Safe Methods -> Handle the filtering logic in queryset
-        if request.method in SAFE_METHODS:
-            return WorkspaceMember.objects.filter(
-                workspace__slug=view.workspace_slug,
-                member=request.user,
-                is_active=True,
-            ).exists()
-
-        return WorkspaceMember.objects.filter(
-            member=request.user,
-            workspace__slug=view.workspace_slug,
-            role__in=[Owner, Admin],
-            is_active=True,
-        ).exists()
+def has_workspace_role(
+    request, view, *, roles=WorkspaceRole.values, owner=False
+):
+    if not request.user.is_authenticated or not view.workspace_slug:
+        return False
+    membership = WorkspaceMember.objects.filter(
+        workspace__slug=view.workspace_slug,
+        member=request.user,
+        role__in=roles,
+        is_active=True,
+    )
+    if owner:
+        membership = membership.filter(workspace__owner=request.user)
+    return membership.exists()
 
 
 class WorkspaceViewerPermission(BasePermission):
     def has_permission(self, request, view):
-        if request.user.is_anonymous:
-            return False
-
-        return WorkspaceMember.objects.filter(
-            member=request.user,
-            workspace__slug=view.workspace_slug,
-            is_active=True,
-        ).exists()
+        return has_workspace_role(request, view)
 
 
-class WorkspaceUserPermission(BasePermission):
+class WorkspaceUserPermission(WorkspaceViewerPermission):
+    """Every active member can update their preferences or leave."""
+
+
+class WorkSpaceAdminPermission(BasePermission):
     def has_permission(self, request, view):
-        if request.user.is_anonymous:
-            return False
+        return has_workspace_role(request, view, roles=[WorkspaceRole.ADMIN])
 
-        return WorkspaceMember.objects.filter(
-            member=request.user,
-            workspace__slug=view.workspace_slug,
-            is_active=True,
-        ).exists()
+
+class WorkspaceOwnerPermission(BasePermission):
+    def has_permission(self, request, view):
+        return has_workspace_role(
+            request, view, roles=[WorkspaceRole.ADMIN], owner=True
+        )
+
+
+class WorkspaceEntityPermission(WorkSpaceAdminPermission):
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return has_workspace_role(request, view)
+        return super().has_permission(request, view)
+
+
+class WorkSpaceBasePermission(WorkspaceEntityPermission):
+    def has_permission(self, request, view):
+        if not view.workspace_slug:
+            # Listing one's workspaces and creating a new one have no slug.
+            return request.user.is_authenticated and (
+                request.method in SAFE_METHODS or request.method == "POST"
+            )
+        if request.method == "DELETE":
+            return WorkspaceOwnerPermission().has_permission(request, view)
+        return super().has_permission(request, view)

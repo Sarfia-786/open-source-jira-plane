@@ -20,8 +20,6 @@ from .user import (
     UserActivityEndpoint,
 )
 
-from .oauth import OauthEndpoint
-
 from .base import BaseAPIView, BaseViewSet, WebhookMixin
 
 from .workspace import (
@@ -85,22 +83,6 @@ from .issue import (
     IssueReactionViewSet,
     IssueRelationViewSet,
     IssueDraftViewSet,
-)
-
-from .auth_extended import (
-    ForgotPasswordEndpoint,
-    ResetPasswordEndpoint,
-    ChangePasswordEndpoint,
-    SetUserPasswordEndpoint,
-    EmailCheckEndpoint,
-    MagicGenerateEndpoint,
-)
-
-
-from .authentication import (
-    SignInEndpoint,
-    SignOutEndpoint,
-    MagicSignInEndpoint,
 )
 
 from .module import (

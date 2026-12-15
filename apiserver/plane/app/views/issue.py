@@ -79,7 +79,7 @@ from plane.db.models import (
 )
 from plane.bgtasks.issue_activites_task import issue_activity
 from plane.utils.grouper import group_results
-from plane.utils.issue_filters import issue_filters
+from plane.utils.issue_filters import issue_filters, normalize_filters
 from collections import defaultdict
 
 
@@ -674,9 +674,8 @@ class IssueUserDisplayPropertyEndpoint(BaseAPIView):
             project_id=project_id,
         )
 
-        issue_property.filters = request.data.get(
-            "filters", issue_property.filters
-        )
+        if "filters" in request.data:
+            issue_property.filters = normalize_filters(request.data["filters"])
         issue_property.display_filters = request.data.get(
             "display_filters", issue_property.display_filters
         )
