@@ -1,43 +1,41 @@
 # Python import
-import json
 from unittest.mock import patch
+
+from django.test import override_settings
 
 # Django imports
 from django.urls import reverse
-from django.utils import timezone
 
 # Third Party imports
 from rest_framework import status
-from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
-from .base import BaseAPITest
+from .base import ConfiguredAPITest
+from plane.license.models import InstanceConfiguration
 
 # Module imports
 from plane.db.models import User
-from plane.license.models import Instance
 from plane.settings.redis import redis_instance
 
 
-class ConfiguredInstanceAuthTest(BaseAPITest):
-    @classmethod
-    def setUpTestData(cls):
-        Instance.objects.create(
-            instance_name="Test",
-            instance_id="test",
-            last_checked_at=timezone.now(),
-            is_setup_done=True,
-        )
+@override_settings(SKIP_ENV_VAR=True, POSTHOG_ENABLED=False)
+class LoginTestCase(ConfiguredAPITest):
+    def setUp(self):
+        super().setUp()
+        for key in (
+            "ENABLE_MAGIC_LINK_LOGIN",
+            "ENABLE_EMAIL_PASSWORD",
+            "EMAIL_HOST_USER",
+            "EMAIL_HOST_PASSWORD",
+        ):
+            InstanceConfiguration.objects.create(
+                key=key, value="1", category="AUTH"
+            )
+        send = patch("plane.authentication.magic.magic_link.delay")
+        self.send_code = send.start()
+        self.addCleanup(send.stop)
+        self.addCleanup(redis_instance().delete, "magic_user@example.com")
 
-    def assert_user_tokens(self, response):
-        user = User.objects.get(email="user@example.com")
-        self.assertEqual(
-            AccessToken(response.data["access_token"])["user_id"], str(user.pk)
-        )
-        self.assertEqual(
-            RefreshToken(response.data["refresh_token"])["user_id"], str(user.pk)
-        )
 
-
-class SignInEndpointTests(ConfiguredInstanceAuthTest):
+class SignInEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -76,19 +74,18 @@ class SignInEndpointTests(ConfiguredInstanceAuthTest):
             },
         )
 
-    @patch.dict("os.environ", {"ENABLE_SIGNUP": "0"})
-    def test_unregistered_user_with_signup_disabled(self):
+    def test_user_exists(self):
         url = reverse("sign-in")
         response = self.client.post(
             url,
             {"email": "user@email.so", "password": "user123"},
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(
             response.data,
             {
-                "error": "New account creation is disabled. Please contact your site administrator"
+                "error": "Sorry, we could not find a user with the provided credentials. Please try again."
             },
         )
 
@@ -102,10 +99,13 @@ class SignInEndpointTests(ConfiguredInstanceAuthTest):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assert_user_tokens(response)
+        self.assertEqual(
+            response.data.get("user").get("email"),
+            "user@example.com",
+        )
 
 
-class MagicLinkGenerateEndpointTests(ConfiguredInstanceAuthTest):
+class MagicLinkGenerateEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -124,7 +124,7 @@ class MagicLinkGenerateEndpointTests(ConfiguredInstanceAuthTest):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(
-            response.data, {"error": "Please provide valid detail"}
+            response.data, {"error": "Please provide a valid email address."}
         )
 
     def test_magic_generate(self):
@@ -164,7 +164,7 @@ class MagicLinkGenerateEndpointTests(ConfiguredInstanceAuthTest):
         )
 
 
-class MagicSignInEndpointTests(ConfiguredInstanceAuthTest):
+class MagicSignInEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -221,9 +221,8 @@ class MagicSignInEndpointTests(ConfiguredInstanceAuthTest):
         url = reverse("magic-generate")
         self.client.post(url, {"email": "user@example.com"}, format="json")
 
-        # Get the token
-        user_data = json.loads(ri.get("magic_user@example.com"))
-        token = user_data["token"]
+        token = self.send_code.call_args.args[2]
+        self.assertNotIn(token.encode(), ri.get("magic_user@example.com"))
 
         url = reverse("magic-sign-in")
         response = self.client.post(
@@ -232,4 +231,14 @@ class MagicSignInEndpointTests(ConfiguredInstanceAuthTest):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assert_user_tokens(response)
+        self.assertEqual(
+            response.data.get("user").get("email"),
+            "user@example.com",
+        )
+        self.assertIsNone(ri.get("magic_user@example.com"))
+        replay = self.client.post(
+            url,
+            {"key": "magic_user@example.com", "token": token},
+            format="json",
+        )
+        self.assertEqual(replay.status_code, status.HTTP_400_BAD_REQUEST)

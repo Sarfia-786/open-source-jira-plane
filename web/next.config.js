@@ -2,6 +2,7 @@ require("dotenv").config({ path: ".env" });
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 
 const nextConfig = {
+  transpilePackages: ["@plane/session"],
   async headers() {
     return [
       {

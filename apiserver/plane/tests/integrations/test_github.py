@@ -79,6 +79,13 @@ class GithubIntegrationTests(IntegrationAPITestCase):
         )
 
         sync_url = f"{self.project_url}/workspace-integrations/{installation.pk}/github-repository-sync/"
+        # Workspace administration alone must not grant project access.
+        self.assertEqual(
+            self.client.post(sync_url, {}, format="json").status_code, 403
+        )
+        ProjectMember.objects.create(
+            project=self.project, member=self.admin, role=20
+        )
         for number, name in [(101, "mobile"), (102, "desktop")]:
             saved = self.client.post(
                 sync_url,

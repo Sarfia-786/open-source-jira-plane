@@ -1,3 +1,4 @@
+import { loginDestination } from "@plane/session";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/router";
 // mobx store
@@ -17,7 +18,7 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
   const [error, setError] = useState<any | null>(null);
   // router
   const router = useRouter();
-  const { next_path } = router.query;
+  const nextPath = loginDestination(router.query.next_path);
   // mobx store
   const {
     user: { fetchCurrentUser },
@@ -29,15 +30,15 @@ const useSignInRedirection = (): UseSignInRedirectionProps => {
 
       if (isOnboard) {
         // if next_path is provided, redirect the user to that url
-        if (next_path) router.push(next_path.toString());
+        if (nextPath) router.push(nextPath);
         else router.push("/");
       } else {
         // if the user profile is not complete, redirect them to the onboarding page to complete their profile and then redirect them to the next path
-        if (next_path) router.push(`/onboarding?next_path=${next_path}`);
+        if (nextPath) router.push({ pathname: "/onboarding", query: { next_path: nextPath } });
         else router.push("/onboarding");
       }
     },
-    [router, next_path]
+    [router, nextPath]
   );
 
   const updateUserInfo = useCallback(async () => {

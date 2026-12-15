@@ -46,6 +46,13 @@ class SlackIntegrationTests(IntegrationAPITestCase):
         self.assertTrue(workspace_sync.actor.is_bot)
 
         url = f"{self.project_url}/workspace-integrations/{workspace_sync.pk}/project-slack-sync/"
+        # Workspace administration alone must not grant project access.
+        self.assertEqual(
+            self.client.post(url, {}, format="json").status_code, 403
+        )
+        ProjectMember.objects.create(
+            project=self.project, member=self.admin, role=20
+        )
         project_response = self.client.post(
             url, {"code": "project-code"}, format="json"
         )

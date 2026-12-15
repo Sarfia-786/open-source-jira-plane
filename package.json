@@ -10,6 +10,7 @@
     "packages/eslint-config-custom",
     "packages/tailwind-config-custom",
     "packages/tsconfig",
+    "packages/session",
     "packages/ui",
     "packages/types"
   ],

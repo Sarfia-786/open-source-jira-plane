@@ -12,12 +12,10 @@ class InstanceSerializer(BaseSerializer):
 
     class Meta:
         model = Instance
-        fields = "__all__"
+        exclude = ("license_key", "api_key")
         read_only_fields = [
             "id",
             "instance_id",
-            "license_key",
-            "api_key",
             "version",
             "email",
             "last_checked_at",
