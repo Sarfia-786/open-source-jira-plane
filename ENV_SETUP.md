@@ -165,3 +165,30 @@ These integrations are off by default. Set the backend variables in the API and 
 - **Sentry** uses `SENTRY_DSN` for Django. For Web and Space, set `NEXT_PUBLIC_ENABLE_SENTRY=1` and provide `NEXT_PUBLIC_SENTRY_DSN` at build time. Next.js server initialization can use a separate `SENTRY_DSN`. Source-map uploads during native builds also require `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`.
 - **Scout APM** requires `SCOUT_MONITOR=1` and `SCOUT_KEY` in the Django production environment.
 - **GitHub release lookups** require `GITHUB_RELEASES_REPOSITORY` in `owner/repository` format, for example `Sarfia-786/open-source-jira-plane`. Set `GITHUB_ACCESS_TOKEN` only when you need authenticated requests.
+
+## AI writing and summaries
+
+Run `python manage.py migrate` from `apiserver` before starting the updated API.
+Keep the same private Django `SECRET_KEY` across workers and restarts. Plane uses it
+to encrypt saved provider keys. If it changes, re-enter those keys.
+
+1. In **Workspace settings → AI assistant**, an admin can select OpenAI, Anthropic
+   or Gemini, enter an API key and optionally override the suggested model ID.
+   Saving replaces the previous provider and key. Test with a short request to
+   confirm that your account has access to the model.
+2. **Profile → Preferences → AI assistant** sets a personal key for all workspaces.
+   The assistant uses the personal setting first, then the current workspace,
+   then the existing instance OpenAI configuration (`OPENAI_API_KEY` and
+   `GPT_ENGINE`). Remove an override to use the next setting. A failed request
+   never sends content to a second provider.
+3. In an editable Page or work item, choose **AI** and review the provider,
+   account scope and plain text. Edit the content to exclude anything you do
+   not want to share. **Write** sends the instructions and content.
+   **Summarize** sends a summary request with the content. The provider may
+   charge for these requests. Choose **Append** to insert the preview as plain
+   text or close the dialog to discard it.
+
+The API limits generation to 20 requests per user per minute, 2,048 characters
+of instructions and 50,000 characters of content per request. The model ID must
+be a model name without a URL prefix. Allow HTTPS egress to the selected provider's host
+(`api.openai.com`, `api.anthropic.com` or `generativelanguage.googleapis.com`).

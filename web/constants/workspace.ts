@@ -150,6 +150,14 @@ export const WORKSPACE_SETTINGS_LINKS: {
     Icon: SettingIcon,
   },
   {
+    key: "ai",
+    label: "AI assistant",
+    href: `/settings/ai`,
+    access: EUserWorkspaceRoles.ADMIN,
+    highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}/settings/ai`,
+    Icon: SettingIcon,
+  },
+  {
     key: "integrations",
     label: "Integrations",
     href: `/settings/integrations`,
