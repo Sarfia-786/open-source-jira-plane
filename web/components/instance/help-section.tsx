@@ -1,7 +1,9 @@
+import { observer } from "mobx-react-lite";
+import { SidebarCollapseButton } from "components/navigation/sidebar-panel";
 import { FC, useState, useRef } from "react";
 import { Transition } from "@headlessui/react";
 import Link from "next/link";
-import { FileText, HelpCircle, MessagesSquare, MoveLeft } from "lucide-react";
+import { FileText, HelpCircle, MessagesSquare } from "lucide-react";
 // hooks
 import { useApplication } from "hooks/store";
 // icons
@@ -32,12 +34,12 @@ const helpOptions = [
     : []),
 ];
 
-export const InstanceHelpSection: FC = () => {
+export const InstanceHelpSection: FC = observer(() => {
   // states
   const [isNeedHelpOpen, setIsNeedHelpOpen] = useState(false);
   // store
   const {
-    theme: { sidebarCollapsed, toggleSidebar },
+    theme: { sidebarCollapsed },
   } = useApplication();
   // refs
   const helpOptionsRef = useRef<HTMLDivElement | null>(null);
@@ -51,29 +53,15 @@ export const InstanceHelpSection: FC = () => {
       <div className={`flex items-center gap-1 ${sidebarCollapsed ? "flex-col justify-center" : "w-full justify-end"}`}>
         <button
           type="button"
-          className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 ${
+          className={`grid place-items-center rounded-md p-1.5 text-custom-text-200 focus-visible:ring-2 focus-visible:ring-custom-primary-100 hover:bg-custom-background-90 hover:text-custom-text-100 ${
             sidebarCollapsed ? "w-full" : ""
           }`}
+          aria-label="Help"
           onClick={() => setIsNeedHelpOpen((prev) => !prev)}
         >
           <HelpCircle className="h-3.5 w-3.5" />
         </button>
-        <button
-          type="button"
-          className="grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:hidden"
-          onClick={() => toggleSidebar()}
-        >
-          <MoveLeft className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          className={`hidden place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:grid ${
-            sidebarCollapsed ? "w-full" : ""
-          }`}
-          onClick={() => toggleSidebar()}
-        >
-          <MoveLeft className={`h-3.5 w-3.5 duration-300 ${sidebarCollapsed ? "rotate-180" : ""}`} />
-        </button>
+        <SidebarCollapseButton />
       </div>
 
       <div className="relative">
@@ -127,4 +115,4 @@ export const InstanceHelpSection: FC = () => {
       </div>
     </div>
   );
-};
+});

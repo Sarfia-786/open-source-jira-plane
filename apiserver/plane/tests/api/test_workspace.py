@@ -37,8 +37,11 @@ class WorkSpaceCreateReadUpdateDelete(AuthenticatedAPITest):
         self.assertEqual(workspace.owner_id, self.user_id)
         self.assertEqual(workspace_member.role, 20)
 
-        # Create a already existing workspace
+        # The serializer rejects duplicate slugs before a database insert.
         response = self.client.post(
             url, {"name": "Plane", "slug": "pla-ne"}, format="json"
         )
-        self.assertEqual(response.status_code, status.HTTP_410_GONE)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data[0].code, "unique")
+        self.assertEqual(Workspace.objects.count(), 1)
+        self.assertEqual(WorkspaceMember.objects.count(), 1)

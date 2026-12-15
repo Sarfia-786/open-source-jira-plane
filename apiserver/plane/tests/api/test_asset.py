@@ -7,11 +7,10 @@ from botocore.exceptions import ClientError
 from django.apps import apps
 from django.core.files.storage import default_storage, storages
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command, CommandError
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient, APITestCase
-from rest_framework_simplejwt.tokens import AccessToken
 
 from plane.db.models import (
     FileAsset,
@@ -23,16 +22,16 @@ from plane.db.models import (
     Workspace,
     WorkspaceMember,
 )
-from plane.utils.storage import AssetStorage, signed_download_url
-
+from plane.utils.storage import AssetStorage, browser_download_url, signed_download_url
 
 WEB = "https://plane.example.org:8443"
+INTERNAL = "http://plane-minio:9000"
 BUCKET = "private-files"
 STORAGE = {
     "default": {"BACKEND": "plane.utils.storage.AssetStorage"},
     "downloads": {
         "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": {"endpoint_url": WEB, "addressing_style": "path"},
+        "OPTIONS": {"endpoint_url": INTERNAL, "addressing_style": "path"},
     },
 }
 
@@ -43,6 +42,7 @@ def upload(name="photo.png"):
 
 @override_settings(
     WEB_URL=WEB,
+    USE_MINIO=True,
     STORAGES=STORAGE,
     AWS_STORAGE_BUCKET_NAME=BUCKET,
     AWS_ACCESS_KEY_ID="test-key",
@@ -62,8 +62,7 @@ class AssetTests(APITestCase):
         self.membership = WorkspaceMember.objects.create(
             workspace=self.workspace, member=self.owner, role=20
         )
-        self.token = str(AccessToken.for_user(self.owner))
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.token}")
+        self.client.force_login(self.owner)
         # Stub only the network writes. Use real keys, serializers and SigV4.
         for name, value in (
             ("exists", lambda *args: False),
@@ -132,14 +131,15 @@ class AssetTests(APITestCase):
         self.assertEqual(result.status_code, 201, result.data)
         self.assertIsNone(result.data["workspace"])
         url = result.data["asset"]
-        browser = APIClient()
-        browser.cookies["accessToken"] = self.token
+        browser = APIClient(enforce_csrf_checks=True)
+        browser.force_login(self.owner)
         self.assert_download(browser, url)
         detail = (
             f"/api/users/file-assets/{FileAsset.objects.get().asset.name}/"
         )
-        self.assertEqual(browser.delete(detail).status_code, 401)
-        browser.credentials(HTTP_AUTHORIZATION="Bearer invalid")
+        self.assertEqual(browser.delete(detail).status_code, 403)
+        browser.logout()
+        browser.cookies["accessToken"] = "retired-credential"
         self.assertEqual(browser.get(url).status_code, 401)
         self.client.force_authenticate(self.other)
         membership = WorkspaceMember.objects.create(
@@ -196,6 +196,14 @@ class AssetTests(APITestCase):
         self.membership.is_active = False
         self.membership.save()
         self.assertEqual(self.client.get(path).status_code, 403)
+
+    def test_proxy_preserves_the_signature_and_escaped_path(self):
+        key = "team/a file + #1.png"
+        internal = storages["downloads"].url(key)
+        self.assertTrue(internal.startswith(INTERNAL + "/"))
+        public = browser_download_url(internal)
+        self.assertIn("a%20file%20%2B%20%231.png", public)
+        self.assertEqual(public.replace(WEB, INTERNAL, 1), internal)
 
     def test_arbitrary_keys_are_not_signed(self):
         for key in (

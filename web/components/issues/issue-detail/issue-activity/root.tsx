@@ -1,7 +1,8 @@
-import { FC, useMemo, useState } from "react";
+import { FC, useMemo, useState, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { History, LucideIcon, MessageCircle, ListRestart } from "lucide-react";
 // hooks
+import { useIssueCommand } from "components/command-palette/use-issue-command";
 import { useIssueDetail, useProject } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
@@ -107,11 +108,25 @@ export const IssueActivity: FC<TIssueActivity> = observer((props) => {
     [workspaceSlug, projectId, issueId, createComment, updateComment, removeComment, setToastAlert]
   );
 
+  const activity = useRef<HTMLDivElement>(null);
   const project = getProjectById(projectId);
+  useIssueCommand(
+    issueId,
+    "Add comment",
+    project
+      ? () => {
+          if (activityTab === "activity") setActivityTab("comments");
+          requestAnimationFrame(
+            () =>
+              activity.current?.querySelector<HTMLElement>('[data-command-comment] [contenteditable="true"]')?.focus()
+          );
+        }
+      : undefined
+  );
   if (!project) return <></>;
 
   return (
-    <div className="space-y-3 pt-3">
+    <div ref={activity} className="space-y-3 pt-3">
       {/* header */}
       <div className="text-lg text-custom-text-100">Activity</div>
 

@@ -53,7 +53,7 @@ def migrate_urls(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("db", "0060_cycle_progress_snapshot")]
+    dependencies = [("db", "0061_ai_provider_setting")]
 
     operations = [
         migrations.RunPython(migrate_urls, migrations.RunPython.noop),

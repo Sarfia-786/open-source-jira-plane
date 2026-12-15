@@ -1,4 +1,5 @@
 from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.files.storage import storages
@@ -27,12 +28,23 @@ IMAGE_TYPES = {
 }
 
 
+def browser_download_url(signed_url):
+    if not settings.USE_MINIO:
+        return signed_url
+    # Keep the exact escaped path and SigV4 query. The proxy restores the
+    # internal storage Host before MinIO validates the signature.
+    public = urlsplit(settings.WEB_URL)
+    return urlsplit(signed_url)._replace(
+        scheme=public.scheme, netloc=public.netloc
+    ).geturl()
+
+
 def signed_download_url(key, method="GET"):
     image_type = IMAGE_TYPES.get(PurePosixPath(key).suffix.lower())
     # Keep SVG avatars usable as image sources but force a download when
     # navigated to directly, where SVG can otherwise execute scripts.
     inline = image_type and image_type != "image/svg+xml"
-    return storages["downloads"].url(
+    signed_url = storages["downloads"].url(
         key,
         parameters={
             "ResponseContentType": image_type or "application/octet-stream",
@@ -43,3 +55,4 @@ def signed_download_url(key, method="GET"):
         },
         http_method=method,
     )
+    return browser_download_url(signed_url)

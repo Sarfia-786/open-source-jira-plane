@@ -1,11 +1,11 @@
-import { useEffect, } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
 import { mutate } from "swr";
 // services
 import { AnalyticsService } from "services/analytics.service";
 // hooks
-import { useCycle, useModule, useProject, useUser } from "hooks/store";
+import { useCycle, useModule, useProject } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
 import { CustomAnalyticsSidebarHeader, CustomAnalyticsSidebarProjectsList } from "components/analytics";
@@ -16,7 +16,7 @@ import { CalendarDays, Download, RefreshCw } from "lucide-react";
 // helpers
 import { renderFormattedDate } from "helpers/date-time.helper";
 // types
-import { IAnalyticsParams, IAnalyticsResponse, IExportAnalyticsFormData, IWorkspace } from "@plane/types";
+import { IAnalyticsParams, IAnalyticsResponse } from "@plane/types";
 // fetch-keys
 import { ANALYTICS } from "constants/fetch-keys";
 import { cn } from "helpers/common.helper";
@@ -37,86 +37,30 @@ export const CustomAnalyticsSidebar: React.FC<Props> = observer((props) => {
   // toast alert
   const { setToastAlert } = useToast();
   // store hooks
-  const { currentUser } = useUser();
-  const { workspaceProjectIds, getProjectById } = useProject();
+  const { joinedProjectIds, getProjectById } = useProject();
   const { fetchCycleDetails, getCycleById } = useCycle();
   const { fetchModuleDetails, getModuleById } = useModule();
 
   const projectDetails = projectId ? getProjectById(projectId.toString()) ?? undefined : undefined;
 
-  const trackExportAnalytics = () => {
-    if (!currentUser) return;
+  const [exporting, setExporting] = useState(false);
 
-    const eventPayload: any = {
-      workspaceSlug: workspaceSlug?.toString(),
-      params: {
-        x_axis: params.x_axis,
-        y_axis: params.y_axis,
-        group: params.segment,
-        project: params.project,
-      },
-    };
+  const exportAnalytics = async () => {
+    if (!workspaceSlug || !analytics || exporting) return;
 
-    if (projectDetails) {
-      const workspaceDetails = projectDetails.workspace as IWorkspace;
-
-      eventPayload.workspaceId = workspaceDetails.id;
-      eventPayload.workspaceName = workspaceDetails.name;
-      eventPayload.projectId = projectDetails.id;
-      eventPayload.projectIdentifier = projectDetails.identifier;
-      eventPayload.projectName = projectDetails.name;
+    setExporting(true);
+    try {
+      const { message } = await analyticsService.exportAnalytics(workspaceSlug.toString(), params);
+      setToastAlert({ type: "success", title: "Export queued", message });
+    } catch {
+      setToastAlert({
+        type: "error",
+        title: "Export failed",
+        message: "Could not queue the report. Please try again.",
+      });
+    } finally {
+      setExporting(false);
     }
-
-    if (cycleDetails || moduleDetails) {
-      const details = cycleDetails || moduleDetails;
-
-      eventPayload.workspaceId = details?.workspace_detail?.id;
-      eventPayload.workspaceName = details?.workspace_detail?.name;
-      eventPayload.projectId = details?.project_detail.id;
-      eventPayload.projectIdentifier = details?.project_detail.identifier;
-      eventPayload.projectName = details?.project_detail.name;
-    }
-
-    if (cycleDetails) {
-      eventPayload.cycleId = cycleDetails.id;
-      eventPayload.cycleName = cycleDetails.name;
-    }
-
-    if (moduleDetails) {
-      eventPayload.moduleId = moduleDetails.id;
-      eventPayload.moduleName = moduleDetails.name;
-    }
-  };
-
-  const exportAnalytics = () => {
-    if (!workspaceSlug) return;
-
-    const data: IExportAnalyticsFormData = {
-      x_axis: params.x_axis,
-      y_axis: params.y_axis,
-    };
-
-    if (params.segment) data.segment = params.segment;
-    if (params.project) data.project = params.project;
-
-    analyticsService
-      .exportAnalytics(workspaceSlug.toString(), data)
-      .then((res) => {
-        setToastAlert({
-          type: "success",
-          title: "Success!",
-          message: res.message,
-        });
-
-        trackExportAnalytics();
-      })
-      .catch(() =>
-        setToastAlert({
-          type: "error",
-          title: "Error!",
-          message: "There was some error in exporting the analytics. Please try again.",
-        })
-      );
   };
 
   const cycleDetails = cycleId ? getCycleById(cycleId.toString()) : undefined;
@@ -136,16 +80,20 @@ export const CustomAnalyticsSidebar: React.FC<Props> = observer((props) => {
     fetchModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleId.toString());
   }, [moduleId, moduleDetails, fetchModuleDetails, projectId, workspaceSlug]);
 
-  const selectedProjects = params.project && params.project.length > 0 ? params.project : workspaceProjectIds;
-
+  const selectedProjects = params.project && params.project.length > 0 ? params.project : joinedProjectIds;
 
   return (
-    <div className={cn("relative h-full flex w-full gap-2 justify-between items-start px-5 py-4 bg-custom-sidebar-background-100", !isProjectLevel ? "flex-col" : "")}
+    <div
+      className={cn(
+        "relative h-full flex w-full gap-2 justify-between items-start px-5 py-4 bg-custom-sidebar-background-100",
+        !isProjectLevel ? "flex-col" : ""
+      )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 rounded-md bg-custom-background-80 px-3 py-1 text-xs text-custom-text-200">
           <LayersIcon height={14} width={14} />
-          {analytics ? analytics.total : "..."} <div className={cn(isProjectLevel ? "hidden md:block" : "")}>Issues</div>
+          {analytics ? analytics.total : "..."}{" "}
+          <div className={cn(isProjectLevel ? "hidden md:block" : "")}>Issues</div>
         </div>
         {isProjectLevel && (
           <div className="flex items-center gap-1 rounded-md bg-custom-background-80 px-3 py-1 text-xs text-custom-text-200">
@@ -182,7 +130,14 @@ export const CustomAnalyticsSidebar: React.FC<Props> = observer((props) => {
         >
           <div className={cn(isProjectLevel ? "hidden md:block" : "")}>Refresh</div>
         </Button>
-        <Button variant="primary" prependIcon={<Download className="h-3.5 w-3.5" />} onClick={exportAnalytics}>
+        <Button
+          variant="primary"
+          prependIcon={<Download className="h-3.5 w-3.5" />}
+          onClick={exportAnalytics}
+          disabled={!analytics || exporting}
+          loading={exporting}
+          aria-label="Export as CSV"
+        >
           <div className={cn(isProjectLevel ? "hidden md:block" : "")}>Export as CSV</div>
         </Button>
       </div>

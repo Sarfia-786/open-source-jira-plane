@@ -2,28 +2,16 @@ from django.db.models import F
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
-
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from .base import BaseAPIView, BaseViewSet
-from plane.app.permissions.workspace import Admin, Owner
 from plane.app.serializers import FileAssetSerializer
 from plane.db.models import FileAsset, IssueAttachment, WorkspaceMember
+from plane.db.models.workspace import WorkspaceRole
 from plane.utils.storage import signed_download_url
 
-
-class AssetAuthentication(JWTAuthentication):
-    def get_header(self, request):
-        # Browser image and download requests cannot set a Bearer header.
-        # Accept the web client's existing JWT cookie on this read-only view.
-        header = super().get_header(request)
-        token = request.COOKIES.get("accessToken")
-        if header is None and token and request.method in ("GET", "HEAD"):
-            return f"Bearer {token}".encode()
-        return header
+from .base import BaseAPIView, BaseViewSet
 
 
 def can_download(user, key):
@@ -76,8 +64,6 @@ def can_download(user, key):
 
 
 class AssetDownloadEndpoint(BaseAPIView):
-    authentication_classes = [AssetAuthentication]
-
     def get(self, request, key):
         if not can_download(request.user, key):
             raise Http404
@@ -100,7 +86,7 @@ def workspace_asset(
         asset=f"{workspace_id}/{asset_key}",
         is_deleted=deleted,
     )
-    if edit and membership.role not in (Admin, Owner):
+    if edit and membership.role != WorkspaceRole.ADMIN:
         assets = assets.filter(created_by=user)
     return get_object_or_404(assets)
 

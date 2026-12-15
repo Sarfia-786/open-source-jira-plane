@@ -1,3 +1,4 @@
+import { normalizeFilters, effectiveDisplay } from "components/filters/presets";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
 import isEqual from "lodash/isEqual";
@@ -76,7 +77,7 @@ export const ProjectViewAppliedFiltersRoot: React.FC = observer(() => {
     updateFilters(workspaceSlug, projectId, EIssueFilterType.FILTERS, { ...newFilters }, viewId);
   };
 
-  const areFiltersEqual = isEqual(appliedFilters, viewDetails?.filters);
+  const areFiltersEqual = isEqual(appliedFilters ?? {}, normalizeFilters(viewDetails?.filters));
   // return if no filters are applied
   if (!appliedFilters && areFiltersEqual) return null;
 
@@ -84,15 +85,15 @@ export const ProjectViewAppliedFiltersRoot: React.FC = observer(() => {
     if (!workspaceSlug || !projectId || !viewId || !viewDetails) return;
 
     updateView(workspaceSlug.toString(), projectId.toString(), viewId.toString(), {
-      filters: {
-        ...(appliedFilters ?? {}),
-      },
+      filters: appliedFilters ?? {},
+      display_filters: effectiveDisplay(issueFilters?.displayFilters),
     });
   };
 
   return (
     <div className="flex items-center justify-between gap-4 p-4">
       <AppliedFiltersList
+        shareDisplay={issueFilters?.displayFilters}
         appliedFilters={appliedFilters ?? {}}
         handleClearAllFilters={handleClearAllFilters}
         handleRemoveFilter={handleRemoveFilter}

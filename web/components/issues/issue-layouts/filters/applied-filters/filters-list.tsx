@@ -1,3 +1,5 @@
+import { AppliedRelations } from "components/filters/relations";
+import { CopyFilterLink } from "components/filters/copy-filter-link";
 import { observer } from "mobx-react-lite";
 import { X } from "lucide-react";
 // hooks
@@ -15,12 +17,13 @@ import {
 // helpers
 import { replaceUnderscoreIfSnakeCase } from "helpers/string.helper";
 // types
-import { IIssueFilterOptions, IIssueLabel, IState } from "@plane/types";
+import { IIssueDisplayFilterOptions, IIssueFilterOptions, IIssueLabel, IState } from "@plane/types";
 // constants
 import { EUserProjectRoles } from "constants/project";
 
 type Props = {
   appliedFilters: IIssueFilterOptions;
+  shareDisplay?: IIssueDisplayFilterOptions;
   handleClearAllFilters: () => void;
   handleRemoveFilter: (key: keyof IIssueFilterOptions, value: string | null) => void;
   labels?: IIssueLabel[] | undefined;
@@ -91,6 +94,13 @@ export const AppliedFiltersList: React.FC<Props> = observer((props) => {
                   values={value}
                 />
               )}
+              {(filterKey === "cycle" || filterKey === "module" || (filterKey === "state" && !states)) && (
+                <AppliedRelations
+                  field={filterKey}
+                  values={value}
+                  onRemove={isEditingAllowed ? (id) => handleRemoveFilter(filterKey, id) : undefined}
+                />
+              )}
               {filterKey === "state_group" && (
                 <AppliedStateGroupFilters
                   handleRemove={(val) => handleRemoveFilter("state_group", val)}
@@ -117,6 +127,7 @@ export const AppliedFiltersList: React.FC<Props> = observer((props) => {
           </div>
         );
       })}
+      {props.shareDisplay && <CopyFilterLink filters={appliedFilters} display={props.shareDisplay} />}
       {isEditingAllowed && (
         <button
           type="button"

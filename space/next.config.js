@@ -3,6 +3,7 @@ require("dotenv").config({ path: ".env" });
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 
 const nextConfig = {
+  transpilePackages: ["@plane/session"],
   async headers() {
     return [
       {
@@ -13,7 +14,6 @@ const nextConfig = {
   },
   basePath: process.env.NEXT_PUBLIC_DEPLOY_WITH_NGINX === "1" ? "/spaces" : "",
   reactStrictMode: false,
-  swcMinify: true,
   images: {
     remotePatterns: [
       {
@@ -35,10 +35,10 @@ if (sentryEnabled) {
   const { withSentryConfig } = require("@sentry/nextjs");
   const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
 
-  module.exports = withSentryConfig(nextConfig, { silent: true, telemetry: false }, {
-    hideSourceMaps: true,
-    disableServerWebpackPlugin: !uploadSourceMaps,
-    disableClientWebpackPlugin: !uploadSourceMaps,
+  module.exports = withSentryConfig(nextConfig, {
+    silent: true,
+    telemetry: false,
+    sourcemaps: { disable: !uploadSourceMaps },
   });
 } else {
   module.exports = nextConfig;
