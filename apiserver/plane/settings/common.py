@@ -259,6 +259,7 @@ else:
     CELERY_BROKER_URL = REDIS_URL
 
 CELERY_IMPORTS = (
+    "plane.bgtasks.export_task",
     "plane.bgtasks.issue_automation_task",
     "plane.bgtasks.exporter_expired_task",
     "plane.bgtasks.file_asset_task",
@@ -283,6 +284,12 @@ if SENTRY_DSN.startswith("https://"):
 
 
 # Application Envs
+# Public HTTPS authorities for administrator-approved Jira installations.
+JIRA_IMPORT_ALLOWED_HOSTS = {
+    host.strip().lower()
+    for host in os.environ.get("JIRA_IMPORT_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+}
 PROXY_BASE_URL = os.environ.get("PROXY_BASE_URL", False)  # For External
 
 FILE_SIZE_LIMIT = int(os.environ.get("FILE_SIZE_LIMIT", 5242880))

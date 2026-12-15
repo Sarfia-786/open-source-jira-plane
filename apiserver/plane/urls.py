@@ -2,7 +2,7 @@
 
 """
 
-from django.urls import path, include, re_path
+from django.urls import path, include
 from django.views.generic import TemplateView
 
 from django.conf import settings
@@ -18,12 +18,7 @@ urlpatterns = [
 ]
 
 
-if settings.DEBUG:
-    try:
-        import debug_toolbar
+if settings.DEBUG and "debug_toolbar" in settings.INSTALLED_APPS:
+    from debug_toolbar.toolbar import debug_toolbar_urls
 
-        urlpatterns = [
-            re_path(r"^__debug__/", include(debug_toolbar.urls)),
-        ] + urlpatterns
-    except ImportError:
-        pass
+    urlpatterns += debug_toolbar_urls()

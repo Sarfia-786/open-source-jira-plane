@@ -14,6 +14,7 @@ from sentry_sdk import capture_exception
 
 # Module imports
 from plane.app.serializers import ImporterSerializer
+from plane.utils.importers.jira import validated_jira_metadata
 from plane.db.models import (
     Importer,
     WorkspaceMember,
@@ -24,7 +25,6 @@ from plane.db.models import (
     Label,
     User,
     IssueProperty,
-    UserNotificationPreference,
 )
 
 
@@ -32,6 +32,8 @@ from plane.db.models import (
 def service_importer(service, importer_id):
     try:
         importer = Importer.objects.get(pk=importer_id)
+        if service == "jira":
+            importer.metadata = validated_jira_metadata(importer.metadata)
         importer.status = "processing"
         importer.save()
 
@@ -40,34 +42,21 @@ def service_importer(service, importer_id):
         # Check if we need to import users as well
         if len(users):
             # For all invited users create the users
-            new_users = User.objects.bulk_create(
-                [
-                    User(
-                        email=user.get("email").strip().lower(),
-                        username=uuid.uuid4().hex,
-                        password=make_password(uuid.uuid4().hex),
-                        is_password_autoset=True,
-                    )
-                    for user in users
-                    if user.get("import", False) == "invite"
-                ],
-                batch_size=100,
-                ignore_conflicts=True,
-            )
-
-            _ = UserNotificationPreference.objects.bulk_create(
-                [UserNotificationPreference(user=user) for user in new_users],
-                batch_size=100,
-            )
-
-            _ = [
-                send_welcome_slack.delay(
-                    str(user.id),
-                    True,
-                    f"{user.email} was imported to Plane from {service}",
+            invited_emails = {
+                user["email"].strip().lower()
+                for user in users
+                if user.get("import") == "invite"
+            }
+            for email in invited_emails:
+                # Normal account creation also creates notification preferences.
+                User.objects.get_or_create(
+                    email=email,
+                    defaults={
+                        "username": lambda: uuid.uuid4().hex,
+                        "password": lambda: make_password(uuid.uuid4().hex),
+                        "is_password_autoset": True,
+                    },
                 )
-                for user in new_users
-            ]
 
             workspace_users = User.objects.filter(
                 email__in=[
@@ -192,11 +181,16 @@ def service_importer(service, importer_id):
                 ImporterSerializer(importer).data,
                 cls=DjangoJSONEncoder,
             )
-            _ = requests.post(
+            response = requests.post(
                 f"{settings.PROXY_BASE_URL}/hooks/workspaces/{str(importer.workspace_id)}/projects/{str(importer.project_id)}/importers/{str(service)}/",
                 json=import_data_json,
                 headers=headers,
+                allow_redirects=False,
+                timeout=(5, 30),
             )
+            if 300 <= response.status_code < 400:
+                raise ValueError("Import proxy redirects are not allowed.")
+            response.raise_for_status()
 
         return
     except Exception as e:
