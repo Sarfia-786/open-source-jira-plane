@@ -50,8 +50,7 @@ from plane.app.serializers import (
     StateSerializer,
     LabelSerializer,
 )
-from plane.app.views.base import BaseAPIView
-from . import BaseViewSet
+from plane.app.views.base import BaseAPIView, BaseViewSet
 from plane.authentication.backend import LoginAuthentication
 from plane.authentication.invitations import grant_workspace, respond_to_invitation
 from plane.db.models.workspace import WorkspaceRole
