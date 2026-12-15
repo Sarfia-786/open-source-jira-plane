@@ -4,7 +4,7 @@ from datetime import date, datetime
 from dateutil.relativedelta import relativedelta
 
 # Django imports
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.conf import settings
 from django.utils import timezone
 from django.core.exceptions import ValidationError
@@ -52,6 +52,9 @@ from plane.app.serializers import (
 )
 from plane.app.views.base import BaseAPIView
 from . import BaseViewSet
+from plane.authentication.backend import LoginAuthentication
+from plane.authentication.invitations import grant_workspace, respond_to_invitation
+from plane.db.models.workspace import WorkspaceRole
 from plane.db.models import (
     State,
     User,
@@ -280,23 +283,14 @@ class WorkspaceInvitationsViewset(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # check for role level of the requesting user
-        requesting_user = WorkspaceMember.objects.get(
-            workspace__slug=slug,
-            member=request.user,
-            is_active=True,
-        )
-
-        # Check if any invited user has an higher role
-        if len(
-            [
-                email
-                for email in emails
-                if int(email.get("role", 10)) > requesting_user.role
-            ]
+        roles = {str(role) for role in WorkspaceRole.values}
+        if not isinstance(emails, list) or any(
+            not isinstance(item, dict)
+            or str(item.get("role", 10)) not in roles
+            for item in emails
         ):
             return Response(
-                {"error": "You cannot invite a user with higher role"},
+                {"error": "Invalid workspace role"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -353,7 +347,7 @@ class WorkspaceInvitationsViewset(BaseViewSet):
             workspace_invitations, batch_size=10, ignore_conflicts=True
         )
 
-        current_site = request.META.get("HTTP_ORIGIN")
+        current_site = settings.WEB_URL
 
         # Send invitations
         for invitation in workspace_invitations:
@@ -381,85 +375,25 @@ class WorkspaceInvitationsViewset(BaseViewSet):
 
 
 class WorkspaceJoinEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
-    """Invitation response endpoint the user can respond to the invitation"""
+    authentication_classes = [LoginAuthentication]
+    permission_classes = [AllowAny]
 
+    @transaction.atomic
     def post(self, request, slug, pk):
-        workspace_invite = WorkspaceMemberInvite.objects.get(
+        invite = WorkspaceMemberInvite.objects.select_for_update().get(
             pk=pk, workspace__slug=slug
         )
-
-        email = request.data.get("email", "")
-
-        # Check the email
-        if email == "" or workspace_invite.email != email:
-            return Response(
-                {"error": "You do not have permission to join the workspace"},
-                status=status.HTTP_403_FORBIDDEN,
+        accepted = respond_to_invitation(request, invite)
+        if accepted and settings.POSTHOG_ENABLED:
+            workspace_invite_event.delay(
+                user=request.user.pk if request.user.is_authenticated and request.user.email == invite.email else None,
+                email=invite.email,
+                user_agent=request.META.get("HTTP_USER_AGENT"),
+                ip=request.META.get("REMOTE_ADDR"),
+                event_name="MEMBER_ACCEPTED",
+                accepted_from="EMAIL",
             )
-
-        # If already responded then return error
-        if workspace_invite.responded_at is None:
-            workspace_invite.accepted = request.data.get("accepted", False)
-            workspace_invite.responded_at = timezone.now()
-            workspace_invite.save()
-
-            if workspace_invite.accepted:
-                # Check if the user created account after invitation
-                user = User.objects.filter(email=email).first()
-
-                # If the user is present then create the workspace member
-                if user is not None:
-                    # Check if the user was already a member of workspace then activate the user
-                    workspace_member = WorkspaceMember.objects.filter(
-                        workspace=workspace_invite.workspace, member=user
-                    ).first()
-                    if workspace_member is not None:
-                        workspace_member.is_active = True
-                        workspace_member.role = workspace_invite.role
-                        workspace_member.save()
-                    else:
-                        # Create a Workspace
-                        _ = WorkspaceMember.objects.create(
-                            workspace=workspace_invite.workspace,
-                            member=user,
-                            role=workspace_invite.role,
-                        )
-
-                    # Set the user last_workspace_id to the accepted workspace
-                    user.last_workspace_id = workspace_invite.workspace.id
-                    user.save()
-
-                    # Delete the invitation
-                    workspace_invite.delete()
-
-                # Send event
-                workspace_invite_event.delay(
-                    user=user.id if user is not None else None,
-                    email=email,
-                    user_agent=request.META.get("HTTP_USER_AGENT"),
-                    ip=request.META.get("REMOTE_ADDR"),
-                    event_name="MEMBER_ACCEPTED",
-                    accepted_from="EMAIL",
-                )
-
-                return Response(
-                    {"message": "Workspace Invitation Accepted"},
-                    status=status.HTTP_200_OK,
-                )
-
-            # Workspace invitation rejected
-            return Response(
-                {"message": "Workspace Invitation was not accepted"},
-                status=status.HTTP_200_OK,
-            )
-
-        return Response(
-            {"error": "You have already responded to the invitation request"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        return Response({"message": "Workspace Invitation Accepted" if accepted else "Workspace invitation declined"})
 
     def get(self, request, slug, pk):
         workspace_invitation = WorkspaceMemberInvite.objects.get(
@@ -474,6 +408,8 @@ class UserWorkspaceInvitationsViewSet(BaseViewSet):
     model = WorkspaceMemberInvite
 
     def get_queryset(self):
+        if not self.request.user.is_email_verified:
+            return WorkspaceMemberInvite.objects.none()
         return self.filter_queryset(
             super()
             .get_queryset()
@@ -482,36 +418,19 @@ class UserWorkspaceInvitationsViewSet(BaseViewSet):
             .annotate(total_members=Count("workspace__workspace_member"))
         )
 
+    @transaction.atomic
     def create(self, request):
-        invitations = request.data.get("invitations", [])
-        workspace_invitations = WorkspaceMemberInvite.objects.filter(
-            pk__in=invitations, email=request.user.email
-        ).order_by("-created_at")
-
-        # If the user is already a member of workspace and was deactivated then activate the user
-        for invitation in workspace_invitations:
-            # Update the WorkspaceMember for this specific invitation
-            WorkspaceMember.objects.filter(
-                workspace_id=invitation.workspace_id, member=request.user
-            ).update(is_active=True, role=invitation.role)
-
-        # Bulk create the user for all the workspaces
-        WorkspaceMember.objects.bulk_create(
-            [
-                WorkspaceMember(
-                    workspace=invitation.workspace,
-                    member=request.user,
-                    role=invitation.role,
-                    created_by=request.user,
-                )
-                for invitation in workspace_invitations
-            ],
-            ignore_conflicts=True,
+        if not request.user.is_email_verified:
+            return Response(
+                {"error": "Open the invitation link in your email first."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        invitations = WorkspaceMemberInvite.objects.select_for_update().filter(
+            pk__in=request.data.get("invitations", []),
+            email=request.user.email, responded_at__isnull=True,
         )
-
-        # Delete joined workspace invites
-        workspace_invitations.delete()
-
+        for invite in invitations:
+            grant_workspace(invite, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -590,28 +509,13 @@ class WorkSpaceMemberViewSet(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Get the requested user role
-        requested_workspace_member = WorkspaceMember.objects.get(
-            workspace__slug=slug,
-            member=request.user,
-            is_active=True,
-        )
-        # Check if role is being updated
-        # One cannot update role higher than his own role
-        if (
-            "role" in request.data
-            and int(request.data.get("role", workspace_member.role))
-            > requested_workspace_member.role
-        ):
+        if workspace_member.member_id == workspace_member.workspace.owner_id:
             return Response(
-                {
-                    "error": "You cannot update a role that is higher than your own role"
-                },
+                {"error": "Cannot change the workspace owner's role"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
         serializer = WorkSpaceMemberSerializer(
-            workspace_member, data=request.data, partial=True
+            workspace_member, data={"role": request.data.get("role")}, partial=True
         )
 
         if serializer.is_valid():
@@ -627,6 +531,12 @@ class WorkSpaceMemberViewSet(BaseViewSet):
             member__is_bot=False,
             is_active=True,
         )
+
+        if workspace_member.member_id == workspace_member.workspace.owner_id:
+            return Response(
+                {"error": "Cannot remove the workspace owner"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # check requesting user role
         requesting_workspace_member = WorkspaceMember.objects.get(
@@ -689,6 +599,12 @@ class WorkSpaceMemberViewSet(BaseViewSet):
             member=request.user,
             is_active=True,
         )
+
+        if request.user.pk == workspace_member.workspace.owner_id:
+            return Response(
+                {"error": "The owner cannot leave the workspace."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # Check if the leaving user is the only admin of the workspace
         if (
@@ -879,6 +795,8 @@ class UserLastProjectWithWorkspaceEndpoint(BaseAPIView):
 
 
 class WorkspaceMemberUserEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug):
         workspace_member = WorkspaceMember.objects.get(
             member=request.user,
@@ -890,6 +808,8 @@ class WorkspaceMemberUserEndpoint(BaseAPIView):
 
 
 class WorkspaceMemberUserViewsEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def post(self, request, slug):
         workspace_member = WorkspaceMember.objects.get(
             workspace__slug=slug,
@@ -903,6 +823,8 @@ class WorkspaceMemberUserViewsEndpoint(BaseAPIView):
 
 
 class UserActivityGraphEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug):
         issue_activities = (
             IssueActivity.objects.filter(
@@ -920,6 +842,8 @@ class UserActivityGraphEndpoint(BaseAPIView):
 
 
 class UserIssueCompletedGraphEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug):
         month = request.GET.get("month", 1)
 
@@ -946,6 +870,8 @@ class WeekInMonth(Func):
 
 
 class UserWorkspaceDashboardEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug):
         issue_activities = (
             IssueActivity.objects.filter(
@@ -1067,6 +993,8 @@ class WorkspaceThemeViewSet(BaseViewSet):
 
 
 class WorkspaceUserProfileStatsEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug, user_id):
         filters = issue_filters(request.query_params, "GET")
 
@@ -1220,6 +1148,8 @@ class WorkspaceUserActivityEndpoint(BaseAPIView):
 
 
 class WorkspaceUserProfileEndpoint(BaseAPIView):
+    permission_classes = [WorkspaceViewerPermission]
+
     def get(self, request, slug, user_id):
         user_data = User.objects.get(pk=user_id)
 

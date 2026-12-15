@@ -47,8 +47,9 @@ x-app-env: &app-env
     - ENABLE_SIGNUP=${ENABLE_SIGNUP:-1}
     - ENABLE_EMAIL_PASSWORD=${ENABLE_EMAIL_PASSWORD:-1}
     - ENABLE_MAGIC_LINK_LOGIN=${ENABLE_MAGIC_LINK_LOGIN:-0}
-    - SECRET_KEY=${SECRET_KEY:-60gp0byfz2dvffa45cxl20p1scy9xbpf6d8c5y0geejgkyp1b5}
+    - SECRET_KEY=${SECRET_KEY:?Set a persistent Django SECRET_KEY}
     - WEB_URL=${WEB_URL:-${SERVICE_FQDN_PLANE_8082:-http://localhost:8082}}
+    - SESSION_COOKIE_AGE=${SESSION_COOKIE_AGE:-86400}
     - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
 
 services:
@@ -181,13 +182,20 @@ services:
   proxy:
     container_name: proxy
     build:
-      context: ${PLANE_SOURCE_DIR:-../..}/nginx
+      context: ${PLANE_SOURCE_DIR:-../..}/apps/proxy
       dockerfile: Dockerfile
     ports:
-      - 8082:80
+      - "${NGINX_PORT:-8082}:8082"
     environment:
+      - WEB_UPSTREAM=${WEB_UPSTREAM:-http://web:3000}
+      - ADMIN_UPSTREAM=${ADMIN_UPSTREAM:-}
+      - API_UPSTREAM=${API_UPSTREAM:-http://api:8000}
+      - SPACE_UPSTREAM=${SPACE_UPSTREAM:-http://space:3000}
+      - LIVE_UPSTREAM=${LIVE_UPSTREAM:-http://live:3000}
+      - STORAGE_UPSTREAM=${STORAGE_UPSTREAM:-http://plane-minio:9000}
+      - PROXY_EXTERNAL_SCHEME=${PROXY_EXTERNAL_SCHEME:-}
       - SERVICE_FQDN_PLANE_8082
-      - NGINX_PORT=${NGINX_PORT:-8082}
+      - PROXY_PORT=8082
       - FILE_SIZE_LIMIT=${FILE_SIZE_LIMIT:-5242880}
       - BUCKET_NAME=${AWS_S3_BUCKET_NAME:-uploads}
     depends_on:

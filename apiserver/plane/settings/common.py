@@ -3,7 +3,6 @@
 import os
 import ssl
 import certifi
-from datetime import timedelta
 from urllib.parse import urlparse
 
 # Django imports
@@ -46,7 +45,6 @@ INSTALLED_APPS = [
     # Third-party things
     "rest_framework",
     "rest_framework.authtoken",
-    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     "django_celery_beat",
     "storages",
@@ -69,7 +67,7 @@ MIDDLEWARE = [
 # Rest Framework settings
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "plane.authentication.backend.BrowserSessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -107,21 +105,25 @@ TEMPLATES = [
     },
 ]
 
-# Cookie Settings
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+# Browser authentication. Use one public HTTPS origin for production.
+WEB_URL = (os.environ.get("WEB_URL") or "http://localhost").rstrip("/")
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", "86400"))
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = urlparse(WEB_URL).scheme == "https"
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
 
-# CORS Settings
+# Only explicit frontend origins can read credentialed responses.
 CORS_ALLOW_CREDENTIALS = True
-cors_origins_raw = os.environ.get("CORS_ALLOWED_ORIGINS", "")
-# filter out empty strings
-cors_allowed_origins = [
-    origin.strip() for origin in cors_origins_raw.split(",") if origin.strip()
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip() and "*" not in origin
 ]
-if cors_allowed_origins:
-    CORS_ALLOWED_ORIGINS = cors_allowed_origins
-else:
-    CORS_ALLOW_ALL_ORIGINS = True
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([WEB_URL, *CORS_ALLOWED_ORIGINS]))
 
 # Application Settings
 WSGI_APPLICATION = "plane.wsgi.application"
@@ -244,35 +246,6 @@ if AWS_S3_ENDPOINT_URL:
     AWS_S3_URL_PROTOCOL = f"{parsed_url.scheme}:"
 
 
-# JWT Auth Configuration
-SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=43200),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=43200),
-    "ROTATE_REFRESH_TOKENS": False,
-    "BLACKLIST_AFTER_ROTATION": False,
-    "UPDATE_LAST_LOGIN": False,
-    "ALGORITHM": "HS256",
-    "SIGNING_KEY": SECRET_KEY,
-    "VERIFYING_KEY": None,
-    "AUDIENCE": None,
-    "ISSUER": None,
-    "JWK_URL": None,
-    "LEEWAY": 0,
-    "AUTH_HEADER_TYPES": ("Bearer",),
-    "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
-    "USER_ID_FIELD": "id",
-    "USER_ID_CLAIM": "user_id",
-    "USER_AUTHENTICATION_RULE": "rest_framework_simplejwt.authentication.default_user_authentication_rule",
-    "AUTH_TOKEN_CLASSES": ("rest_framework_simplejwt.tokens.AccessToken",),
-    "TOKEN_TYPE_CLAIM": "token_type",
-    "TOKEN_USER_CLASS": "rest_framework_simplejwt.models.TokenUser",
-    "JTI_CLAIM": "jti",
-    "SLIDING_TOKEN_REFRESH_EXP_CLAIM": "refresh_exp",
-    "SLIDING_TOKEN_LIFETIME": timedelta(minutes=5),
-    "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(days=1),
-}
-
-
 # Celery Configuration
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_SERIALIZER = "json"
@@ -286,6 +259,7 @@ else:
     CELERY_BROKER_URL = REDIS_URL
 
 CELERY_IMPORTS = (
+    "plane.bgtasks.export_task",
     "plane.bgtasks.analytic_plot_export",
     "plane.bgtasks.issue_automation_task",
     "plane.bgtasks.exporter_expired_task",
@@ -311,6 +285,12 @@ if SENTRY_DSN.startswith("https://"):
 
 
 # Application Envs
+# Public HTTPS authorities for administrator-approved Jira installations.
+JIRA_IMPORT_ALLOWED_HOSTS = {
+    host.strip().lower()
+    for host in os.environ.get("JIRA_IMPORT_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+}
 PROXY_BASE_URL = os.environ.get("PROXY_BASE_URL", False)  # For External
 
 FILE_SIZE_LIMIT = int(os.environ.get("FILE_SIZE_LIMIT", 5242880))

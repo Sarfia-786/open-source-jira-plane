@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
 
-from plane.app.permissions.workspace import Admin, Owner
+from plane.db.models.workspace import WorkspaceRole
 from plane.db.models import WorkspaceMember
 from plane.license.utils.instance_value import get_email_configuration
 from plane.utils.analytics import DIMENSIONS, MEASURES, chart_params
@@ -77,7 +77,7 @@ def analytic_export_task(email=None, data=None, slug=None, *, user_id=None):
     # recipient from a chart payload or send after access has been revoked.
     members = WorkspaceMember.objects.filter(
         workspace__slug=slug,
-        role__in=(Owner, Admin),
+        role=WorkspaceRole.ADMIN,
         is_active=True,
         member__is_active=True,
     ).select_related("member")

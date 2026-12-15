@@ -78,7 +78,7 @@ export const CreateUpdateWorkspaceViewModal: React.FC<Props> = observer((props) 
 
     const payloadData: Partial<IWorkspaceView> = {
       ...payload,
-      query: {
+      filters: {
         ...payload?.filters,
       },
     };

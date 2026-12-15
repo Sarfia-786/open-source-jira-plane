@@ -1,3 +1,4 @@
+import { readPreset } from "components/filters/presets";
 import React, { useState } from "react";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
@@ -23,6 +24,7 @@ import { EIssuesStoreType } from "constants/issue";
 
 export const CycleLayoutRoot: React.FC = observer(() => {
   const router = useRouter();
+  const preset = readPreset(router.query);
   const { workspaceSlug, projectId, cycleId } = router.query;
   // store hooks
   const { issues, issuesFilter } = useIssues(EIssuesStoreType.CYCLE);
@@ -32,11 +34,13 @@ export const CycleLayoutRoot: React.FC = observer(() => {
 
   useSWR(
     workspaceSlug && projectId && cycleId
-      ? `CYCLE_ISSUES_${workspaceSlug.toString()}_${projectId.toString()}_${cycleId.toString()}`
+      ? `CYCLE_ISSUES_${workspaceSlug.toString()}_${projectId.toString()}_${cycleId.toString()}${
+          preset ? JSON.stringify(preset) : ""
+        }`
       : null,
     async () => {
       if (workspaceSlug && projectId && cycleId) {
-        await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString(), cycleId.toString());
+        await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString(), cycleId.toString(), preset);
         await issues?.fetchIssues(
           workspaceSlug.toString(),
           projectId.toString(),
