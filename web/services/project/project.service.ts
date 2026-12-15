@@ -89,7 +89,6 @@ export class ProjectService extends APIService {
     return this.request({
       method: "get",
       url,
-      headers: this.getAccessToken() ? this.getHeaders() : {},
     })
       .then((response) => response?.data)
       .catch((error) => {

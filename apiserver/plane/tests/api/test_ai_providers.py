@@ -224,6 +224,16 @@ class AIProviderTests(APITestCase):
             self.assertEqual(self.client.delete(self.shared).status_code, 403)
         self.assertTrue(AIProviderSetting.objects.exists())
 
+    def test_workspace_role_limits_generation(self):
+        self.save(self.shared)
+        self.client.force_authenticate(self.other)
+        for role in (10, 5):
+            WorkspaceMember.objects.filter(
+                workspace=self.workspace, member=self.other
+            ).update(role=role)
+            self.assertEqual(self.ask().status_code, 403)
+        self.send.assert_not_called()
+
     def test_project_and_workspace_access(self):
         self.save(self.personal)
         self.assertEqual(

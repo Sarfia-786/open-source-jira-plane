@@ -8,7 +8,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
-from plane.app.permissions import WorkspaceViewerPermission
+from plane.app.permissions import ProjectEntityPermission
 from plane.app.serializers import ProjectLiteSerializer, WorkspaceLiteSerializer
 from plane.app.views.base import BaseAPIView
 from plane.db.models import (
@@ -122,7 +122,7 @@ class AssistantInput(serializers.Serializer):
 
 
 class GPTIntegrationEndpoint(BaseAPIView):
-    permission_classes = [WorkspaceViewerPermission, CanUseAssistant]
+    permission_classes = [ProjectEntityPermission, CanUseAssistant]
 
     def get_throttles(self):
         return [AssistantThrottle()] if self.request.method == "POST" else []

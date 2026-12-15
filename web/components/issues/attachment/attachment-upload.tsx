@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useDropzone } from "react-dropzone";
 // hooks
+import { useIssueCommand } from "components/command-palette/use-issue-command";
 import { useApplication } from "hooks/store";
 // constants
 import { MAX_FILE_SIZE } from "constants/common";
@@ -13,6 +14,7 @@ import { TAttachmentOperations } from "./root";
 type TAttachmentOperationsModal = Exclude<TAttachmentOperations, "remove">;
 
 type Props = {
+  issueId: string;
   workspaceSlug: string;
   disabled?: boolean;
   handleAttachmentOperations: TAttachmentOperationsModal;
@@ -46,7 +48,7 @@ export const IssueAttachmentUpload: React.FC<Props> = observer((props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { getRootProps, getInputProps, isDragActive, isDragReject, fileRejections } = useDropzone({
+  const { open, getRootProps, getInputProps, isDragActive, isDragReject, fileRejections } = useDropzone({
     onDrop,
     maxSize: envConfig?.file_size_limit ?? MAX_FILE_SIZE,
     multiple: false,
@@ -58,6 +60,7 @@ export const IssueAttachmentUpload: React.FC<Props> = observer((props) => {
   const fileError =
     fileRejections.length > 0 ? `Invalid file type or size (max ${maxFileSize / 1024 / 1024} MB)` : null;
 
+  useIssueCommand(props.issueId, "Attach file", disabled || isLoading ? undefined : open);
   return (
     <div
       {...getRootProps()}

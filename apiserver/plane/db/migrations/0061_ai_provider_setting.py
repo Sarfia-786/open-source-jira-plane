@@ -9,7 +9,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("db", "0060_cycle_progress_snapshot"),
+        ("db", "0061_workspace_home"),
     ]
 
     operations = [

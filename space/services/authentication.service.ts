@@ -1,7 +1,7 @@
 // services
 import APIService from "services/api.service";
 import { API_BASE_URL } from "helpers/common.helper";
-import { IEmailCheckData, IEmailCheckResponse, ILoginTokenResponse, IPasswordSignInData } from "types/auth";
+import { IEmailCheckData, IEmailCheckResponse, ISessionResponse, IPasswordSignInData } from "types/auth";
 
 export class AuthService extends APIService {
   constructor() {
@@ -9,7 +9,7 @@ export class AuthService extends APIService {
   }
 
   async emailCheck(data: IEmailCheckData): Promise<IEmailCheckResponse> {
-    return this.post("/api/email-check/", data, { headers: {} })
+    return this.post("/api/email-check/", data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -17,52 +17,32 @@ export class AuthService extends APIService {
   }
 
   async emailLogin(data: any) {
-    return this.post("/api/sign-in/", data, { headers: {} })
-      .then((response) => {
-        this.setAccessToken(response?.data?.access_token);
-        this.setRefreshToken(response?.data?.refresh_token);
-        return response?.data;
-      })
+    return this.post("/api/sign-in/", data)
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
   }
 
   async emailSignUp(data: { email: string; password: string }) {
-    return this.post("/api/sign-up/", data, { headers: {} })
-      .then((response) => {
-        this.setAccessToken(response?.data?.access_token);
-        this.setRefreshToken(response?.data?.refresh_token);
-        return response?.data;
-      })
+    return this.post("/api/sign-up/", data)
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
   }
 
-  async socialAuth(data: any): Promise<{
-    access_token: string;
-    refresh_toke: string;
-    user: any;
-  }> {
-    return this.post("/api/social-auth/", data, { headers: {} })
-      .then((response) => {
-        this.setAccessToken(response?.data?.access_token);
-        this.setRefreshToken(response?.data?.refresh_token);
-        return response?.data;
-      })
+  async socialAuth(data: any): Promise<ISessionResponse> {
+    return this.post("/api/social-auth/", data)
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
   }
 
-  async passwordSignIn(data: IPasswordSignInData): Promise<ILoginTokenResponse> {
-    return this.post("/api/sign-in/", data, { headers: {} })
-      .then((response) => {
-        this.setAccessToken(response?.data?.access_token);
-        this.setRefreshToken(response?.data?.refresh_token);
-        return response?.data;
-      })
+  async passwordSignIn(data: IPasswordSignInData): Promise<ISessionResponse> {
+    return this.post("/api/sign-in/", data)
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
@@ -77,7 +57,7 @@ export class AuthService extends APIService {
   }
 
   async emailCode(data: any) {
-    return this.post("/api/magic-generate/", data, { headers: {} })
+    return this.post("/api/magic-generate/", data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -92,18 +72,16 @@ export class AuthService extends APIService {
       });
   }
 
-  async magicSignIn(data: any) {
-    const response = await this.post("/api/magic-sign-in/", data, { headers: {} });
-    if (response?.status === 200) {
-      this.setAccessToken(response?.data?.access_token);
-      this.setRefreshToken(response?.data?.refresh_token);
-      return response?.data;
-    }
-    throw response.response.data;
+  async magicSignIn(data: any): Promise<ISessionResponse> {
+    return this.post("/api/magic-sign-in/", data)
+      .then((response) => response.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
   }
 
   async generateUniqueCode(data: { email: string }): Promise<any> {
-    return this.post("/api/magic-generate/", data, { headers: {} })
+    return this.post("/api/magic-generate/", data)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
@@ -116,15 +94,9 @@ export class AuthService extends APIService {
     data: {
       new_password: string;
     }
-  ): Promise<ILoginTokenResponse> {
-    return this.post(`/api/reset-password/${uidb64}/${token}/`, data, { headers: {} })
-      .then((response) => {
-        if (response?.status === 200) {
-          this.setAccessToken(response?.data?.access_token);
-          this.setRefreshToken(response?.data?.refresh_token);
-          return response?.data;
-        }
-      })
+  ): Promise<ISessionResponse> {
+    return this.post(`/api/reset-password/${uidb64}/${token}/`, data)
+      .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
       });
@@ -139,15 +111,9 @@ export class AuthService extends APIService {
   }
 
   async signOut() {
-    return this.post("/api/sign-out/", { refresh_token: this.getRefreshToken() })
-      .then((response) => {
-        this.purgeAccessToken();
-        this.purgeRefreshToken();
-        return response?.data;
-      })
+    return this.post("/api/sign-out/")
+      .then((response) => response?.data)
       .catch((error) => {
-        this.purgeAccessToken();
-        this.purgeRefreshToken();
         throw error?.response?.data;
       });
   }

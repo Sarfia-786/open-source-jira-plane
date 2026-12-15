@@ -52,6 +52,7 @@ export const OAuthOptions: React.FC<Props> = observer((props) => {
       if (envConfig && envConfig.github_client_id && credential) {
         const socialAuthPayload = {
           medium: "github",
+          state: new URLSearchParams(window.location.search).get("state"),
           credential,
           clientId: envConfig.github_client_id,
         };

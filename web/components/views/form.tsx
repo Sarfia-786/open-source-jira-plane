@@ -1,3 +1,4 @@
+import { toggleFilter, normalizeFilters } from "components/filters/presets";
 import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { Controller, useForm } from "react-hook-form";
@@ -44,39 +45,11 @@ export const ProjectViewForm: React.FC<Props> = observer((props) => {
     defaultValues,
   });
 
-  const selectedFilters: IIssueFilterOptions = {};
-  Object.entries(watch("filters") ?? {}).forEach(([key, value]) => {
-    if (!value) return;
-
-    if (Array.isArray(value) && value.length === 0) return;
-
-    selectedFilters[key as keyof IIssueFilterOptions] = value;
-  });
-
-  // for removing filters from a key
+  const selectedFilters = normalizeFilters(watch("filters"));
   const handleRemoveFilter = (key: keyof IIssueFilterOptions, value: string | null) => {
-    // If value is null then remove all the filters of that key
-    if (!value) {
-      setValue("filters", {
-        ...selectedFilters,
-        [key]: null,
-      });
-      return;
-    }
-
-    const newValues = selectedFilters?.[key] ?? [];
-
-    if (Array.isArray(value)) {
-      value.forEach((val) => {
-        if (newValues.includes(val)) newValues.splice(newValues.indexOf(val), 1);
-      });
-    } else {
-      if (selectedFilters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-    }
-
     setValue("filters", {
       ...selectedFilters,
-      [key]: newValues,
+      [key]: value ? selectedFilters[key]?.filter((item) => item !== value) : null,
     });
   };
 
@@ -84,7 +57,8 @@ export const ProjectViewForm: React.FC<Props> = observer((props) => {
     await handleFormSubmit({
       name: formData.name,
       description: formData.description,
-      filters: formData.filters,
+      filters: normalizeFilters(formData.filters),
+      display_filters: formData.display_filters,
     } as IProjectView);
 
     reset({
@@ -164,16 +138,7 @@ export const ProjectViewForm: React.FC<Props> = observer((props) => {
                   <FilterSelection
                     filters={filters ?? {}}
                     handleFiltersUpdate={(key, value) => {
-                      const newValues = filters?.[key] ?? [];
-
-                      if (Array.isArray(value)) {
-                        value.forEach((val) => {
-                          if (!newValues.includes(val)) newValues.push(val);
-                        });
-                      } else {
-                        if (filters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-                        else newValues.push(value);
-                      }
+                      const newValues = toggleFilter(filters?.[key], value);
 
                       onChange({
                         ...filters,
@@ -212,8 +177,8 @@ export const ProjectViewForm: React.FC<Props> = observer((props) => {
               ? "Updating View..."
               : "Update View"
             : isSubmitting
-            ? "Creating View..."
-            : "Create View"}
+              ? "Creating View..."
+              : "Create View"}
         </Button>
       </div>
     </form>

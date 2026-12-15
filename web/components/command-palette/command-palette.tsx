@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, FC } from "react";
 import { useRouter } from "next/router";
-import useSWR from "swr";
+
 import { observer } from "mobx-react-lite";
 // hooks
-import { useApplication, useEventTracker, useIssues, useUser } from "hooks/store";
+import { useApplication, useEventTracker, useIssueDetail, useUser } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
 import { CommandModal, ShortcutsModal } from "components/command-palette";
@@ -16,14 +16,7 @@ import { CreateUpdateProjectViewModal } from "components/views";
 import { CreateUpdatePageModal } from "components/pages";
 // helpers
 import { copyTextToClipboard } from "helpers/string.helper";
-// services
-import { IssueService } from "services/issue";
-// fetch keys
-import { ISSUE_DETAILS } from "constants/fetch-keys";
-import { EIssuesStoreType } from "constants/issue";
-
-// services
-const issueService = new IssueService();
+import { useCommandContext } from "./context";
 
 export const CommandPalette: FC = observer(() => {
   const router = useRouter();
@@ -35,9 +28,9 @@ export const CommandPalette: FC = observer(() => {
   } = useApplication();
   const { setTrackElement } = useEventTracker();
   const { currentUser } = useUser();
-  const {
-    issues: { removeIssue },
-  } = useIssues(EIssuesStoreType.PROJECT);
+  const detail = useIssueDetail();
+  const { issue: issueDetails, project, canEdit, canCreateProject, canCreateIssue } = useCommandContext();
+  const { removeIssue } = detail;
 
   const {
     toggleCommandPaletteModal,
@@ -65,13 +58,6 @@ export const CommandPalette: FC = observer(() => {
 
   const { setToastAlert } = useToast();
 
-  const { data: issueDetails } = useSWR(
-    workspaceSlug && projectId && issueId ? ISSUE_DETAILS(issueId as string) : null,
-    workspaceSlug && projectId && issueId
-      ? () => issueService.retrieve(workspaceSlug as string, projectId as string, issueId as string)
-      : null
-  );
-
   const copyIssueUrlToClipboard = useCallback(() => {
     if (!issueId) return;
 
@@ -91,77 +77,73 @@ export const CommandPalette: FC = observer(() => {
       });
   }, [setToastAlert, issueId]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      const { key, ctrlKey, metaKey, altKey } = e;
-      if (!key) return;
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!currentUser || !event.key || event.defaultPrevented || event.isComposing) return;
+      const key = event.key.toLowerCase();
+      const command = event.ctrlKey || event.metaKey;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const opened = commandPalette.isCommandPaletteOpen;
+      if (!opened && (isAnyModalOpen || detail.isAnyModalOpen || target?.closest('[role="dialog"]'))) return;
 
-      const keyPressed = key.toLowerCase();
-      const cmdClicked = ctrlKey || metaKey;
-      // if on input, textarea or editor, don't do anything
-      if (
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLInputElement ||
-        (e.target as Element).classList?.contains("ProseMirror")
-      )
+      // Capture before rich editors handle the same shortcut. Leave normal typing alone.
+      if (command && key === "k" && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) toggleCommandPaletteModal(!opened);
         return;
+      }
+      if (opened || target?.isContentEditable || target?.closest("input, textarea, select")) return;
 
-      if (cmdClicked) {
-        if (keyPressed === "k") {
-          e.preventDefault();
-          toggleCommandPaletteModal(true);
-        } else if (keyPressed === "c" && altKey) {
-          e.preventDefault();
+      if (command) {
+        if (key === "c" && event.altKey && issueId) {
+          event.preventDefault();
           copyIssueUrlToClipboard();
-        } else if (keyPressed === "b") {
-          e.preventDefault();
+        } else if (key === "b") {
+          event.preventDefault();
           toggleSidebar();
         }
-      } else if (!isAnyModalOpen) {
-        setTrackElement("Shortcut key");
-        if (keyPressed === "c") {
-          toggleCreateIssueModal(true);
-        } else if (keyPressed === "p") {
-          toggleCreateProjectModal(true);
-        } else if (keyPressed === "h") {
-          toggleShortcutModal(true);
-        } else if (keyPressed === "v" && workspaceSlug && projectId) {
-          toggleCreateViewModal(true);
-        } else if (keyPressed === "d" && workspaceSlug && projectId) {
-          toggleCreatePageModal(true);
-        } else if (keyPressed === "q" && workspaceSlug && projectId) {
-          toggleCreateCycleModal(true);
-        } else if (keyPressed === "m" && workspaceSlug && projectId) {
-          toggleCreateModuleModal(true);
-        } else if (keyPressed === "backspace" || keyPressed === "delete") {
-          e.preventDefault();
-          toggleBulkDeleteIssueModal(true);
-        }
+        return;
       }
-    },
-    [
-      copyIssueUrlToClipboard,
-      toggleCreateProjectModal,
-      toggleCreateViewModal,
-      toggleCreatePageModal,
-      toggleShortcutModal,
-      toggleCreateCycleModal,
-      toggleCreateModuleModal,
-      toggleBulkDeleteIssueModal,
-      toggleCommandPaletteModal,
-      toggleSidebar,
-      toggleCreateIssueModal,
-      projectId,
-      workspaceSlug,
-      isAnyModalOpen,
-      setTrackElement,
-    ]
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+      if (event.repeat || event.altKey) return;
+      if (key === "c" && canCreateIssue) toggleCreateIssueModal(true);
+      else if (key === "p" && canCreateProject) toggleCreateProjectModal(true);
+      else if (key === "h") toggleShortcutModal(true);
+      else if (key === "v" && canEdit && project?.issue_views_view) toggleCreateViewModal(true);
+      else if (key === "d" && canEdit && project?.page_view) toggleCreatePageModal(true);
+      else if (key === "q" && canEdit && project?.cycle_view) toggleCreateCycleModal(true);
+      else if (key === "m" && canEdit && project?.module_view) toggleCreateModuleModal(true);
+      else if ((key === "backspace" || key === "delete") && (project ? canEdit : canCreateProject)) {
+        event.preventDefault();
+        toggleBulkDeleteIssueModal(true);
+      } else return;
+      setTrackElement("Shortcut key");
+    };
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [
+    currentUser,
+    commandPalette,
+    detail,
+    project,
+    canEdit,
+    canCreateProject,
+    canCreateIssue,
+    issueId,
+    copyIssueUrlToClipboard,
+    toggleCreateProjectModal,
+    toggleCreateViewModal,
+    toggleCreatePageModal,
+    toggleShortcutModal,
+    toggleCreateCycleModal,
+    toggleCreateModuleModal,
+    toggleBulkDeleteIssueModal,
+    toggleCommandPaletteModal,
+    toggleSidebar,
+    toggleCreateIssueModal,
+    isAnyModalOpen,
+    setTrackElement,
+  ]);
 
   const isDraftIssue = router?.asPath?.includes("draft-issues") || false;
 
@@ -241,7 +223,7 @@ export const CommandPalette: FC = observer(() => {
         }}
         user={currentUser}
       />
-      <CommandModal />
+      {commandPalette.isCommandPaletteOpen && <CommandModal key={router.asPath} />}
     </>
   );
 });

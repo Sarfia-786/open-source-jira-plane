@@ -43,7 +43,7 @@ from plane.db.models import (
 )
 from plane.bgtasks.issue_activites_task import issue_activity
 from plane.utils.grouper import group_results
-from plane.utils.issue_filters import issue_filters
+from plane.utils.issue_filters import issue_filters, normalize_filters
 from plane.utils.analytics_plot import burndown_plot
 
 
@@ -564,9 +564,8 @@ class ModuleUserPropertiesEndpoint(BaseAPIView):
             workspace__slug=slug,
         )
 
-        module_properties.filters = request.data.get(
-            "filters", module_properties.filters
-        )
+        if "filters" in request.data:
+            module_properties.filters = normalize_filters(request.data["filters"])
         module_properties.display_filters = request.data.get(
             "display_filters", module_properties.display_filters
         )
