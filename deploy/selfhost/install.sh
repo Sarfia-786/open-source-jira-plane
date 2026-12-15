@@ -35,7 +35,12 @@ function download() {
         cp "$PLANE_INSTALL_DIR/.env" "$archive/" &&
             cp "$source/deploy/selfhost/variables.env" "$PLANE_INSTALL_DIR/variables-upgrade.env" || return 1
     else
-        cp "$source/deploy/selfhost/variables.env" "$PLANE_INSTALL_DIR/.env" || return 1
+        # Generate the signing key only on the initial installation.
+        # Upgrades must preserve the key that encrypts instance settings.
+        local secret
+        secret=$(openssl rand -hex 32) || return 1
+        (umask 077 && sed "s/^SECRET_KEY=$/SECRET_KEY=$secret/" \
+            "$source/deploy/selfhost/variables.env" > "$PLANE_INSTALL_DIR/.env") || return 1
     fi
 
     plane_compose build || return 1

@@ -19,6 +19,7 @@ type Props = {
 };
 
 const defaultValues: IAnalyticsParams = {
+  chart_type: "bar",
   x_axis: "priority",
   y_axis: "issue_count",
   segment: null,
@@ -36,6 +37,7 @@ export const CustomAnalytics: React.FC<Props> = observer((props) => {
   const { control, watch, setValue } = useForm({ defaultValues });
 
   const params: IAnalyticsParams = {
+    chart_type: watch("chart_type"),
     x_axis: watch("x_axis"),
     y_axis: watch("y_axis"),
     segment: watch("segment"),

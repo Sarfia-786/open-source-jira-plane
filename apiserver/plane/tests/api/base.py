@@ -3,13 +3,27 @@ from rest_framework.test import APITestCase, APIClient
 
 # Module imports
 from plane.db.models import User
-from plane.app.views.authentication import get_tokens_for_user
+from django.utils import timezone
+from plane.license.models import Instance
 
 
 class BaseAPITest(APITestCase):
     def setUp(self):
         self.client = APIClient(
             HTTP_USER_AGENT="plane/test", REMOTE_ADDR="10.10.10.10"
+        )
+
+
+class ConfiguredAPITest(BaseAPITest):
+    def setUp(self):
+        super().setUp()
+        self.instance = Instance.objects.create(
+            instance_name="Test",
+            instance_id="local",
+            version="1",
+            api_key="test",
+            last_checked_at=timezone.now(),
+            is_setup_done=True,
         )
 
 
@@ -29,8 +43,4 @@ class AuthenticatedAPITest(BaseAPITest):
         # Set Up User ID
         self.user_id = user.id
 
-        access_token, _ = get_tokens_for_user(user)
-        self.access_token = access_token
-
-        # Set Up Authentication Token
-        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + access_token)
+        self.client.force_login(user)

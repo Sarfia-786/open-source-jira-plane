@@ -11,12 +11,39 @@ permissions:
   contents: read
 
 jobs:
+  proxy:
+    name: Build and test reverse proxy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build production proxy image
+        run: docker build -t plane-proxy:ci apps/proxy
+      - name: Check container health and run routing tests
+        run: |
+          docker run -d --name proxy-ci --health-interval=1s plane-proxy:ci
+          trap 'docker rm -f proxy-ci' EXIT
+          for attempt in {1..15}; do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy ] && break
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy
+          docker cp proxy-ci:/usr/local/bin/plane-proxy "$RUNNER_TEMP/plane-proxy"
+          python -m pip install -r apps/proxy/tests/requirements.txt
+          PLANE_PROXY_BINARY="$RUNNER_TEMP/plane-proxy" python apps/proxy/tests/test_proxy.py
+
   frontend:
     name: Build Web and Space
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_DEPLOY_WITH_NGINX: '1'
       SENTRYCLI_CDNURL: https://github.com/getsentry/sentry-cli/releases/download
     steps:
       - uses: actions/checkout@v6
@@ -25,11 +52,13 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: '18.20.8'
+          node-version: '22.23.5'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
+      - name: Audit resolved frontend dependencies
+        run: pnpm audit --audit-level high
       - name: Restore Turbo and Next.js build caches
         uses: actions/cache@v4
         with:
@@ -37,9 +66,9 @@ jobs:
             node_modules/.cache/turbo
             web/.next/cache
             space/.next/cache
-          key: frontend-${{ runner.os }}-${{ runner.arch }}-node18-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: frontend-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            frontend-${{ runner.os }}-${{ runner.arch }}-node18-${{ hashFiles('pnpm-lock.yaml') }}-
+            frontend-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Build Web and Space
         run: pnpm build
 
@@ -97,10 +126,9 @@ jobs:
 
           ci_venv="$RUNNER_TEMP/plane-venv"
           python -m venv "$ci_venv"
-          # Simple JWT 5.3 imports pkg_resources, which setuptools 81 removed.
           install_log="$RUNNER_TEMP/plane-pip.log"
-          if ! "$ci_venv/bin/python" -m pip install --no-input setuptools==80.9.0 \
-              -r "$ci_requirements/test.txt" > "$install_log" 2>&1; then
+          if ! "$ci_venv/bin/python" -m pip install --no-input \
+              -r "$ci_requirements/test.txt" -r "$ci_requirements/local.txt" -r "$ci_requirements/production.txt" > "$install_log" 2>&1; then
             cat "$install_log"
             {
               echo '### API dependency installation failed'
@@ -112,10 +140,25 @@ jobs:
           fi
           cat "$install_log"
           echo "$ci_venv/bin" >> "$GITHUB_PATH"
+      - name: Audit resolved API dependencies
+        run: |
+          python -m pip freeze > "$RUNNER_TEMP/plane-audit.txt"
+          grep '^psycopg-c==' requirements/base.txt >> "$RUNNER_TEMP/plane-audit.txt"
+          python -m venv "$RUNNER_TEMP/audit-tool"
+          "$RUNNER_TEMP/audit-tool/bin/pip" install pip-audit
+          "$RUNNER_TEMP/audit-tool/bin/pip-audit" --disable-pip --no-deps -r "$RUNNER_TEMP/plane-audit.txt"
       - name: Check Django configuration
         run: python manage.py check
+      - name: Test Jira importer destinations
+        run: python manage.py test plane.tests.api.test_jira_import
       - name: Apply database migrations
         run: python manage.py migrate --noinput
+      - name: Test authentication with PostgreSQL and Redis
+        run: python manage.py test plane.tests.api.test_authentication
+      - name: Run GitHub, Slack and Jira integration contracts
+        run: python manage.py test plane.tests.integrations
+      - name: Run asynchronous issue export contracts
+        run: python manage.py test plane.tests.api.test_issue_exports
       - name: Check the configuration endpoint and Redis
         run: |
           python manage.py shell <<'PYTHON'

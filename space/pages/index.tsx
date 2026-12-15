@@ -1,3 +1,4 @@
+import { loginDestination } from "@plane/session";
 import { useEffect } from "react";
 import { NextPage } from "next";
 import { useRouter } from "next/router";
@@ -11,16 +12,15 @@ import { useMobxStore } from "lib/mobx/store-provider";
 
 const Index: NextPage = observer(() => {
   const router = useRouter();
-  const { next_path } = router.query;
+  const nextPath = loginDestination(router.query.next_path);
 
   const {
     user: { currentUser },
   }: RootStore = useMobxStore();
 
   useEffect(() => {
-    if (next_path && currentUser?.onboarding_step?.profile_complete)
-      router.push(next_path.toString().replace(/[^a-zA-Z0-9\-._~:/?#[\]@!$&'()*+,;=]/g, ""));
-  }, [router, next_path, currentUser]);
+    if (nextPath && currentUser?.onboarding_step?.profile_complete) router.push(nextPath);
+  }, [router, nextPath, currentUser]);
 
   return <LoginView />;
 });

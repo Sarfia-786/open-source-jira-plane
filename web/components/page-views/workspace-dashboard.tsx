@@ -7,6 +7,7 @@ import { useApplication, useEventTracker, useDashboard, useProject, useUser } fr
 import { TourRoot } from "components/onboarding";
 import { UserGreetingsView } from "components/user";
 import { IssuePeekOverview } from "components/issues";
+import { WorkspaceHome } from "components/workspace-home";
 import { DashboardWidgets } from "components/dashboard";
 import { EmptyState, getEmptyStateImagePath } from "components/empty-state";
 // ui
@@ -57,51 +58,47 @@ export const WorkspaceDashboardView = observer(() => {
 
   const isEditingAllowed = currentWorkspaceRole === EUserWorkspaceRoles.ADMIN;
 
+  if (!currentUser || !workspaceSlug) return <Spinner />;
+
   return (
     <>
-      {homeDashboardId && joinedProjectIds ? (
-        <>
-          {joinedProjectIds.length > 0 ? (
-            <>
-              <IssuePeekOverview />
-              <div className="space-y-7 p-7 bg-custom-background-90 h-full w-full flex flex-col overflow-y-auto">
-                {currentUser && <UserGreetingsView user={currentUser} />}
-                {currentUser && !currentUser.is_tour_completed && (
-                  <div className="fixed left-0 top-0 z-20 grid h-full w-full place-items-center bg-custom-backdrop bg-opacity-50 transition-opacity">
-                    <TourRoot onComplete={handleTourCompleted} />
-                  </div>
-                )}
+      <IssuePeekOverview />
+      <div className="h-full w-full overflow-y-auto bg-custom-background-90 p-4 md:p-7">
+        {joinedProjectIds.length > 0 && !currentUser.is_tour_completed && (
+          <div className="fixed left-0 top-0 z-20 grid h-full w-full place-items-center bg-custom-backdrop bg-opacity-50 transition-opacity">
+            <TourRoot onComplete={handleTourCompleted} />
+          </div>
+        )}
+        <WorkspaceHome
+          key={`${workspaceSlug}:${currentUser.id}`}
+          scope={{ slug: workspaceSlug, userId: currentUser.id }}
+          greeting={<UserGreetingsView user={currentUser} />}
+          overview={
+            joinedProjectIds.length > 0 ? (
+              homeDashboardId ? (
                 <DashboardWidgets />
-              </div>
-            </>
-          ) : (
-            <EmptyState
-              image={emptyStateImage}
-              title="Overview of your projects, activity, and metrics"
-              description=" Welcome to Plane, we are excited to have you here. Create your first project and track your issues, and this
-            page will transform into a space that helps you progress. Admins will also see items which help their team
-            progress."
-              primaryButton={{
-                text: "Build your first project",
-                onClick: () => {
-                  setTrackElement("Dashboard empty state");
-                  toggleCreateProjectModal(true);
-                },
-              }}
-              comicBox={{
-                title: "Everything starts with a project in Plane",
-                description: "A project could be a product’s roadmap, a marketing campaign, or launching a new car.",
-              }}
-              size="lg"
-              disabled={!isEditingAllowed}
-            />
-          )}
-        </>
-      ) : (
-        <div className="grid h-full w-full place-items-center">
-          <Spinner />
-        </div>
-      )}
+              ) : (
+                <Spinner />
+              )
+            ) : (
+              <EmptyState
+                image={emptyStateImage}
+                title="Start your first project"
+                description="Join a project or create one to see your activity and metrics here."
+                primaryButton={{
+                  text: "Build your first project",
+                  onClick: () => {
+                    setTrackElement("Dashboard empty state");
+                    toggleCreateProjectModal(true);
+                  },
+                }}
+                size="lg"
+                disabled={!isEditingAllowed}
+              />
+            )
+          }
+        />
+      </div>
     </>
   );
 });
