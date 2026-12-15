@@ -21,7 +21,7 @@ const StoreWrapper: FC<IStoreWrapper> = observer((props) => {
   // store hooks
   const {
     config: { fetchAppConfig },
-    theme: { sidebarCollapsed, toggleSidebar },
+    theme,
     router: { setQuery },
   } = useApplication();
   const { currentUser } = useUser();
@@ -30,15 +30,17 @@ const StoreWrapper: FC<IStoreWrapper> = observer((props) => {
   // theme
   const { setTheme } = useTheme();
 
-  /**
-   * Sidebar collapsed fetching from local storage
-   */
   useEffect(() => {
-    const localValue = localStorage && localStorage.getItem("app_sidebar_collapsed");
-    const localBoolValue = localValue ? (localValue === "true" ? true : false) : false;
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const syncViewport = () => theme.setSidebarViewport(!desktop.matches);
+    syncViewport();
+    desktop.addEventListener("change", syncViewport);
+    return () => desktop.removeEventListener("change", syncViewport);
+  }, [theme]);
 
-    if (localValue && sidebarCollapsed === undefined) toggleSidebar(localBoolValue);
-  }, [sidebarCollapsed, currentUser, setTheme, toggleSidebar]);
+  useEffect(() => {
+    if (theme.isMobileSidebar) theme.toggleSidebar(true);
+  }, [router.asPath, theme]);
 
   /**
    * Setting up the theme of the user by fetching it from local storage

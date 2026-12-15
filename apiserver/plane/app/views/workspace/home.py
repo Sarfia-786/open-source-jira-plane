@@ -4,7 +4,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from plane.app.permissions.project import Admin, Member
+from plane.app.permissions.project import WRITERS
 from plane.app.views.base import BaseAPIView, BaseViewSet
 from plane.db.models import HomePreference, Issue, Project, WorkspaceMember
 
@@ -49,7 +49,7 @@ class HomeMemberMixin:
             workspace_id=self.membership.workspace_id,
             project_projectmember__member=self.request.user,
             project_projectmember__is_active=True,
-            project_projectmember__role__in=(Admin, Member),
+            project_projectmember__role__in=WRITERS,
         )
 
 

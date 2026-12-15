@@ -1,3 +1,5 @@
+import { effectiveDisplay } from "components/filters/presets";
+import type { IIssueFilterOptions, IIssueDisplayFilterOptions } from "@plane/types";
 import { FC, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@plane/ui";
@@ -7,7 +9,8 @@ import { CreateUpdateProjectViewModal } from "components/views";
 interface ISaveFilterView {
   workspaceSlug: string;
   projectId: string;
-  filterParams: any;
+  filterParams: IIssueFilterOptions;
+  displayFilters?: IIssueDisplayFilterOptions;
 }
 
 export const SaveFilterView: FC<ISaveFilterView> = (props) => {
@@ -20,7 +23,7 @@ export const SaveFilterView: FC<ISaveFilterView> = (props) => {
       <CreateUpdateProjectViewModal
         workspaceSlug={workspaceSlug}
         projectId={projectId}
-        preLoadedData={{ filters: { ...filterParams } }}
+        preLoadedData={{ filters: filterParams, display_filters: effectiveDisplay(props.displayFilters) }}
         isOpen={viewModal}
         onClose={() => setViewModal(false)}
       />
