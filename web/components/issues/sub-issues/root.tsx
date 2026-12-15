@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
 import { Plus, ChevronRight, ChevronDown, Loader } from "lucide-react";
 // hooks
+import { useIssueCommand } from "components/command-palette/use-issue-command";
 import { useEventTracker, useIssueDetail } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
@@ -260,6 +261,17 @@ export const SubIssuesRoot: FC<ISubIssuesRoot> = observer((props) => {
   const subIssues = subIssuesByIssueId(parentIssueId);
   const subIssueHelpers = subIssueHelpersByIssueId(`${parentIssueId}_root`);
 
+  const canAdd = !disabled && !!issue && !!subIssues;
+  useIssueCommand(
+    parentIssueId,
+    "Create sub-issue",
+    canAdd ? () => handleIssueCrudState("create", parentIssueId) : undefined
+  );
+  useIssueCommand(
+    parentIssueId,
+    "Add existing sub-issue",
+    canAdd ? () => handleIssueCrudState("existing", parentIssueId) : undefined
+  );
   if (!issue) return <></>;
   return (
     <div className="h-full w-full space-y-2">

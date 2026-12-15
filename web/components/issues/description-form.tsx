@@ -126,7 +126,7 @@ export const IssueDescriptionForm: FC<IssueDetailsProps> = (props) => {
   );
 
   return (
-    <div className="relative">
+    <div data-command-issue={issueId} className="relative">
       <div className="relative">
         {!disabled ? (
           <Controller
