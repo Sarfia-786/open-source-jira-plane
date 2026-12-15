@@ -24,6 +24,7 @@ REDIS_URL="redis://${REDIS_HOST}:6379/"
 AWS_REGION=""
 AWS_ACCESS_KEY_ID="access-key"
 AWS_SECRET_ACCESS_KEY="secret-key"
+# Compose builds MinIO from a pinned upstream commit in apps/storage.
 AWS_S3_ENDPOINT_URL="http://plane-minio:9000"
 # The proxy uses this bucket name for uploads.
 AWS_S3_BUCKET_NAME="uploads"
@@ -93,6 +94,7 @@ EMAIL_USE_SSL="0"
 AWS_REGION=""
 AWS_ACCESS_KEY_ID="access-key"
 AWS_SECRET_ACCESS_KEY="secret-key"
+# Compose builds MinIO from a pinned upstream commit in apps/storage.
 AWS_S3_ENDPOINT_URL="http://plane-minio:9000"
 # The proxy uses this bucket name for uploads.
 AWS_S3_BUCKET_NAME="uploads"

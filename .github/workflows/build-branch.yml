@@ -71,7 +71,7 @@ jobs:
   api:
     name: Smoke test Django API
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apiserver
@@ -166,9 +166,10 @@ jobs:
         run: |
           export AWS_SECRET_ACCESS_KEY="$(openssl rand -hex 24)"
           trap 'docker rm -f storage-ci asset-proxy-ci >/dev/null 2>&1 || true' EXIT
+          docker build -t plane-storage:ci ../apps/storage
           docker run -d --name storage-ci -p 127.0.0.1:19000:9000 \
             -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" \
-            minio/minio server /data
+            plane-storage:ci server /data
           docker build -t asset-proxy:ci ../apps/proxy
           docker run -d --name asset-proxy-ci --network host -e PROXY_PORT=18080 \
             -e STORAGE_UPSTREAM="$AWS_S3_ENDPOINT_URL" asset-proxy:ci
