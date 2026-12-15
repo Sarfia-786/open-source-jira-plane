@@ -1,16 +1,20 @@
-import { FC } from "react";
 import { Menu } from "lucide-react";
+import { observer } from "mobx-react-lite";
 import { useApplication } from "hooks/store";
-import { observer } from "mobx-react";
 
-export const SidebarHamburgerToggle: FC = observer(() => {
-  const { theme: themStore } = useApplication();
+export const SidebarHamburgerToggle = observer(() => {
+  const { theme } = useApplication();
   return (
-    <div
-      className="w-7 h-7 rounded flex justify-center items-center bg-custom-background-80 transition-all hover:bg-custom-background-90 cursor-pointer group md:hidden"
-      onClick={() => themStore.toggleSidebar()}
+    <button
+      type="button"
+      aria-label="Open sidebar"
+      aria-expanded={!theme.sidebarCollapsed}
+      aria-controls={theme.sidebarCollapsed ? undefined : "app-sidebar"}
+      aria-haspopup="dialog"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded bg-custom-background-80 text-custom-text-200 hover:bg-custom-background-90 focus-visible:ring-2 focus-visible:ring-custom-primary-100 md:hidden"
+      onClick={() => theme.toggleSidebar(false)}
     >
-      <Menu size={14} className="text-custom-text-200 group-hover:text-custom-text-100 transition-all" />
-    </div>
+      <Menu size={18} aria-hidden />
+    </button>
   );
 });
