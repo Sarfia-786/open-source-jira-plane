@@ -44,6 +44,9 @@ class HomeMemberMixin:
 
     @cached_property
     def writable_projects(self):
+        # Match ProjectEntityPermission when workspace access changes first.
+        if self.membership.role not in WRITERS:
+            return Project.objects.none()
         # Keep the role check on the same membership join as the user check.
         return Project.objects.filter(
             workspace_id=self.membership.workspace_id,

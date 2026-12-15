@@ -10,6 +10,7 @@ export interface ModalData {
 }
 
 export interface ICommandPaletteStore {
+  readonly issueActions: Map<string, () => void>;
   // observables
   isCommandPaletteOpen: boolean;
   isShortcutModalOpen: boolean;
@@ -39,6 +40,7 @@ export interface ICommandPaletteStore {
 }
 
 export class CommandPaletteStore implements ICommandPaletteStore {
+  readonly issueActions = observable.map<string, () => void>({}, { deep: false });
   // observables
   isCommandPaletteOpen: boolean = false;
   isShortcutModalOpen: boolean = false;

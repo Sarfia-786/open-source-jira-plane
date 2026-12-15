@@ -272,6 +272,17 @@ class WorkspaceHomeTests(APITestCase):
         activity.assert_called_once()
         webhook.assert_called_once()
 
+    def test_workspace_role_limits_draft_publication(self):
+        self.client.force_authenticate(self.bob)
+        payload = {"name": "Private draft", "project_id": str(self.project.id)}
+        draft = self.post("drafts/", payload)
+        for role in (10, 5):
+            WorkspaceMember.objects.filter(pk=self.bob_member.pk).update(role=role)
+            self.assertEqual(self.read()["projects"], [])
+            self.post("drafts/", payload, 400)
+            self.post("drafts/" + draft["id"] + "/publish/", {}, 404)
+        self.assertTrue(HomeDraft.objects.filter(pk=draft["id"]).exists())
+
     def test_draft_project_role_and_revocation(self):
         for project in (self.private, self.outside):
             self.post(

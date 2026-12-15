@@ -260,6 +260,7 @@ else:
 
 CELERY_IMPORTS = (
     "plane.bgtasks.export_task",
+    "plane.bgtasks.analytic_plot_export",
     "plane.bgtasks.issue_automation_task",
     "plane.bgtasks.exporter_expired_task",
     "plane.bgtasks.file_asset_task",
