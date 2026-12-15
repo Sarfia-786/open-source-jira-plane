@@ -1,6 +1,7 @@
 """Opt-in integration test on a disposable Docker host. Requires a new scratch directory."""
 
 import argparse
+import contextlib
 import os
 import subprocess
 import sys
@@ -60,9 +61,19 @@ def main():
             if phase == "seed":
                 cli(home, "backup", root / "backup")
         except subprocess.CalledProcessError:
-            # Record readiness/exit status without dumping configuration or keys.
             if (home / "plane.env").is_file():
                 cli(home, "ps")
+                config = plane.configure(home, args)
+                # Only this disposable installation is inspected. Scrub its keys.
+                commands = [("logs", "--tail", "60", "--no-color", "aio" if args.aio else "api")]
+                if args.aio:
+                    commands.append(("exec", "-T", "aio", "sh", "-c", "tail -n 15 /tmp/plane-*.log"))
+                for command in commands:
+                    with contextlib.suppress(subprocess.CalledProcessError):
+                        output = plane.compose(home, config, *command, capture=True)
+                        for key in plane.KEY_BYTES:
+                            output = output.replace(config[key], "[redacted]")
+                        print(output, file=sys.stderr)
             raise
         finally:
             if (home / "plane.env").is_file():

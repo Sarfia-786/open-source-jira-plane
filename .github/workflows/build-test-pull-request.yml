@@ -25,7 +25,7 @@ jobs:
           helm version
           helm lint deployments/helm
           python3 -m unittest discover -s deployments/tests -v
-      - name: Back up and recover a temporary split installation
-        run: python3 -m deployments.tests.docker_roundtrip "$RUNNER_TEMP/plane-split"
       - name: Back up and recover a temporary single-container installation
         run: python3 -m deployments.tests.docker_roundtrip "$RUNNER_TEMP/plane-aio" --aio
+      - name: Back up and recover a temporary split installation
+        run: python3 -m deployments.tests.docker_roundtrip "$RUNNER_TEMP/plane-split"
