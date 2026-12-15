@@ -20,7 +20,7 @@ Review `.env` and set the site URL, Django secret key, and database and storage 
 docker compose -f deploy/selfhost/docker-compose.yml --env-file .env up --build -d
 ```
 
-Open the configured site URL. The default proxy port is 80. The web app and public Space use the same origin, with Space under `/spaces/`.
+Open the configured site URL. The default proxy port is 80. The web app and public Space use the same origin, with Space under `/spaces/`. See the [proxy guide](apps/proxy/README.md) for upstreams, TLS, WebSockets, and health checks.
 
 See the [self-hosting guide](deploy/selfhost/README.md) for the installer and upgrades, the [Coolify guide](deploy/coolify/README.md) for Git-based deployment, and the [environment reference](ENV_SETUP.md) for optional integrations.
 

@@ -181,13 +181,20 @@ services:
   proxy:
     container_name: proxy
     build:
-      context: ${PLANE_SOURCE_DIR:-../..}/nginx
+      context: ${PLANE_SOURCE_DIR:-../..}/apps/proxy
       dockerfile: Dockerfile
     ports:
-      - 8082:80
+      - "${NGINX_PORT:-8082}:8082"
     environment:
+      - WEB_UPSTREAM=${WEB_UPSTREAM:-http://web:3000}
+      - ADMIN_UPSTREAM=${ADMIN_UPSTREAM:-}
+      - API_UPSTREAM=${API_UPSTREAM:-http://api:8000}
+      - SPACE_UPSTREAM=${SPACE_UPSTREAM:-http://space:3000}
+      - LIVE_UPSTREAM=${LIVE_UPSTREAM:-http://live:3000}
+      - STORAGE_UPSTREAM=${STORAGE_UPSTREAM:-http://plane-minio:9000}
+      - PROXY_EXTERNAL_SCHEME=${PROXY_EXTERNAL_SCHEME:-}
       - SERVICE_FQDN_PLANE_8082
-      - NGINX_PORT=${NGINX_PORT:-8082}
+      - PROXY_PORT=8082
       - FILE_SIZE_LIMIT=${FILE_SIZE_LIMIT:-5242880}
       - BUCKET_NAME=${AWS_S3_BUCKET_NAME:-uploads}
     depends_on:
