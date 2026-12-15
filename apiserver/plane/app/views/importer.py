@@ -37,7 +37,8 @@ from plane.app.serializers import (
 from plane.utils.integrations.github import get_github_repo_details
 from plane.utils.importers.jira import (
     jira_project_issue_summary,
-    is_allowed_hostname,
+    JiraDestinationError,
+    validated_jira_metadata,
 )
 from plane.bgtasks.importer_task import service_importer
 from plane.utils.html_processor import strip_tags
@@ -179,18 +180,11 @@ class ImportServiceEndpoint(BaseAPIView):
             metadata = request.data.get("metadata", False)
             config = request.data.get("config", False)
 
-            cloud_hostname = metadata.get("cloud_hostname", False)
-
-            if not cloud_hostname:
+            try:
+                metadata = validated_jira_metadata(metadata)
+            except JiraDestinationError as exc:
                 return Response(
-                    {"error": "Cloud hostname is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            if not is_allowed_hostname(cloud_hostname):
-                return Response(
-                    {"error": "Hostname is not a valid hostname."},
-                    status=status.HTTP_400_BAD_REQUEST,
+                    {"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST
                 )
 
             if not data or not metadata:

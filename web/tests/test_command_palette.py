@@ -182,6 +182,7 @@ class PaletteTests(unittest.TestCase):
             "/api/instances/": {"is_setup_done": True, "is_signup_screen_visited": True},
             "/api/instances/admins/": [{"user_detail": user}],
             "/api/configs/": {"email_password_login": True},
+            "/api/auth/csrf/": {"csrf_token": "session-test", "user": {"id": user["id"]}},
             "/api/users/me/": user,
             "/api/users/me/instance-admin/": {"is_instance_admin": True},
             "/api/users/me/workspaces/": [workspace],

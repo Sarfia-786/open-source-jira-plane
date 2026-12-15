@@ -1,3 +1,4 @@
+import { RelationFilter } from "components/filters/relations";
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { Search, X } from "lucide-react";
@@ -21,6 +22,7 @@ import { ILayoutDisplayFiltersOptions } from "constants/issue";
 
 type Props = {
   filters: IIssueFilterOptions;
+  scope?: "cycle" | "module";
   handleFiltersUpdate: (key: keyof IIssueFilterOptions, value: string | string[]) => void;
   layoutDisplayFiltersOptions: ILayoutDisplayFiltersOptions | undefined;
   labels?: IIssueLabel[] | undefined;
@@ -79,7 +81,7 @@ export const FilterSelection: React.FC<Props> = observer((props) => {
         )}
 
         {/* state */}
-        {isFilterEnabled("state") && (
+        {isFilterEnabled("state") && states && (
           <div className="py-2">
             <FilterState
               appliedFilters={filters.state ?? null}
@@ -88,6 +90,18 @@ export const FilterSelection: React.FC<Props> = observer((props) => {
               states={states}
             />
           </div>
+        )}
+
+        {(["state", "cycle", "module"] as const).map((field) =>
+          isFilterEnabled(field) && field !== props.scope && !(field === "state" && states) ? (
+            <RelationFilter
+              key={field}
+              field={field}
+              values={filters[field]}
+              searchQuery={filtersSearchQuery}
+              onSelect={(id) => handleFiltersUpdate(field, id)}
+            />
+          ) : null
         )}
 
         {/* assignees */}
@@ -102,7 +116,7 @@ export const FilterSelection: React.FC<Props> = observer((props) => {
           </div>
         )}
 
-        {/* assignees */}
+        {/* mentions */}
         {isFilterEnabled("mentions") && (
           <div className="py-2">
             <FilterMentions

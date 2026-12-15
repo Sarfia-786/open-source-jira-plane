@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { mutate } from "swr";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
 import { useTheme } from "next-themes";
-import { ChevronLeft, LogOut, MoveLeft, Plus, UserPlus } from "lucide-react";
+import { ChevronLeft, LogOut, Plus, UserPlus } from "lucide-react";
 // hooks
 import { useApplication, useUser, useWorkspace } from "hooks/store";
 import useToast from "hooks/use-toast";
@@ -12,7 +12,7 @@ import useToast from "hooks/use-toast";
 import { Tooltip } from "@plane/ui";
 // constants
 import { PROFILE_ACTION_LINKS } from "constants/profile";
-import useOutsideClickDetector from "hooks/use-outside-click-detector";
+import { SidebarCollapseButton, SidebarPanel } from "components/navigation/sidebar-panel";
 
 const WORKSPACE_ACTION_LINKS = [
   {
@@ -40,7 +40,7 @@ export const ProfileLayoutSidebar = observer(() => {
   const { setToastAlert } = useToast();
   // store hooks
   const {
-    theme: { sidebarCollapsed, toggleSidebar },
+    theme: { sidebarCollapsed, isMobileSidebar, toggleSidebar },
   } = useApplication();
   const { currentUser, currentUserSettings, signOut } = useUser();
   const { workspaces } = useWorkspace();
@@ -53,32 +53,9 @@ export const ProfileLayoutSidebar = observer(() => {
     currentUserSettings?.workspace?.fallback_workspace_slug ||
     "";
 
-  const ref = useRef<HTMLDivElement>(null);
-
-  useOutsideClickDetector(ref, () => {
-    if (sidebarCollapsed === false) {
-      if (window.innerWidth < 768) {
-        toggleSidebar();
-      }
-    }
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth <= 768) {
-        toggleSidebar(true);
-      }
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [toggleSidebar]);
-
   const handleItemClick = () => {
-    if (window.innerWidth < 768) {
-      toggleSidebar();
+    if (isMobileSidebar) {
+      toggleSidebar(true);
     }
   };
 
@@ -102,16 +79,9 @@ export const ProfileLayoutSidebar = observer(() => {
   };
 
   return (
-    <div
-      className={`fixed inset-y-0 z-20 flex h-full flex-shrink-0 flex-grow-0 flex-col border-r border-custom-sidebar-border-200 bg-custom-sidebar-background-100 duration-300 md:relative 
-        ${sidebarCollapsed ? "-ml-[280px]" : ""}
-        sm:${sidebarCollapsed ? "-ml-[280px]" : ""}
-        md:ml-0 ${sidebarCollapsed ? "w-[80px]" : "w-[280px]"}
-        lg:ml-0 ${sidebarCollapsed ? "w-[80px]" : "w-[280px]"}
-      `}
-    >
-      <div ref={ref} className="flex h-full w-full flex-col gap-y-4">
-        <Link href={`/${redirectWorkspaceSlug}`}>
+    <SidebarPanel label="Profile navigation">
+      <div className="flex h-full w-full flex-col gap-y-4">
+        <Link href={`/${redirectWorkspaceSlug}`} aria-label="Back to workspace">
           <div
             className={`flex flex-shrink-0 items-center gap-2 truncate px-4 pt-4 ${sidebarCollapsed ? "justify-center" : ""
               }`}
@@ -133,7 +103,7 @@ export const ProfileLayoutSidebar = observer(() => {
               if (link.key === "change-password" && currentUser?.is_password_autoset) return null;
 
               return (
-                <Link key={link.key} href={link.href} className="block w-full" onClick={handleItemClick}>
+                <Link key={link.key} aria-label={link.label} href={link.href} className="block w-full" onClick={handleItemClick}>
                   <Tooltip tooltipContent={link.label} position="right" className="ml-2" disabled={!sidebarCollapsed}>
                     <div
                       className={`group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium outline-none ${link.highlight(router.pathname)
@@ -159,6 +129,7 @@ export const ProfileLayoutSidebar = observer(() => {
               {workspacesList.map((workspace) => (
                 <Link
                   key={workspace.id}
+                  aria-label={workspace.name}
                   href={`/${workspace.slug}`}
                   className={`flex flex-grow cursor-pointer select-none items-center truncate text-left text-sm font-medium ${sidebarCollapsed ? "justify-center" : `justify-between`
                     }`}
@@ -192,7 +163,7 @@ export const ProfileLayoutSidebar = observer(() => {
           )}
           <div className="mt-1.5">
             {WORKSPACE_ACTION_LINKS.map((link) => (
-              <Link className="block w-full" key={link.key} href={link.href} onClick={handleItemClick}>
+              <Link className="block w-full" key={link.key} aria-label={link.label} href={link.href} onClick={handleItemClick}>
                 <Tooltip tooltipContent={link.label} position="right" className="ml-2" disabled={!sidebarCollapsed}>
                   <div
                     className={`group flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-custom-sidebar-text-200 outline-none hover:bg-custom-sidebar-background-80 focus:bg-custom-sidebar-background-80 ${sidebarCollapsed ? "justify-center" : ""
@@ -213,6 +184,7 @@ export const ProfileLayoutSidebar = observer(() => {
           >
             <button
               type="button"
+              aria-label="Sign out"
               onClick={handleSignOut}
               className="flex items-center justify-center gap-2 text-sm font-medium text-red-500"
               disabled={isSigningOut}
@@ -220,24 +192,10 @@ export const ProfileLayoutSidebar = observer(() => {
               <LogOut className="h-3.5 w-3.5" />
               {!sidebarCollapsed && <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>}
             </button>
-            <button
-              type="button"
-              className="grid place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:hidden"
-              onClick={() => toggleSidebar()}
-            >
-              <MoveLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              className={`ml-auto hidden place-items-center rounded-md p-1.5 text-custom-text-200 outline-none hover:bg-custom-background-90 hover:text-custom-text-100 md:grid ${sidebarCollapsed ? "w-full" : ""
-                }`}
-              onClick={() => toggleSidebar()}
-            >
-              <MoveLeft className={`h-3.5 w-3.5 duration-300 ${sidebarCollapsed ? "rotate-180" : ""}`} />
-            </button>
+            <SidebarCollapseButton />
           </div>
         </div>
       </div>
-    </div>
+    </SidebarPanel>
   );
 });

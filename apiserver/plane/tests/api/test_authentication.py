@@ -1,19 +1,43 @@
 # Python import
 import json
+from unittest.mock import patch
 
 # Django imports
 from django.urls import reverse
+from django.utils import timezone
 
 # Third Party imports
 from rest_framework import status
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from .base import BaseAPITest
 
 # Module imports
 from plane.db.models import User
+from plane.license.models import Instance
 from plane.settings.redis import redis_instance
 
 
-class SignInEndpointTests(BaseAPITest):
+class ConfiguredInstanceAuthTest(BaseAPITest):
+    @classmethod
+    def setUpTestData(cls):
+        Instance.objects.create(
+            instance_name="Test",
+            instance_id="test",
+            last_checked_at=timezone.now(),
+            is_setup_done=True,
+        )
+
+    def assert_user_tokens(self, response):
+        user = User.objects.get(email="user@example.com")
+        self.assertEqual(
+            AccessToken(response.data["access_token"])["user_id"], str(user.pk)
+        )
+        self.assertEqual(
+            RefreshToken(response.data["refresh_token"])["user_id"], str(user.pk)
+        )
+
+
+class SignInEndpointTests(ConfiguredInstanceAuthTest):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -52,18 +76,19 @@ class SignInEndpointTests(BaseAPITest):
             },
         )
 
-    def test_user_exists(self):
+    @patch.dict("os.environ", {"ENABLE_SIGNUP": "0"})
+    def test_unregistered_user_with_signup_disabled(self):
         url = reverse("sign-in")
         response = self.client.post(
             url,
             {"email": "user@email.so", "password": "user123"},
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(
             response.data,
             {
-                "error": "Sorry, we could not find a user with the provided credentials. Please try again."
+                "error": "New account creation is disabled. Please contact your site administrator"
             },
         )
 
@@ -77,13 +102,10 @@ class SignInEndpointTests(BaseAPITest):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            response.data.get("user").get("email"),
-            "user@example.com",
-        )
+        self.assert_user_tokens(response)
 
 
-class MagicLinkGenerateEndpointTests(BaseAPITest):
+class MagicLinkGenerateEndpointTests(ConfiguredInstanceAuthTest):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -102,7 +124,7 @@ class MagicLinkGenerateEndpointTests(BaseAPITest):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(
-            response.data, {"error": "Please provide a valid email address."}
+            response.data, {"error": "Please provide valid detail"}
         )
 
     def test_magic_generate(self):
@@ -142,7 +164,7 @@ class MagicLinkGenerateEndpointTests(BaseAPITest):
         )
 
 
-class MagicSignInEndpointTests(BaseAPITest):
+class MagicSignInEndpointTests(ConfiguredInstanceAuthTest):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -210,7 +232,4 @@ class MagicSignInEndpointTests(BaseAPITest):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(
-            response.data.get("user").get("email"),
-            "user@example.com",
-        )
+        self.assert_user_tokens(response)
