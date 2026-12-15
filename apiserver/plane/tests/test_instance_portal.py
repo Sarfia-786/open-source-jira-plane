@@ -1,14 +1,13 @@
 """Opt-in browser test against the built Web client and a disposable Django database."""
 
 import os
-import re
 from base64 import b64encode
 from io import StringIO
 from socketserver import StreamRequestHandler, TCPServer
 from threading import Thread
 from unittest import skipUnless
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.management import call_command
 from django.test import LiveServerTestCase, override_settings
@@ -42,6 +41,7 @@ class Relay(StreamRequestHandler):
 
 @skipUnless(WEB, "Set PLANE_TEST_WEB_URL to a local production Web build.")
 @override_settings(
+    CSRF_TRUSTED_ORIGINS=[WEB] if WEB else [],
     EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
 )
@@ -170,20 +170,26 @@ class PortalTests(LiveServerTestCase):
 
             guest = browser.new_page()
             guest.route("**/*", self.proxy)
+            github = guest.get_by_role("button", name="with GitHub")
             for path in ("/", "/accounts/sign-up"):
                 guest.goto(WEB + path)
-                expect(
-                    guest.locator('a[href^="https://github.com/login/oauth/authorize"]')
-                ).to_have_attribute("href", re.compile("client_id=demo-github"))
+                expect(github).to_be_visible()
+            # The session client obtains a one-time state before redirecting.
+            # The route handler blocks the external request.
+            with guest.expect_request(
+                "https://github.com/login/oauth/authorize?*"
+            ) as redirect:
+                github.click(no_wait_after=True)
+            query = parse_qs(urlsplit(redirect.value.url).query)
+            self.assertEqual(query["client_id"], ["demo-github"])
+            self.assertTrue(query["state"][0])
             navigate("Sign-in and OAuth")
             page.get_by_label("GitHub client ID").fill("")
             page.get_by_label("Remove saved GitHub client secret").check()
             save()
-            guest.reload()
+            guest.goto(WEB + "/accounts/sign-up")
             expect(guest.get_by_role("button", name="Create account")).to_be_visible()
-            expect(
-                guest.locator('a[href^="https://github.com/login/oauth/authorize"]')
-            ).to_have_count(0)
+            expect(github).to_have_count(0)
             self.assertEqual(errors, [])
             browser.close()
 

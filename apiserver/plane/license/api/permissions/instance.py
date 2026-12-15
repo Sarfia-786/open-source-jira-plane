@@ -8,8 +8,9 @@ def is_instance_admin(user):
     return (
         user.is_authenticated
         and user.is_active
+        and not user.is_bot
         and InstanceAdmin.objects.filter(
-            user=user, role__gte=15, instance=Instance.objects.first()
+            user=user, role=20, instance=Instance.objects.first()
         ).exists()
     )
 

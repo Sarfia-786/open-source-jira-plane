@@ -18,7 +18,8 @@ from plane.license.api.permissions.instance import can_create_workspace, is_inst
 from plane.utils.paginator import BasePaginator
 
 
-from django.db.models import Q, F, Count, Case, When, IntegerField
+from django.contrib.auth import logout
+from django.db.models import Q, Count, Case, When, IntegerField
 
 
 class UserEndpoint(BaseViewSet):
@@ -55,6 +56,14 @@ class UserEndpoint(BaseViewSet):
                 {
                     "error": "You cannot deactivate your account since you are an instance admin"
                 },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if WorkspaceMember.objects.filter(
+            member=user, workspace__owner=user, is_active=True
+        ).exists():
+            return Response(
+                {"error": "Cannot deactivate an account that owns a workspace."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -139,6 +148,7 @@ class UserEndpoint(BaseViewSet):
             "workspace_invite": False,
         }
         user.save()
+        logout(request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

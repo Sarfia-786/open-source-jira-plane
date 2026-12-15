@@ -9,9 +9,9 @@ export interface IEmailCheckResponse {
   is_existing: boolean;
 }
 
-export interface ILoginTokenResponse {
-  access_token: string;
-  refresh_token: string;
+export interface ISessionResponse {
+  user: { id: string; email: string };
+  csrf_token: string;
 }
 
 export interface IMagicSignInData {

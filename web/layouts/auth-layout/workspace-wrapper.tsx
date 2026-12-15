@@ -6,6 +6,7 @@ import { observer } from "mobx-react-lite";
 // hooks
 import { useLabel, useMember, useProject, useUser } from "hooks/store";
 // icons
+import { VisitTracker } from "components/workspace-home/visit-tracker";
 import { Button, Spinner } from "@plane/ui";
 
 export interface IWorkspaceAuthWrapper {
@@ -92,5 +93,10 @@ export const WorkspaceAuthWrapper: FC<IWorkspaceAuthWrapper> = observer((props) 
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <VisitTracker />
+      {children}
+    </>
+  );
 });

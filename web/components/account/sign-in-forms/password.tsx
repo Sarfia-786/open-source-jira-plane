@@ -214,7 +214,7 @@ export const SignInPasswordForm: React.FC<Props> = observer((props) => {
             disabled={!isValid}
             loading={isSubmitting}
           >
-            {envConfig?.is_smtp_configured ? "Continue" : "Go to workspace"}
+            {envConfig?.magic_login ? "Continue" : "Go to workspace"}
           </Button>
           {envConfig?.magic_login && (
             <Button

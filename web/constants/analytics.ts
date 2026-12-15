@@ -8,6 +8,10 @@ export const ANALYTICS_TABS = [
 
 export const ANALYTICS_X_AXIS_VALUES: { value: TXAxisValues; label: string }[] = [
   {
+    value: "project_id",
+    label: "Project",
+  },
+  {
     value: "state_id",
     label: "State name",
   },
@@ -67,5 +71,3 @@ export const ANALYTICS_Y_AXIS_VALUES: { value: TYAxisValues; label: string }[] =
     label: "Estimate",
   },
 ];
-
-export const DATE_KEYS = ["completed_at", "target_date", "start_date", "created_at"];

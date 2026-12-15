@@ -1,19 +1,43 @@
 # Python import
-import json
+from unittest.mock import patch
+
+from django.test import override_settings
 
 # Django imports
 from django.urls import reverse
 
 # Third Party imports
 from rest_framework import status
-from .base import BaseAPITest
+from .base import ConfiguredAPITest
+from plane.license.models import InstanceConfiguration
 
 # Module imports
 from plane.db.models import User
 from plane.settings.redis import redis_instance
 
 
-class SignInEndpointTests(BaseAPITest):
+@override_settings(SKIP_ENV_VAR=True, POSTHOG_ENABLED=False)
+class LoginTestCase(ConfiguredAPITest):
+    def setUp(self):
+        super().setUp()
+        for key, value in {
+            "ENABLE_MAGIC_LINK_LOGIN": "1",
+            "ENABLE_EMAIL_PASSWORD": "1",
+            "EMAIL_HOST": "smtp.example.org",
+            "EMAIL_FROM": "sender@example.org",
+            "EMAIL_HOST_USER": "mailer",
+            "EMAIL_HOST_PASSWORD": "test-password",
+        }.items():
+            InstanceConfiguration.objects.create(
+                key=key, value=value, category="AUTH"
+            )
+        send = patch("plane.authentication.magic.magic_link.delay")
+        self.send_code = send.start()
+        self.addCleanup(send.stop)
+        self.addCleanup(redis_instance().delete, "magic_user@example.com")
+
+
+class SignInEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -83,7 +107,7 @@ class SignInEndpointTests(BaseAPITest):
         )
 
 
-class MagicLinkGenerateEndpointTests(BaseAPITest):
+class MagicLinkGenerateEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -142,7 +166,7 @@ class MagicLinkGenerateEndpointTests(BaseAPITest):
         )
 
 
-class MagicSignInEndpointTests(BaseAPITest):
+class MagicSignInEndpointTests(LoginTestCase):
     def setUp(self):
         super().setUp()
         user = User.objects.create(email="user@example.com")
@@ -199,9 +223,8 @@ class MagicSignInEndpointTests(BaseAPITest):
         url = reverse("magic-generate")
         self.client.post(url, {"email": "user@example.com"}, format="json")
 
-        # Get the token
-        user_data = json.loads(ri.get("magic_user@example.com"))
-        token = user_data["token"]
+        token = self.send_code.call_args.args[2]
+        self.assertNotIn(token.encode(), ri.get("magic_user@example.com"))
 
         url = reverse("magic-sign-in")
         response = self.client.post(
@@ -214,3 +237,10 @@ class MagicSignInEndpointTests(BaseAPITest):
             response.data.get("user").get("email"),
             "user@example.com",
         )
+        self.assertIsNone(ri.get("magic_user@example.com"))
+        replay = self.client.post(
+            url,
+            {"key": "magic_user@example.com", "token": token},
+            format="json",
+        )
+        self.assertEqual(replay.status_code, status.HTTP_400_BAD_REQUEST)

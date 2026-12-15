@@ -1,3 +1,4 @@
+import { toggleFilter, normalizeFilters } from "components/filters/presets";
 import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { Controller, useForm } from "react-hook-form";
@@ -44,7 +45,7 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
   });
 
   const handleCreateUpdateView = async (formData: Partial<IWorkspaceView>) => {
-    await handleFormSubmit(formData);
+    await handleFormSubmit({ ...formData, filters: normalizeFilters(formData.filters) });
 
     reset({
       ...defaultValues,
@@ -59,7 +60,7 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
     });
   }, [data, preLoadedData, reset]);
 
-  const selectedFilters = watch("filters");
+  const selectedFilters = normalizeFilters(watch("filters"));
 
   const clearAllFilters = () => {
     if (!selectedFilters) return;
@@ -124,16 +125,7 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
                   <FilterSelection
                     filters={filters ?? {}}
                     handleFiltersUpdate={(key, value) => {
-                      const newValues = filters?.[key] ?? [];
-
-                      if (Array.isArray(value)) {
-                        value.forEach((val) => {
-                          if (!newValues.includes(val)) newValues.push(val);
-                        });
-                      } else {
-                        if (filters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-                        else newValues.push(value);
-                      }
+                      const newValues = toggleFilter(filters?.[key], value);
 
                       onChange({
                         ...filters,
@@ -153,7 +145,13 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
               <AppliedFiltersList
                 appliedFilters={selectedFilters}
                 handleClearAllFilters={clearAllFilters}
-                handleRemoveFilter={() => {}}
+                alwaysAllowEditing
+                handleRemoveFilter={(key, value) =>
+                  setValue("filters", {
+                    ...selectedFilters,
+                    [key]: value ? selectedFilters[key]?.filter((item) => item !== value) : null,
+                  })
+                }
                 labels={workspaceLabels ?? undefined}
                 states={undefined}
               />
@@ -171,8 +169,8 @@ export const WorkspaceViewForm: React.FC<Props> = observer((props) => {
               ? "Updating View..."
               : "Update View"
             : isSubmitting
-            ? "Creating View..."
-            : "Create View"}
+              ? "Creating View..."
+              : "Create View"}
         </Button>
       </div>
     </form>

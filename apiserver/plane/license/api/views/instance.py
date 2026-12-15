@@ -2,17 +2,15 @@ import os
 import uuid
 
 from django.conf import settings
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
 from django.core.mail import get_connection
-from django.core.validators import validate_email
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken
+from plane.authentication.policy import email_from
+from plane.authentication.password import set_password
+from plane.authentication.session import PublicAuthEndpoint, start_session
 
 from plane.app.views import BaseAPIView
 from plane.db.models import User
@@ -65,6 +63,11 @@ class InstanceAdminEndpoint(BaseAPIView):
 
     @transaction.atomic
     def post(self, request):
+        if (
+            not isinstance(request.data, dict)
+            or str(request.data.get("role", 20)) != "20"
+        ):
+            return Response({"error": "Invalid instance admin role."}, status=400)
         email = request.data.get("email")
         if not isinstance(email, str) or not email.strip():
             return Response({"error": "Email is required."}, status=400)
@@ -72,8 +75,8 @@ class InstanceAdminEndpoint(BaseAPIView):
         user = get_object_or_404(
             User, email=email.strip().lower(), is_active=True, is_bot=False
         )
-        admin, created = InstanceAdmin.objects.get_or_create(
-            instance=instance, user=user
+        admin, created = InstanceAdmin.objects.update_or_create(
+            instance=instance, user=user, defaults={"role": 20}
         )
         return Response(
             InstanceAdminSerializer(admin).data, status=201 if created else 200
@@ -92,7 +95,7 @@ class InstanceAdminEndpoint(BaseAPIView):
         admin = get_object_or_404(admins, pk=pk)
         if (
             not admins.exclude(pk=pk)
-            .filter(role__gte=15, user__is_active=True)
+            .filter(role=20, user__is_active=True, user__is_bot=False)
             .exists()
         ):
             return Response(
@@ -144,67 +147,47 @@ class SMTPCheckEndpoint(BaseAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class InstanceAdminSignInEndpoint(BaseAPIView):
-    permission_classes = (AllowAny,)
-
+class InstanceAdminSignInEndpoint(PublicAuthEndpoint):
     @transaction.atomic
     def post(self, request):
-        # Both registration and completion must hold the same lock.
+        # Only one request can claim the initial admin account.
         instance = Instance.objects.select_for_update().first()
-        if instance is None:
-            return Response({"error": "Instance is not configured."}, status=400)
-        if (
-            instance.is_setup_done
-            or InstanceAdmin.objects.filter(instance=instance).exists()
-        ):
+        if not instance:
+            return Response({"error": "Instance is not configured"}, status=400)
+        if instance.is_setup_done or InstanceAdmin.objects.exists():
             return Response(
-                {"error": "The first admin is already registered."}, status=409
+                {"error": "Admin for this instance is already registered"},
+                status=400,
             )
-        email = request.data.get("email")
+        email = email_from(request)
         password = request.data.get("password")
-        if not isinstance(email, str) or not isinstance(password, str) or not password:
-            return Response({"error": "Email and password are required."}, status=400)
-        email = email.strip().lower()
-        try:
-            validate_email(email)
-        except ValidationError:
-            return Response({"error": "Enter a valid email address."}, status=400)
-
         user = User.objects.filter(email=email).first()
         if user:
-            if not user.is_active or user.is_bot or not user.check_password(password):
-                return Response({"error": "Invalid account or password."}, status=403)
+            if (
+                not user.is_active
+                or user.is_bot
+                or not isinstance(password, str)
+                or not user.check_password(password)
+            ):
+                return Response({"error": "Invalid credentials"}, status=403)
         else:
-            user = User(
-                email=email, username=uuid.uuid4().hex, is_password_autoset=False
-            )
-            try:
-                validate_password(password, user)
-            except ValidationError as error:
-                return Response({"error": " ".join(error.messages)}, status=400)
-            user.set_password(password)
-
-        user.last_active = user.last_login_time = user.token_updated_at = timezone.now()
-        user.last_login_ip = request.META.get("REMOTE_ADDR", "")
-        user.last_login_uagent = request.META.get("HTTP_USER_AGENT", "")
-        user.save()
+            user = User(email=email, username=uuid.uuid4().hex)
+            set_password(user, password)
+            user.save()
         InstanceAdmin.objects.create(user=user, instance=instance)
         instance.is_setup_done = True
-        instance.save(update_fields=["is_setup_done", "updated_at"])
-        refresh = RefreshToken.for_user(user)
-        return Response(
-            {"access_token": str(refresh.access_token), "refresh_token": str(refresh)},
-            headers={"Cache-Control": "no-store"},
-        )
+        instance.save(update_fields=["is_setup_done"])
+        return start_session(request, user, "Instance setup")
 
 
-class SignUpScreenVisitedEndpoint(BaseAPIView):
-    permission_classes = (AllowAny,)
-
+class SignUpScreenVisitedEndpoint(PublicAuthEndpoint):
     def post(self, request):
         instance = Instance.objects.first()
         if instance is None:
-            return Response({"error": "Instance is not configured."}, status=400)
+            return Response(
+                {"error": "Instance is not configured"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         instance.is_signup_screen_visited = True
-        instance.save(update_fields=["is_signup_screen_visited"])
+        instance.save()
         return Response(status=status.HTTP_204_NO_CONTENT)

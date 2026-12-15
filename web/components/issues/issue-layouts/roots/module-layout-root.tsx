@@ -1,3 +1,4 @@
+import { readPreset } from "components/filters/presets";
 import React from "react";
 import { useRouter } from "next/router";
 import { observer } from "mobx-react-lite";
@@ -23,17 +24,20 @@ import { EIssuesStoreType } from "constants/issue";
 export const ModuleLayoutRoot: React.FC = observer(() => {
   // router
   const router = useRouter();
+  const preset = readPreset(router.query);
   const { workspaceSlug, projectId, moduleId } = router.query;
   // hooks
   const { issues, issuesFilter } = useIssues(EIssuesStoreType.MODULE);
 
   useSWR(
     workspaceSlug && projectId && moduleId
-      ? `MODULE_ISSUES_${workspaceSlug.toString()}_${projectId.toString()}_${moduleId.toString()}`
+      ? `MODULE_ISSUES_${workspaceSlug.toString()}_${projectId.toString()}_${moduleId.toString()}${
+          preset ? JSON.stringify(preset) : ""
+        }`
       : null,
     async () => {
       if (workspaceSlug && projectId && moduleId) {
-        await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString(), moduleId.toString());
+        await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString(), moduleId.toString(), preset);
         await issues?.fetchIssues(
           workspaceSlug.toString(),
           projectId.toString(),

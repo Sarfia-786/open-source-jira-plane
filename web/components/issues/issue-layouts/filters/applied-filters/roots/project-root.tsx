@@ -70,6 +70,7 @@ export const ProjectAppliedFiltersRoot: React.FC = observer(() => {
   return (
     <div className="flex items-center justify-between p-4">
       <AppliedFiltersList
+        shareDisplay={issueFilters?.displayFilters}
         appliedFilters={appliedFilters}
         handleClearAllFilters={handleClearAllFilters}
         handleRemoveFilter={handleRemoveFilter}
@@ -77,7 +78,12 @@ export const ProjectAppliedFiltersRoot: React.FC = observer(() => {
         states={projectStates}
       />
       {isEditingAllowed && (
-        <SaveFilterView workspaceSlug={workspaceSlug} projectId={projectId} filterParams={appliedFilters} />
+        <SaveFilterView
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          displayFilters={issueFilters?.displayFilters}
+          filterParams={{ ...appliedFilters }}
+        />
       )}
     </div>
   );

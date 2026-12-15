@@ -55,7 +55,7 @@ export const UserAuthWrapper: FC<IUserAuthWrapper> = observer((props) => {
 
   if (currentUserError) {
     const redirectTo = router.asPath;
-    router.push(`/?next_path=${redirectTo}`);
+    router.push(`/?next_path=${encodeURIComponent(redirectTo)}`);
     return null;
   }
 

@@ -48,6 +48,8 @@ export type TIssueTypeFilters = "active" | "backlog" | null;
 export type TIssueExtraOptions = "show_empty_groups" | "sub_issue";
 
 export type TIssueParams =
+  | "cycle"
+  | "module"
   | "priority"
   | "state_group"
   | "state"
@@ -69,6 +71,8 @@ export type TIssueParams =
 export type TCalendarLayouts = "month" | "week";
 
 export interface IIssueFilterOptions {
+  cycle?: string[] | null;
+  module?: string[] | null;
   assignees?: string[] | null;
   mentions?: string[] | null;
   created_by?: string[] | null;
@@ -129,17 +133,7 @@ export interface IIssueFiltersResponse {
   display_properties: IIssueDisplayProperties;
 }
 
-export interface IWorkspaceIssueFilterOptions {
-  assignees?: string[] | null;
-  created_by?: string[] | null;
-  labels?: string[] | null;
-  priority?: string[] | null;
-  state_group?: string[] | null;
-  subscriber?: string[] | null;
-  start_date?: string[] | null;
-  target_date?: string[] | null;
-  project?: string[] | null;
-}
+export type IWorkspaceIssueFilterOptions = IIssueFilterOptions;
 
 export interface IWorkspaceGlobalViewDisplayFilterOptions {
   order_by?: string | undefined;

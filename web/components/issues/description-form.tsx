@@ -1,11 +1,12 @@
-import { ChangeEvent, FC, useCallback, useEffect, useState } from "react";
+import { ChangeEvent, FC, useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 // hooks
 import useReloadConfirmations from "hooks/use-reload-confirmation";
 import debounce from "lodash/debounce";
 // components
 import { TextArea } from "@plane/ui";
-import { RichReadOnlyEditor, RichTextEditor } from "@plane/rich-text-editor";
+import { AIAssistant } from "components/core/modals/ai-assistant";
+import { type EditorHandle, RichReadOnlyEditor, RichTextEditorWithRef } from "@plane/rich-text-editor";
 // types
 import { TIssue } from "@plane/types";
 import { TIssueOperations } from "./issue-detail";
@@ -38,6 +39,7 @@ const fileService = new FileService();
 
 export const IssueDescriptionForm: FC<IssueDetailsProps> = (props) => {
   const { workspaceSlug, projectId, issueId, issue, issueOperations, disabled, isSubmitting, setIsSubmitting } = props;
+  const editorRef = useRef<EditorHandle>(null);
   const workspaceStore = useWorkspace();
   const workspaceId = workspaceStore.getWorkspaceBySlug(workspaceSlug)?.id as string;
 
@@ -126,7 +128,7 @@ export const IssueDescriptionForm: FC<IssueDetailsProps> = (props) => {
   );
 
   return (
-    <div className="relative">
+    <div data-command-issue={issueId} className="relative">
       <div className="relative">
         {!disabled ? (
           <Controller
@@ -166,13 +168,19 @@ export const IssueDescriptionForm: FC<IssueDetailsProps> = (props) => {
         )}
       </div>
       <span>{errors.name ? errors.name.message : null}</span>
+      {!disabled && (
+        <div className="flex justify-end">
+          <AIAssistant key={issueId} projectId={projectId} editorRef={editorRef} title={localTitleValue} />
+        </div>
+      )}
       <div className="relative">
         <Controller
           name="description_html"
           control={control}
           render={({ field: { onChange } }) =>
             !disabled ? (
-              <RichTextEditor
+              <RichTextEditorWithRef
+                ref={editorRef}
                 cancelUploadImage={fileService.cancelUpload}
                 uploadFile={fileService.getUploadFileFunction(workspaceSlug)}
                 deleteFile={fileService.getDeleteImageFunction(workspaceId)}

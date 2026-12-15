@@ -53,7 +53,10 @@ export class AnalyticsService extends APIService {
       });
   }
 
-  async exportAnalytics(workspaceSlug: string, data: IExportAnalyticsFormData): Promise<any> {
+  async exportAnalytics(
+    workspaceSlug: string,
+    data: IExportAnalyticsFormData
+  ): Promise<{ message: string; task_id: string }> {
     return this.post(`/api/workspaces/${workspaceSlug}/export-analytics/`, data)
       .then((response) => response?.data)
       .catch((error) => {

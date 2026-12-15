@@ -1,3 +1,4 @@
+import { applyPreset, FilterPreset } from "components/filters/presets";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import isEmpty from "lodash/isEmpty";
 import set from "lodash/set";
@@ -29,7 +30,7 @@ export interface IProjectViewIssuesFilter {
   issueFilters: IIssueFilters | undefined;
   appliedFilters: Partial<Record<TIssueParams, string | boolean>> | undefined;
   // action
-  fetchFilters: (workspaceSlug: string, projectId: string, viewId: string) => Promise<void>;
+  fetchFilters: (workspaceSlug: string, projectId: string, viewId: string, preset?: FilterPreset) => Promise<void>;
   updateFilters: (
     workspaceSlug: string,
     projectId: string,
@@ -95,7 +96,7 @@ export class ProjectViewIssuesFilter extends IssueFilterHelperStore implements I
     return filteredRouteParams;
   }
 
-  fetchFilters = async (workspaceSlug: string, projectId: string, viewId: string) => {
+  fetchFilters = async (workspaceSlug: string, projectId: string, viewId: string, preset?: FilterPreset) => {
     try {
       const _filters = await this.issueFilterService.getViewDetails(workspaceSlug, projectId, viewId);
 
@@ -120,9 +121,10 @@ export class ProjectViewIssuesFilter extends IssueFilterHelperStore implements I
         kanbanFilters.sub_group_by = _kanbanFilters?.kanban_filters?.sub_group_by || [];
       }
 
+      const selected = applyPreset(preset, filters, displayFilters);
       runInAction(() => {
-        set(this.filters, [viewId, "filters"], filters);
-        set(this.filters, [viewId, "displayFilters"], displayFilters);
+        set(this.filters, [viewId, "filters"], selected.filters);
+        set(this.filters, [viewId, "displayFilters"], selected.display);
         set(this.filters, [viewId, "displayProperties"], displayProperties);
         set(this.filters, [viewId, "kanbanFilters"], kanbanFilters);
       });
