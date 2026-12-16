@@ -1,8 +1,8 @@
 """Chromium smoke tests for the Intake workflow using local API fixtures.
 
-Start a built Web app with yarn workspace web start. In another shell, install
+Start the built Web app. In another shell, install
 Playwright for Python 3.11+, run playwright install chromium and then run
-python web/tests/test_intake.py. Set PLANE_TEST_URL for custom ports.
+python tests/browser/test_intake.py. Set PLANE_TEST_URL for custom ports.
 """
 
 import os

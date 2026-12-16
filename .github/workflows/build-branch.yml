@@ -77,11 +77,15 @@ jobs:
           python -m pip install playwright
           CHROMIUM_PATH="$(command -v google-chrome)"
           export CHROMIUM_PATH
-          (cd web && exec ../node_modules/.bin/next start -p 3300 -H 127.0.0.1) &
+          if [ -f apps/web/dist/index.html ]; then
+            (cd apps/web && exec npm run start -- --port 3300 --host 127.0.0.1) &
+          else
+            (cd web && exec npm run start -- -p 3300 -H 127.0.0.1) &
+          fi
           web_pid=$!
           trap 'kill "$web_pid" || true' EXIT
           curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$PLANE_TEST_URL" >/dev/null
-          python web/tests/test_intake.py -v
+          python tests/browser/test_intake.py -v
 
   api:
     name: Smoke test Django API
@@ -168,8 +172,6 @@ jobs:
         run: python manage.py test plane.tests.api.test_authentication
       - name: Run GitHub, Slack and Jira integration contracts
         run: python manage.py test plane.tests.integrations
-      - name: Check Intake isolation and board totals
-        run: python manage.py test plane.tests.test_intake
       - name: Run asynchronous issue export contracts
         run: python manage.py test plane.tests.api.test_issue_exports
       - name: Check the configuration endpoint and Redis
@@ -186,3 +188,5 @@ jobs:
           assert response.json()['posthog_host'] is None
           print('Redis responded and the configuration API returned the expected defaults.')
           PYTHON
+      - name: Check Intake isolation and board totals
+        run: python manage.py test plane.tests.test_intake
