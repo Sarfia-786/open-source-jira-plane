@@ -20,7 +20,7 @@ Review `.env` and set the site URL, Django secret key, and database and storage 
 docker compose -f deploy/selfhost/docker-compose.yml --env-file .env up --build -d
 ```
 
-Open the configured site URL. The default proxy port is 80. The web app and public Space use the same origin, with Space under `/spaces/`.
+Open the configured site URL. The default proxy port is 80. The web app and public Space use the same origin, with Space under `/spaces/`. See the [proxy guide](apps/proxy/README.md) for upstreams, TLS, WebSockets, and health checks.
 
 See the [self-hosting guide](deploy/selfhost/README.md) for the installer and upgrades, the [Coolify guide](deploy/coolify/README.md) for Git-based deployment, and the [environment reference](ENV_SETUP.md) for optional integrations.
 
@@ -41,6 +41,7 @@ Run these checks from the repository root.
 ```sh
 yarn install --frozen-lockfile --non-interactive
 node --test packages/navigation/routes.test.mjs
+NODE_PATH=apps/web node --test apps/web/tests/*.test.cjs
 NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 yarn build --filter=web --filter=space
 yarn tsc -p apps/web --noEmit
 yarn tsc -p apps/space --noEmit
@@ -64,5 +65,5 @@ and bracketed names like `[projectId]` become dynamic segments. The shared route
 and URL handling. Update the expected counts when adding pages.
 
 Production builds write `apps/web/dist` and `apps/space/dist`. Serve Web at `/` and the prefixed Space build at
-`/spaces/`. Forward `/api/` to Django before applying SPA history fallback. See `nginx/spa-locations.conf` for
+`/spaces/`. Forward `/api/` to Django before applying SPA history fallback. See `apps/proxy/spa-locations.conf` for
 deep-link and asset handling. Compose selects the `web` and `space` targets of the root Dockerfile.

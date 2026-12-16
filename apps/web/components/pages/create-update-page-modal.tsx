@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import React, { FC, useRef } from "react";
 import { useRouter } from "@plane/navigation";
 import { Dialog, Transition } from "@headlessui/react";
 // components
@@ -21,6 +21,7 @@ type Props = {
 };
 
 export const CreateUpdatePageModal: FC<Props> = (props) => {
+  const panel = useRef<HTMLDivElement>(null);
   const { isOpen, handleClose, projectId, pageStore } = props;
   // router
   const router = useRouter();
@@ -96,6 +97,11 @@ export const CreateUpdatePageModal: FC<Props> = (props) => {
         <div className="fixed inset-0 z-20 overflow-y-auto">
           <div className="my-10 flex justify-center p-4 text-center sm:p-0 md:my-20">
             <Transition.Child
+              afterEnter={() => {
+                const form = panel.current;
+                if (form && !form.contains(document.activeElement))
+                  form.querySelector<HTMLInputElement>("[data-autofocus]")?.focus();
+              }}
               as={React.Fragment}
               enter="ease-out duration-300"
               enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
@@ -104,7 +110,7 @@ export const CreateUpdatePageModal: FC<Props> = (props) => {
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-              <Dialog.Panel className="relative transform rounded-lg bg-custom-background-100 p-5 px-4 text-left shadow-custom-shadow-md transition-all sm:w-full sm:max-w-2xl">
+              <Dialog.Panel ref={panel} className="relative transform rounded-lg bg-custom-background-100 p-5 px-4 text-left shadow-custom-shadow-md transition-all sm:w-full sm:max-w-2xl">
                 <PageForm handleFormSubmit={handleFormSubmit} handleClose={handleClose} pageStore={pageStore} />
               </Dialog.Panel>
             </Transition.Child>

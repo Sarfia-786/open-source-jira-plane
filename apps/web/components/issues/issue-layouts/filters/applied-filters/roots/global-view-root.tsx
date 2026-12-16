@@ -1,3 +1,4 @@
+import { normalizeFilters, effectiveDisplay } from "components/filters/presets";
 import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import isEqual from "lodash/isEqual";
@@ -91,9 +92,8 @@ export const GlobalViewsAppliedFiltersRoot = observer((props: Props) => {
     if (!workspaceSlug || !globalViewId) return;
 
     updateGlobalView(workspaceSlug.toString(), globalViewId.toString(), {
-      filters: {
-        ...(appliedFilters ?? {}),
-      },
+      filters: appliedFilters ?? {},
+      display_filters: effectiveDisplay(filters?.[globalViewId]?.displayFilters),
     }).then((res) => {
       captureEvent(GLOBAL_VIEW_UPDATED, {
         view_id: res.id,
@@ -104,7 +104,7 @@ export const GlobalViewsAppliedFiltersRoot = observer((props: Props) => {
     });
   };
 
-  const areFiltersEqual = isEqual(appliedFilters, viewDetails?.filters);
+  const areFiltersEqual = isEqual(appliedFilters ?? {}, normalizeFilters(viewDetails?.filters));
 
   const isAuthorizedUser = !!currentWorkspaceRole && currentWorkspaceRole >= EUserWorkspaceRoles.MEMBER;
 
@@ -116,6 +116,7 @@ export const GlobalViewsAppliedFiltersRoot = observer((props: Props) => {
   return (
     <div className="flex items-start justify-between gap-4 p-4">
       <AppliedFiltersList
+        shareDisplay={filters?.[globalViewId]?.displayFilters}
         labels={workspaceLabels ?? undefined}
         appliedFilters={appliedFilters ?? {}}
         handleClearAllFilters={handleClearAllFilters}

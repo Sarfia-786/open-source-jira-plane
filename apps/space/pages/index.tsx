@@ -1,3 +1,4 @@
+import { loginDestination } from "@plane/session";
 import { useEffect } from "react";
 import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
@@ -10,16 +11,15 @@ import { useMobxStore } from "lib/mobx/store-provider";
 
 const Index = observer(() => {
   const router = useRouter();
-  const { next_path } = router.query;
+  const nextPath = loginDestination(router.query.next_path);
 
   const {
     user: { currentUser },
   }: RootStore = useMobxStore();
 
   useEffect(() => {
-    if (next_path && currentUser?.onboarding_step?.profile_complete)
-      router.replace(next_path.toString());
-  }, [router, next_path, currentUser]);
+    if (nextPath && currentUser?.onboarding_step?.profile_complete) router.replace(nextPath);
+  }, [router, nextPath, currentUser]);
 
   return <LoginView />;
 });

@@ -11,6 +11,32 @@ permissions:
   contents: read
 
 jobs:
+  proxy:
+    name: Build and test reverse proxy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build production proxy image
+        run: docker build -t plane-proxy:ci apps/proxy
+      - name: Check container health and run routing tests
+        run: |
+          docker run -d --name proxy-ci --health-interval=1s plane-proxy:ci
+          trap 'docker rm -f proxy-ci' EXIT
+          for attempt in {1..15}; do
+            [ "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy ] && break
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy
+          docker cp proxy-ci:/usr/local/bin/plane-proxy "$RUNNER_TEMP/plane-proxy"
+          python -m pip install -r apps/proxy/tests/requirements.txt
+          PLANE_PROXY_BINARY="$RUNNER_TEMP/plane-proxy" python apps/proxy/tests/test_proxy.py
+
   frontend:
     name: Build Web and Space
     runs-on: ubuntu-24.04
@@ -31,14 +57,36 @@ jobs:
           echo "$RUNNER_TEMP/plane-yarn/bin" >> "$GITHUB_PATH"
       - name: Install frontend dependencies
         run: yarn install --frozen-lockfile --non-interactive
+      - name: Audit installed frontend dependencies
+        run: |
+          cp yarn.lock "$RUNNER_TEMP/pre-audit-yarn.lock"
+          trap 'mv "$RUNNER_TEMP/pre-audit-yarn.lock" yarn.lock && rm -f npm-shrinkwrap.json' EXIT
+          npm shrinkwrap --offline --ignore-scripts
+          npm audit --audit-level=high
       - name: Check routes and browser dependencies
-        run: node --test packages/navigation/routes.test.mjs
+        run: |
+          node --test packages/navigation/routes.test.mjs
+          NODE_PATH=apps/web node --test apps/web/tests/*.test.cjs
       - name: Build both static apps
         run: yarn build --filter=web --filter=space
       - name: Check frontend types
         run: |
           yarn tsc -p apps/web --noEmit
           yarn tsc -p apps/space --noEmit
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify navigation, keyboard actions and session redirects in Chromium
+        env:
+          PLANE_TEST_URL: http://127.0.0.1:3000
+        run: |
+          python -m pip install playwright
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 3000 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" || true' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 --fail -sS "$PLANE_TEST_URL" >/dev/null
+          python -m unittest discover -s apps/web/tests -p 'test_*.py' -v
 
   api:
     name: Smoke test Django API
@@ -94,10 +142,9 @@ jobs:
 
           ci_venv="$RUNNER_TEMP/plane-venv"
           python -m venv "$ci_venv"
-          # Simple JWT 5.3 imports pkg_resources, which setuptools 81 removed.
           install_log="$RUNNER_TEMP/plane-pip.log"
-          if ! "$ci_venv/bin/python" -m pip install --no-input setuptools==80.9.0 \
-              -r "$ci_requirements/test.txt" > "$install_log" 2>&1; then
+          if ! "$ci_venv/bin/python" -m pip install --no-input \
+              -r "$ci_requirements/test.txt" -r "$ci_requirements/local.txt" -r "$ci_requirements/production.txt" > "$install_log" 2>&1; then
             cat "$install_log"
             {
               echo '### API dependency installation failed'
@@ -109,10 +156,25 @@ jobs:
           fi
           cat "$install_log"
           echo "$ci_venv/bin" >> "$GITHUB_PATH"
+      - name: Audit resolved API dependencies
+        run: |
+          python -m pip freeze > "$RUNNER_TEMP/plane-audit.txt"
+          grep '^psycopg-c==' requirements/base.txt >> "$RUNNER_TEMP/plane-audit.txt"
+          python -m venv "$RUNNER_TEMP/audit-tool"
+          "$RUNNER_TEMP/audit-tool/bin/pip" install pip-audit
+          "$RUNNER_TEMP/audit-tool/bin/pip-audit" --disable-pip --no-deps -r "$RUNNER_TEMP/plane-audit.txt"
       - name: Check Django configuration
         run: python manage.py check
+      - name: Test Jira importer destinations
+        run: python manage.py test plane.tests.api.test_jira_import
       - name: Apply database migrations
         run: python manage.py migrate --noinput
+      - name: Test authentication with PostgreSQL and Redis
+        run: python manage.py test plane.tests.api.test_authentication
+      - name: Run GitHub, Slack and Jira integration contracts
+        run: python manage.py test plane.tests.integrations
+      - name: Run asynchronous issue export contracts
+        run: python manage.py test plane.tests.api.test_issue_exports
       - name: Check the configuration endpoint and Redis
         run: |
           python manage.py shell <<'PYTHON'

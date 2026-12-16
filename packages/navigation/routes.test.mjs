@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { matchRoutes } from "react-router";
 import { destination, pagePath, routeQuery } from "./routes.ts";
 
-for (const [app, count, base] of [["web", 62, "/"], ["space", 7, "/spaces/"]]) {
+for (const [app, count, base] of [["web", 64, "/"], ["space", 7, "/spaces/"]]) {
   test(app + " pages round-trip through React Router, including nested index routes", () => {
     const files = globSync("pages/**/*.tsx", { cwd: "apps/" + app });
     assert.equal(files.length, count);

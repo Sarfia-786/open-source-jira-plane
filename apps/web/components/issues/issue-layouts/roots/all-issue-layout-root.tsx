@@ -1,8 +1,8 @@
+import { readPreset } from "components/filters/presets";
 import React, { useCallback, useMemo } from "react";
 import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
-import isEmpty from "lodash/isEmpty";
 import { useTheme } from "next-themes";
 // hooks
 import { useApplication, useEventTracker, useGlobalView, useIssues, useProject, useUser } from "hooks/store";
@@ -19,12 +19,13 @@ import { TIssue, IIssueDisplayFilterOptions } from "@plane/types";
 import { EIssueActions } from "../types";
 // constants
 import { EUserProjectRoles } from "constants/project";
-import { EIssueFilterType, EIssuesStoreType, ISSUE_DISPLAY_FILTERS_BY_LAYOUT } from "constants/issue";
+import { EIssueFilterType, EIssuesStoreType } from "constants/issue";
 import { ALL_ISSUES_EMPTY_STATE_DETAILS, EUserWorkspaceRoles } from "constants/workspace";
 
 export const AllIssueLayoutRoot: React.FC = observer(() => {
   // router
   const router = useRouter();
+  const preset = readPreset(router.query);
   const { workspaceSlug, globalViewId } = router.query;
   // theme
   const { resolvedTheme } = useTheme();
@@ -53,41 +54,6 @@ export const AllIssueLayoutRoot: React.FC = observer(() => {
   const isLightMode = resolvedTheme ? resolvedTheme === "light" : currentUser?.theme.theme === "light";
   const emptyStateImage = getEmptyStateImagePath("all-issues", currentView, isLightMode);
 
-  // filter init from the query params
-
-  const routerFilterParams = () => {
-    if (
-      workspaceSlug &&
-      globalViewId &&
-      ["all-issues", "assigned", "created", "subscribed"].includes(globalViewId.toString())
-    ) {
-      const routerQueryParams = { ...router.query };
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { ["workspaceSlug"]: _workspaceSlug, ["globalViewId"]: _globalViewId, ...filters } = routerQueryParams;
-
-      let issueFilters: any = {};
-      Object.keys(filters).forEach((key) => {
-        const filterKey: any = key;
-        const filterValue = filters[key]?.toString() || undefined;
-        if (
-          ISSUE_DISPLAY_FILTERS_BY_LAYOUT.my_issues.spreadsheet.filters.includes(filterKey) &&
-          filterKey &&
-          filterValue
-        )
-          issueFilters = { ...issueFilters, [filterKey]: filterValue.split(",") };
-      });
-
-      if (!isEmpty(filters))
-        updateFilters(
-          workspaceSlug.toString(),
-          undefined,
-          EIssueFilterType.FILTERS,
-          issueFilters,
-          globalViewId.toString()
-        );
-    }
-  };
-
   useSWR(workspaceSlug ? `WORKSPACE_GLOBAL_VIEWS${workspaceSlug}` : null, async () => {
     if (workspaceSlug) {
       await fetchAllGlobalViews(workspaceSlug.toString());
@@ -95,13 +61,14 @@ export const AllIssueLayoutRoot: React.FC = observer(() => {
   });
 
   useSWR(
-    workspaceSlug && globalViewId ? `WORKSPACE_GLOBAL_VIEW_ISSUES_${workspaceSlug}_${globalViewId}` : null,
+    workspaceSlug && globalViewId
+      ? `WORKSPACE_GLOBAL_VIEW_ISSUES_${workspaceSlug}_${globalViewId}${preset ? JSON.stringify(preset) : ""}`
+      : null,
     async () => {
       if (workspaceSlug && globalViewId) {
         await fetchAllGlobalViews(workspaceSlug.toString());
-        await fetchFilters(workspaceSlug.toString(), globalViewId.toString());
+        await fetchFilters(workspaceSlug.toString(), globalViewId.toString(), preset);
         await fetchIssues(workspaceSlug.toString(), globalViewId.toString(), issueIds ? "mutation" : "init-loader");
-        routerFilterParams();
       }
     }
   );

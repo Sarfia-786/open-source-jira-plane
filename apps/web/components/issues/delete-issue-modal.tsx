@@ -1,4 +1,4 @@
-import { useEffect, useState, Fragment } from "react";
+import { useCallback, useEffect, useState, Fragment } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { AlertTriangle } from "lucide-react";
 // ui
@@ -24,6 +24,14 @@ export const DeleteIssueModal: React.FC<Props> = (props) => {
   const { issueMap } = useIssues();
 
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
+  // Wait for the command palette to restore focus, then keep Escape out of the underlying editor.
+  const focusCancel = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    const frame = requestAnimationFrame(() => {
+      if (!button.closest('[role="dialog"]')?.contains(document.activeElement)) button.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const { setToastAlert } = useToast();
   // hooks
@@ -106,13 +114,12 @@ export const DeleteIssueModal: React.FC<Props> = (props) => {
                     </p>
                   </span>
                   <div className="flex justify-end gap-2">
-                    <Button variant="neutral-primary" size="sm" onClick={onClose}>
+                    <Button ref={focusCancel} autoFocus data-autofocus variant="neutral-primary" size="sm" onClick={onClose}>
                       Cancel
                     </Button>
                     <Button
                       variant="danger"
                       size="sm"
-                      tabIndex={1}
                       onClick={handleIssueDelete}
                       loading={isDeleteLoading}
                     >

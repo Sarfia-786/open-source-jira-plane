@@ -17,6 +17,10 @@ export const ProfilePreferenceSettingsSidebar = () => {
         label: "Email",
         href: `/profile/preferences/email`,
       },
+      {
+        label: "AI assistant",
+        href: `/profile/preferences/ai`,
+      },
     ];
   return (
     <div className="hidden md:flex w-96 flex-col gap-6 px-8 py-12">

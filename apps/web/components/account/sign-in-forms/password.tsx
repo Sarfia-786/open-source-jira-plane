@@ -144,13 +144,13 @@ export const SignInPasswordForm: React.FC<Props> = observer((props) => {
                   hasError={Boolean(errors.email)}
                   placeholder="name@company.com"
                   className="h-[46px] w-full border border-onboarding-border-100 pr-12 placeholder:text-onboarding-text-400"
-                  disabled={isSmtpConfigured}
+                  disabled={envConfig?.magic_login}
                 />
                 {value.length > 0 && (
                   <XCircle
                     className="absolute right-3 h-5 w-5 stroke-custom-text-400 hover:cursor-pointer"
                     onClick={() => {
-                      if (isSmtpConfigured) handleEmailClear();
+                      if (envConfig?.magic_login) handleEmailClear();
                       else onChange("");
                     }}
                   />
@@ -214,9 +214,9 @@ export const SignInPasswordForm: React.FC<Props> = observer((props) => {
             disabled={!isValid}
             loading={isSubmitting}
           >
-            {envConfig?.is_smtp_configured ? "Continue" : "Go to workspace"}
+            {envConfig?.magic_login ? "Continue" : "Go to workspace"}
           </Button>
-          {envConfig && envConfig.is_smtp_configured && (
+          {envConfig?.magic_login && (
             <Button
               type="button"
               onClick={handleSendUniqueCode}

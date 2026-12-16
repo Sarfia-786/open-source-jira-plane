@@ -1,12 +1,12 @@
-import { Sparkle } from "lucide-react";
+import type { EditorHandle } from "@plane/rich-text-editor";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
 import { useRouter } from "@plane/navigation";
-import { ReactElement, useEffect, useRef, useState } from "react";
+import { ReactElement, useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 // hooks
 
-import { useApplication, usePage, useUser, useWorkspace } from "hooks/store";
+import { usePage, useUser, useWorkspace } from "hooks/store";
 import useReloadConfirmations from "hooks/use-reload-confirmation";
 import useToast from "hooks/use-toast";
 // services
@@ -14,7 +14,7 @@ import { FileService } from "services/file.service";
 // layouts
 import { AppLayout } from "layouts/app-layout";
 // components
-import { GptAssistantPopover } from "components/core";
+import { AIAssistant } from "components/core";
 import { PageDetailsHeader } from "components/headers/page-details";
 // ui
 import { DocumentEditorWithRef, DocumentReadOnlyEditorWithRef } from "@plane/document-editor";
@@ -34,10 +34,8 @@ import { IssuePeekOverview } from "components/issues";
 const fileService = new FileService();
 
 const PageDetailsPage: PageWithLayout = observer(() => {
-  // states
-  const [gptModalOpen, setGptModal] = useState(false);
   // refs
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<EditorHandle>(null);
   // router
   const router = useRouter();
 
@@ -47,16 +45,13 @@ const PageDetailsPage: PageWithLayout = observer(() => {
 
   // store hooks
   const {
-    config: { envConfig },
-  } = useApplication();
-  const {
     currentUser,
     membership: { currentProjectRole },
   } = useUser();
   // toast alert
   const { setToastAlert } = useToast();
 
-  const { handleSubmit, setValue, watch, getValues, control, reset } = useForm<IPage>({
+  const { handleSubmit, getValues, control } = useForm<IPage>({
     defaultValues: { name: "", description_html: "" },
   });
 
@@ -128,15 +123,6 @@ const PageDetailsPage: PageWithLayout = observer(() => {
   const updatePage = async (formData: IPage) => {
     if (!workspaceSlug || !projectId || !pageId) return;
     await updateDescriptionAction(formData.description_html);
-  };
-
-  const handleAiAssistance = async (response: string) => {
-    if (!workspaceSlug || !projectId || !pageId) return;
-
-    const newDescription = `${watch("description_html")}<p>${response}</p>`;
-    setValue("description_html", newDescription);
-    editorRef.current?.setEditorValue(newDescription);
-    updateDescriptionAction(newDescription);
   };
 
   const actionCompleteAlert = ({
@@ -330,31 +316,14 @@ const PageDetailsPage: PageWithLayout = observer(() => {
                 />
               )}
             />
-            {projectId && envConfig?.has_openai_configured && (
+            {projectId && (
               <div className="absolute right-[68px] top-2.5">
-                <GptAssistantPopover
-                  isOpen={gptModalOpen}
+                <AIAssistant
+                  key={pageIdMobx}
                   projectId={projectId.toString()}
-                  handleClose={() => {
-                    setGptModal((prevData) => !prevData);
-                    // this is done so that the title do not reset after gpt popover closed
-                    reset(getValues());
-                  }}
-                  onResponse={(response) => {
-                    handleAiAssistance(response);
-                  }}
-                  placement="top-end"
-                  button={
-                    <button
-                      type="button"
-                      className="flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-custom-background-90"
-                      onClick={() => setGptModal((prevData) => !prevData)}
-                    >
-                      <Sparkle className="h-4 w-4" />
-                      AI
-                    </button>
-                  }
-                  className="!min-w-[38rem]"
+                  kind="page"
+                  title={pageTitle}
+                  editorRef={editorRef}
                 />
               </div>
             )}

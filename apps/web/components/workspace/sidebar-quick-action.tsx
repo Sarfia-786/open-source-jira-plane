@@ -71,7 +71,8 @@ export const WorkspaceSidebarQuickAction = observer(() => {
           >
             <button
               type="button"
-              className={`relative flex flex-shrink-0 flex-grow items-center gap-2 rounded py-1.5 outline-none ${
+              aria-label="New Issue"
+              className={`relative flex flex-shrink-0 flex-grow items-center gap-2 rounded py-1.5 focus-visible:ring-2 focus-visible:ring-custom-primary-100 ${
                 isSidebarCollapsed ? "justify-center" : ""
               }`}
               onClick={() => {
@@ -123,7 +124,8 @@ export const WorkspaceSidebarQuickAction = observer(() => {
         )}
 
         <button
-          className={`flex flex-shrink-0 items-center rounded p-2 gap-2 outline-none ${
+          aria-label="Search"
+          className={`flex flex-shrink-0 items-center rounded p-2 gap-2 focus-visible:ring-2 focus-visible:ring-custom-primary-100 ${
             isAuthorizedUser ? "justify-center" : "w-full"
           } ${
             isSidebarCollapsed

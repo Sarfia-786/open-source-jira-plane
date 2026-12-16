@@ -1,141 +1,75 @@
-// nivo
-import { BarDatum } from "@nivo/bar";
-// helpers
-import { addSpaceIfCamelCase, capitalizeFirstLetter, generateRandomColor } from "helpers/string.helper";
-// types
-import { IAnalyticsData, IAnalyticsParams, IAnalyticsResponse, TStateGroups } from "@plane/types";
-// constants
-import { STATE_GROUPS } from "constants/state";
-import { MONTHS_LIST } from "constants/calendar";
-import { DATE_KEYS } from "constants/analytics";
+import type { IAnalyticsBucket, IAnalyticsParams, IAnalyticsResponse } from "@plane/types";
+import { ANALYTICS_X_AXIS_VALUES, ANALYTICS_Y_AXIS_VALUES } from "constants/analytics";
 
-export const convertResponseToBarGraphData = (
-  response: IAnalyticsData | undefined,
-  params: IAnalyticsParams
-): { data: BarDatum[]; xAxisKeys: string[] } => {
-  if (!response || !(typeof response === "object") || Object.keys(response).length === 0)
-    return { data: [], xAxisKeys: [] };
+const palette = ["#4F70E2", "#089981", "#DE8531", "#9663CF", "#CE5578", "#179CC1", "#829941", "#BD6251"];
+const priorityColors: Record<string, string> = {
+  urgent: "#DC4747",
+  high: "#F38B31",
+  medium: "#D9AA25",
+  low: "#4F70E2",
+  none: "#8894A7",
+};
 
-  const data: BarDatum[] = [];
+function withColor(bucket: IAnalyticsBucket, index: number) {
+  const color =
+    bucket.color && /^#[\da-f]{6}$/i.test(bucket.color)
+      ? bucket.color
+      : priorityColors[bucket.key] ?? palette[index % palette.length];
+  return { ...bucket, color };
+}
 
-  let xAxisKeys: string[] = [];
-  const yAxisKey = params.y_axis === "issue_count" ? "count" : "estimate";
+export function prepareAnalyticsData(analytics: IAnalyticsResponse, params: IAnalyticsParams) {
+  const measure = params.y_axis === "issue_count" ? "count" : "estimate";
+  const measureLabel = ANALYTICS_Y_AXIS_VALUES.find(({ value }) => value === params.y_axis)!.label;
+  const dimensionLabel = ANALYTICS_X_AXIS_VALUES.find(({ value }) => value === params.x_axis)!.label;
+  const groupLabel = ANALYTICS_X_AXIS_VALUES.find(({ value }) => value === params.segment)?.label;
+  const series = analytics.groups.length
+    ? analytics.groups.map(withColor)
+    : [{ key: measure, label: measureLabel, color: palette[0] }];
 
-  Object.keys(response).forEach((key) => {
-    const segments: { [key: string]: number } = {};
-
-    if (params.segment) {
-      response[key].map((item: any) => {
-        segments[item.segment ?? "None"] = item[yAxisKey] ?? 0;
-
-        // store the segment in the xAxisKeys array
-        if (!xAxisKeys.includes(item.segment ?? "None")) xAxisKeys.push(item.segment ?? "None");
-      });
-
-      data.push({
-        name: DATE_KEYS.includes(params.x_axis)
-          ? renderMonthAndYear(key)
-          : params.x_axis === "priority" || params.x_axis === "state__group"
-          ? capitalizeFirstLetter(key)
-          : key,
-        ...segments,
-      });
-    } else {
-      xAxisKeys = [yAxisKey];
-
-      const item = response[key][0];
-
-      data.push({
-        name: DATE_KEYS.includes(params.x_axis)
-          ? renderMonthAndYear(item.dimension)
-          : params.x_axis === "priority" || params.x_axis === "state__group"
-          ? capitalizeFirstLetter(item.dimension ?? "None")
-          : item.dimension ?? "None",
-        [yAxisKey]: item[yAxisKey] ?? 0,
-      });
-    }
+  // Keep API order and IDs. Display names may repeat across projects, and
+  // integer-like object keys do not necessarily preserve the axis ordering.
+  const rows = analytics.dimensions.map(withColor).map((dimension) => {
+    const cells = new Map(
+      analytics.distribution[dimension.key].map((cell) => [cell.segment ?? measure, cell[measure] ?? 0])
+    );
+    const values: Record<string, number> = Object.fromEntries(series.map(({ key }) => [key, cells.get(key) ?? 0]));
+    return { ...dimension, values, total: analytics.totals[dimension.key] };
   });
 
-  return { data, xAxisKeys };
-};
+  const multiple = ["assignees__id", "labels__id", "issue_module__module_id"];
+  return {
+    type: analytics.chart_type,
+    rows,
+    series,
+    dimensionLabel,
+    measureLabel,
+    groupLabel,
+    overlapping: multiple.includes(params.x_axis) || multiple.includes(params.segment ?? ""),
+  };
+}
 
-export const generateBarColor = (
-  value: string,
-  analytics: IAnalyticsResponse,
-  params: IAnalyticsParams,
-  type: "x_axis" | "segment"
-): string => {
-  let color: string | undefined = generateRandomColor(value);
+export type AnalyticsChart = ReturnType<typeof prepareAnalyticsData>;
 
-  if (!analytics) return color;
+export function barData({ rows }: AnalyticsChart) {
+  return rows.map((row) => ({ dimension: row.key, ...row.values }));
+}
 
-  if (params[type] === "state_id")
-    color = analytics?.extras.state_details.find((s) => s.state_id === value)?.state__color;
+export function lineData({ rows, series }: AnalyticsChart) {
+  return series.map(({ key, color }) => ({
+    id: key,
+    color,
+    data: rows.map((row) => ({ x: row.key, y: row.values[key] })),
+  }));
+}
 
-  if (params[type] === "labels__id")
-    color = analytics?.extras.label_details.find((l) => l.labels__id === value)?.labels__color ?? undefined;
-
-  if (params[type] === "state__group") color = STATE_GROUPS[value.toLowerCase() as TStateGroups].color;
-
-  if (params[type] === "priority") {
-    const priority = value.toLowerCase();
-
-    color =
-      priority === "urgent"
-        ? "#ef4444"
-        : priority === "high"
-        ? "#f97316"
-        : priority === "medium"
-        ? "#eab308"
-        : priority === "low"
-        ? "#22c55e"
-        : "#ced4da";
-  }
-
-  return color ?? generateRandomColor(value);
-};
-
-export const generateDisplayName = (
-  value: string,
-  analytics: IAnalyticsResponse,
-  params: IAnalyticsParams,
-  type: "x_axis" | "segment"
-): string => {
-  let displayName = addSpaceIfCamelCase(value);
-
-  if (!analytics) return displayName;
-
-  if (params[type] === "assignees__id")
-    displayName =
-      analytics?.extras.assignee_details.find((a) => a.assignees__id === value)?.assignees__display_name ??
-      "No assignee";
-
-  if (params[type] === "issue_cycle__cycle_id")
-    displayName =
-      analytics?.extras.cycle_details.find((c) => c.issue_cycle__cycle_id === value)?.issue_cycle__cycle__name ??
-      "None";
-
-  if (params[type] === "issue_module__module_id")
-    displayName =
-      analytics?.extras.module_details.find((m) => m.issue_module__module_id === value)?.issue_module__module__name ??
-      "None";
-
-  if (params[type] === "labels__id")
-    displayName = analytics?.extras.label_details.find((l) => l.labels__id === value)?.labels__name ?? "None";
-
-  if (params[type] === "state_id")
-    displayName = analytics?.extras.state_details.find((s) => s.state_id === value)?.state__name ?? "None";
-
-  if (DATE_KEYS.includes(params.segment ?? "")) displayName = renderMonthAndYear(value);
-
-  return displayName;
-};
-
-export const renderMonthAndYear = (date: string | number | null): string => {
-  if (!date || date === "") return "";
-
-  const monthNumber = parseInt(`${date}`.split("-")[1], 10);
-  const year = `${date}`.split("-")[0];
-
-  return (MONTHS_LIST[monthNumber]?.shortTitle ?? "None") + ` ${year}`;
-};
+export function pieData({ rows }: AnalyticsChart, seriesKey: string) {
+  return rows
+    .filter((row) => row.values[seriesKey] > 0)
+    .map((row) => ({
+      id: row.key,
+      label: row.label,
+      color: row.color,
+      value: row.values[seriesKey],
+    }));
+}

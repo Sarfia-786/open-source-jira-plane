@@ -1,3 +1,4 @@
+import { readPreset } from "components/filters/presets";
 import { FC } from "react";
 import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
@@ -23,20 +24,26 @@ import { EIssuesStoreType } from "constants/issue";
 export const ProjectLayoutRoot: FC = observer(() => {
   // router
   const router = useRouter();
+  const preset = readPreset(router.query);
   const { workspaceSlug, projectId } = router.query;
   // hooks
   const { issues, issuesFilter } = useIssues(EIssuesStoreType.PROJECT);
 
-  useSWR(workspaceSlug && projectId ? `PROJECT_ISSUES_${workspaceSlug}_${projectId}` : null, async () => {
-    if (workspaceSlug && projectId) {
-      await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString());
-      await issues?.fetchIssues(
-        workspaceSlug.toString(),
-        projectId.toString(),
-        issues?.groupedIssueIds ? "mutation" : "init-loader"
-      );
+  useSWR(
+    workspaceSlug && projectId
+      ? `PROJECT_ISSUES_${workspaceSlug}_${projectId}${preset ? JSON.stringify(preset) : ""}`
+      : null,
+    async () => {
+      if (workspaceSlug && projectId) {
+        await issuesFilter?.fetchFilters(workspaceSlug.toString(), projectId.toString(), preset);
+        await issues?.fetchIssues(
+          workspaceSlug.toString(),
+          projectId.toString(),
+          issues?.groupedIssueIds ? "mutation" : "init-loader"
+        );
+      }
     }
-  });
+  );
 
   const activeLayout = issuesFilter?.issueFilters?.displayFilters?.layout;
 

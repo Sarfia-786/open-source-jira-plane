@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { WORKSPACE_URL } from "constants/seo";
 import { Controller, useForm } from "react-hook-form";
 import { XCircle } from "lucide-react";
 // services
@@ -37,7 +38,7 @@ export const SelfHostedSignInForm: React.FC<Props> = (props) => {
   // form info
   const {
     control,
-    formState: { dirtyFields, errors, isSubmitting },
+    formState: { errors, isSubmitting },
     handleSubmit,
     setFocus,
   } = useForm<TPasswordFormValues>({
@@ -114,7 +115,7 @@ export const SelfHostedSignInForm: React.FC<Props> = (props) => {
             control={control}
             name="password"
             rules={{
-              required: dirtyFields.email ? false : "Password is required",
+              required: "Password is required",
             }}
             render={({ field: { value, onChange } }) => (
               <Input
@@ -132,6 +133,12 @@ export const SelfHostedSignInForm: React.FC<Props> = (props) => {
           Continue
         </Button>
       </form>
+      <a
+        className="mt-4 text-center text-sm text-custom-primary-100 underline"
+        href={WORKSPACE_URL.replace(/\/$/, "") + "/accounts/sign-up"}
+      >
+        Create an account
+      </a>
     </>
   );
 };

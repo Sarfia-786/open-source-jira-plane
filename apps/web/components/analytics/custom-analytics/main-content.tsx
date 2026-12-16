@@ -6,7 +6,7 @@ import { AnalyticsGraph, AnalyticsTable } from "components/analytics";
 // ui
 import { Button, Loader } from "@plane/ui";
 // helpers
-import { convertResponseToBarGraphData } from "helpers/analytics.helper";
+import { prepareAnalyticsData } from "helpers/analytics.helper";
 // types
 import { IAnalyticsParams, IAnalyticsResponse } from "@plane/types";
 // fetch-keys
@@ -25,23 +25,16 @@ export const CustomAnalyticsMainContent: React.FC<Props> = (props) => {
   const router = useRouter();
   const { workspaceSlug } = router.query;
 
-  const yAxisKey = params.y_axis === "issue_count" ? "count" : "estimate";
-  const barGraphData = convertResponseToBarGraphData(analytics?.distribution, params);
+  const chart = analytics ? prepareAnalyticsData(analytics, params) : undefined;
 
   return (
     <>
       {!error ? (
-        analytics ? (
-          analytics.total > 0 ? (
+        chart ? (
+          chart.rows.length > 0 ? (
             <div className="h-full overflow-y-auto">
-              <AnalyticsGraph
-                analytics={analytics}
-                barGraphData={barGraphData}
-                params={params}
-                yAxisKey={yAxisKey}
-                fullScreen={fullScreen}
-              />
-              <AnalyticsTable analytics={analytics} barGraphData={barGraphData} params={params} yAxisKey={yAxisKey} />
+              <AnalyticsGraph chart={chart} fullScreen={fullScreen} />
+              <AnalyticsTable chart={chart} />
             </div>
           ) : (
             <div className="grid h-full place-items-center p-5">

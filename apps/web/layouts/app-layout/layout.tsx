@@ -3,6 +3,7 @@ import { FC, ReactNode } from "react";
 import { UserAuthWrapper, WorkspaceAuthWrapper, ProjectAuthWrapper } from "layouts/auth-layout";
 // components
 import { CommandPalette } from "components/command-palette";
+import { ProjectNavigation } from "components/navigation/project-navigation";
 import { AppSidebar } from "./sidebar";
 import { observer } from "mobx-react-lite";
 
@@ -22,9 +23,10 @@ export const AppLayout: FC<IAppLayout> = observer((props) => {
         <WorkspaceAuthWrapper>
           <div className="relative flex h-screen w-full overflow-hidden">
             <AppSidebar />
-            <main className="relative flex h-full w-full flex-col overflow-hidden bg-custom-background-100">
+            <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-custom-background-100">
               {header}
-              <div className="h-full w-full overflow-hidden">
+              {withProjectWrapper && <ProjectNavigation />}
+              <div className="min-h-0 w-full flex-1 overflow-hidden">
                 <div className="relative h-full w-full overflow-x-hidden overflow-y-scroll">
                   {withProjectWrapper ? <ProjectAuthWrapper>{children}</ProjectAuthWrapper> : <>{children}</>}
                 </div>

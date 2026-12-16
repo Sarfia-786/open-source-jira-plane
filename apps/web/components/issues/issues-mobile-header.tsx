@@ -1,3 +1,4 @@
+import { toggleFilter } from "components/filters/presets";
 import { useCallback, useState } from "react";
 import { useRouter } from "@plane/navigation";
 // components
@@ -49,16 +50,7 @@ export const IssuesMobileHeader = () => {
     const handleFiltersUpdate = useCallback(
         (key: keyof IIssueFilterOptions, value: string | string[]) => {
             if (!workspaceSlug || !projectId) return;
-            const newValues = issueFilters?.filters?.[key] ?? [];
-
-            if (Array.isArray(value)) {
-                value.forEach((val) => {
-                    if (!newValues.includes(val)) newValues.push(val);
-                });
-            } else {
-                if (issueFilters?.filters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-                else newValues.push(value);
-            }
+            const newValues = toggleFilter(issueFilters?.filters?.[key], value);
 
             updateFilters(workspaceSlug, projectId, EIssueFilterType.FILTERS, { [key]: newValues });
         },

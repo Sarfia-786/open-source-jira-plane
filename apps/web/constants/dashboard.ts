@@ -245,7 +245,7 @@ export const SIDEBAR_MENU_ITEMS: {
 }[] = [
   {
     key: "dashboard",
-    label: "Dashboard",
+    label: "Home",
     href: ``,
     access: EUserWorkspaceRoles.GUEST,
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}`,

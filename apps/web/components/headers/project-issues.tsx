@@ -1,5 +1,5 @@
+import { toggleFilter } from "components/filters/presets";
 import { useCallback, useState } from "react";
-import { Link } from "react-router";
 import { useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 import { Briefcase, Circle, ExternalLink, Plus } from "lucide-react";
@@ -11,7 +11,6 @@ import {
   useProject,
   useProjectState,
   useUser,
-  useInbox,
   useMember,
 } from "hooks/store";
 // components
@@ -54,23 +53,13 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
   const { currentProjectDetails } = useProject();
   const { projectStates } = useProjectState();
   const { projectLabels } = useLabel();
-  const { getInboxesByProjectId, getInboxById } = useInbox();
 
   const activeLayout = issueFilters?.displayFilters?.layout;
 
   const handleFiltersUpdate = useCallback(
     (key: keyof IIssueFilterOptions, value: string | string[]) => {
       if (!workspaceSlug || !projectId) return;
-      const newValues = issueFilters?.filters?.[key] ?? [];
-
-      if (Array.isArray(value)) {
-        value.forEach((val) => {
-          if (!newValues.includes(val)) newValues.push(val);
-        });
-      } else {
-        if (issueFilters?.filters?.[key]?.includes(value)) newValues.splice(newValues.indexOf(value), 1);
-        else newValues.push(value);
-      }
+      const newValues = toggleFilter(issueFilters?.filters?.[key], value);
 
       updateFilters(workspaceSlug, projectId, EIssueFilterType.FILTERS, { [key]: newValues });
     },
@@ -100,9 +89,6 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
     },
     [workspaceSlug, projectId, updateFilters]
   );
-
-  const inboxesMap = currentProjectDetails?.inbox_view ? getInboxesByProjectId(currentProjectDetails.id) : undefined;
-  const inboxDetails = inboxesMap && inboxesMap.length > 0 ? getInboxById(inboxesMap[0]) : undefined;
 
   const deployUrl = import.meta.env.NEXT_PUBLIC_DEPLOY_URL || "/spaces";
   const canUserCreateIssue =
@@ -201,20 +187,6 @@ export const ProjectIssuesHeader: React.FC = observer(() => {
               />
             </FiltersDropdown>
           </div>
-          {currentProjectDetails?.inbox_view && inboxDetails && (
-              <Link to={`/${workspaceSlug}/projects/${projectId}/inbox/${inboxDetails?.id}`}>
-                <span>
-                  <Button variant="neutral-primary" size="sm" className="relative">
-                    Inbox
-                    {inboxDetails?.pending_issue_count > 0 && (
-                      <span className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full border border-custom-sidebar-border-200 bg-custom-sidebar-background-80 text-custom-text-100">
-                        {inboxDetails?.pending_issue_count}
-                      </span>
-                    )}
-                  </Button>
-                </span>
-              </Link>
-          )}
           {canUserCreateIssue && (
             <>
               <Button className="hidden md:block" onClick={() => setAnalyticsModal(true)} variant="neutral-primary" size="sm">

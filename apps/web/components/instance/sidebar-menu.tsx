@@ -1,3 +1,4 @@
+import { observer } from "mobx-react-lite";
 import { Link } from "react-router";
 import { useRouter } from "@plane/navigation";
 import { Image, BrainCog, Cog, Lock, Mail } from "lucide-react";
@@ -39,7 +40,7 @@ const INSTANCE_ADMIN_LINKS = [
   },
 ];
 
-export const InstanceAdminSidebarMenu = () => {
+export const InstanceAdminSidebarMenu = observer(() => {
   // store hooks
   const {
     theme: { sidebarCollapsed },
@@ -53,7 +54,7 @@ export const InstanceAdminSidebarMenu = () => {
         const isActive = item.name === "Settings" ? router.asPath.includes(item.href) : router.asPath === item.href;
 
         return (
-          <Link key={index} to={item.href}>
+          <Link key={index} to={item.href} aria-label={item.name} aria-current={isActive ? "page" : undefined}>
             <div>
               <Tooltip tooltipContent={item.name} position="right" className="ml-2" disabled={!sidebarCollapsed}>
                 <div
@@ -90,4 +91,4 @@ export const InstanceAdminSidebarMenu = () => {
       })}
     </div>
   );
-};
+});

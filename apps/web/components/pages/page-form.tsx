@@ -52,6 +52,8 @@ export const PageForm: React.FC<Props> = (props) => {
               }}
               render={({ field: { value, onChange, ref } }) => (
                 <Input
+                  autoFocus
+                  data-autofocus
                   id="name"
                   type="text"
                   value={value}

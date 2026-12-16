@@ -4,9 +4,19 @@ import { APIService } from "services/api.service";
 import type { IIssueFiltersResponse } from "@plane/types";
 import { API_BASE_URL } from "helpers/common.helper";
 
+export type Relation = "state" | "cycle" | "module";
+type FilterOption = { id: string; name: string; project_id: string; project__identifier: string };
+
 export class IssueFiltersService extends APIService {
   constructor() {
     super(API_BASE_URL);
+  }
+
+  async fetchOptions(workspaceSlug: string, project?: string): Promise<Record<Relation, FilterOption[]>> {
+    const response = await this.get(`/api/workspaces/${workspaceSlug}/issue-filter-options/`, {
+      params: { project },
+    });
+    return response.data;
   }
 
   // // workspace issue filters

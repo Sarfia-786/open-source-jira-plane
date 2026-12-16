@@ -38,7 +38,7 @@ GPT_ENGINE="gpt-3.5-turbo" # deprecated
 # set to 1 If using the pre-configured minio setup
 USE_MINIO=1
 ​
-# Nginx Configuration
+# Proxy configuration
 NGINX_PORT=80
 ```
 
@@ -113,16 +113,39 @@ GITHUB_CLIENT_SECRET="" # OAuth client secret
 # set to 1 If using the pre-configured minio setup
 USE_MINIO=1
 ​
-# Nginx Configuration
+# Proxy configuration
 NGINX_PORT=80
 ​
 ​
 # SignUps
 ENABLE_SIGNUP="1"
 ​
-# Email Redirection URL
+# Public browser origin for CSRF and email links
 WEB_URL="http://localhost"
+CORS_ALLOWED_ORIGINS=""
+SESSION_COOKIE_AGE=86400
 ```
+
+## Browser sessions and upgrades
+
+Deploy the API, Web and Space together after running `python manage.py migrate`. Existing browser JWTs no longer work. Users must sign in again. Clients using the separate `/api/v1/` API still send `X-Api-Key`.
+
+- Set `WEB_URL` to the exact public origin, including any nonstandard port. Use HTTPS outside local development. An HTTPS origin enables Secure cookies. Keep the API and frontends on the same site for SameSite=Lax cookies. When origins differ, set `CORS_ALLOWED_ORIGINS` to the comma-separated frontend origins and build the clients with `NEXT_PUBLIC_API_BASE_URL`. Never add untrusted sites.
+- Production requires a persistent `SECRET_KEY` shared by all API replicas and workers. For a new manual install, generate a private value with `openssl rand -hex 32`. The interactive self-host installer generates one on first install. Back up the key securely. Existing encrypted instance settings depend on it. When replacing a legacy example key, back up the database and arrange to re-encrypt or re-enter those settings before switching keys.
+- The database stores sessions. `SESSION_COOKIE_AGE` sets the lifetime in seconds and defaults to 86400. Run `python manage.py clearsessions` regularly to remove expired records. Logout deletes the current session. A password reset invalidates previous logins. A password change keeps only the current session.
+- New accounts use `/api/sign-up/`. Signing in with an unknown address no longer creates a user. Invited users should accept the emailed link in the browser they will use for registration. With magic login enabled and SMTP configured, verify the emailed code. Password resets use the configured `WEB_URL` and expire after one hour.
+
+### Browser client contract
+
+1. Send a credentialed `GET /api/auth/csrf/` and keep the returned `csrf_token` in memory. Allow the browser to handle both HttpOnly cookies.
+2. Send `X-CSRFToken` on writes, including `POST /api/sign-in/` with `email` and `password`. Include credentials on reads and writes. Use the rotated token returned by login, reset and `POST /api/sign-out/`. The old refresh endpoint has been removed.
+3. A missing or expired session on a protected endpoint returns 401. An authorization failure returns 403. Only the explicit `csrf_failed` rejection occurs before the view runs. The shared client can refresh and retry it once for the same account.
+
+### Access checks
+
+Workspace role values remain unchanged. Admin (20) manages settings, invitations and roles. Only the active owner can delete the workspace. Members (15) can create projects and edit project content when their project role allows it. Viewers (10) and Guests (5) cannot administer the workspace or write project content through the project editor permissions. Project administration requires both a project admin grant and an active workspace writer role. A workspace admin is not automatically an instance admin.
+
+To run the regression suite, use a dedicated test database and Redis instance, set `DJANGO_SETTINGS_MODULE=plane.settings.test`, and run `python manage.py test plane.tests.api` from `apiserver`. Email and OAuth calls are mocked.
 
 ## Updates​
 
@@ -142,3 +165,30 @@ These integrations are off by default. Set the backend variables in the API and 
 - **Sentry** uses `SENTRY_DSN` for Django. For Web and Space, set `NEXT_PUBLIC_ENABLE_SENTRY=1` and provide `NEXT_PUBLIC_SENTRY_DSN` at build time.
 - **Scout APM** requires `SCOUT_MONITOR=1` and `SCOUT_KEY` in the Django production environment.
 - **GitHub release lookups** require `GITHUB_RELEASES_REPOSITORY` in `owner/repository` format, for example `Sarfia-786/open-source-jira-plane`. Set `GITHUB_ACCESS_TOKEN` only when you need authenticated requests.
+
+## AI writing and summaries
+
+Run `python manage.py migrate` from `apiserver` before starting the updated API.
+Keep the same private Django `SECRET_KEY` across workers and restarts. Plane uses it
+to encrypt saved provider keys. If it changes, re-enter those keys.
+
+1. In **Workspace settings → AI assistant**, an admin can select OpenAI, Anthropic
+   or Gemini, enter an API key and optionally override the suggested model ID.
+   Saving replaces the previous provider and key. Test with a short request to
+   confirm that your account has access to the model.
+2. **Profile → Preferences → AI assistant** sets a personal key for all workspaces.
+   The assistant uses the personal setting first, then the current workspace,
+   then the existing instance OpenAI configuration (`OPENAI_API_KEY` and
+   `GPT_ENGINE`). Remove an override to use the next setting. A failed request
+   never sends content to a second provider.
+3. In an editable Page or work item, choose **AI** and review the provider,
+   account scope and plain text. Edit the content to exclude anything you do
+   not want to share. **Write** sends the instructions and content.
+   **Summarize** sends a summary request with the content. The provider may
+   charge for these requests. Choose **Append** to insert the preview as plain
+   text or close the dialog to discard it.
+
+The API limits generation to 20 requests per user per minute, 2,048 characters
+of instructions and 50,000 characters of content per request. The model ID must
+be a model name without a URL prefix. Allow HTTPS egress to the selected provider's host
+(`api.openai.com`, `api.anthropic.com` or `generativelanguage.googleapis.com`).

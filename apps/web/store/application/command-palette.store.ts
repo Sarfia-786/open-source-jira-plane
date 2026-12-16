@@ -1,4 +1,4 @@
-import { observable, action, makeObservable, computed } from "mobx";
+import { type ObservableMap, observable, action, makeObservable, computed } from "mobx";
 // services
 import { ProjectService } from "services/project";
 import { PageService } from "services/page.service";
@@ -10,6 +10,7 @@ export interface ModalData {
 }
 
 export interface ICommandPaletteStore {
+  readonly issueActions: ObservableMap<string, () => void>;
   // observables
   isCommandPaletteOpen: boolean;
   isShortcutModalOpen: boolean;
@@ -39,6 +40,7 @@ export interface ICommandPaletteStore {
 }
 
 export class CommandPaletteStore implements ICommandPaletteStore {
+  readonly issueActions = observable.map<string, () => void>({}, { deep: false });
   // observables
   isCommandPaletteOpen: boolean = false;
   isShortcutModalOpen: boolean = false;

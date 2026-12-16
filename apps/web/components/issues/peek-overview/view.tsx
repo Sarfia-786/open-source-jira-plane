@@ -6,7 +6,7 @@ import { MoveRight, MoveDiagonal, Link2, Trash2 } from "lucide-react";
 import useOutsideClickDetector from "hooks/use-outside-click-detector";
 import useKeypress from "hooks/use-keypress";
 // store hooks
-import { useIssueDetail, useUser } from "hooks/store";
+import { useIssueDetail, useUser, useApplication } from "hooks/store";
 import useToast from "hooks/use-toast";
 // components
 import {
@@ -64,6 +64,7 @@ export const IssueView: FC<IIssueView> = observer((props) => {
   // ref
   const issuePeekOverviewRef = useRef<HTMLDivElement>(null);
   // store hooks
+  const { commandPalette } = useApplication();
   const { setPeekIssue, isAnyModalOpen, isDeleteIssueModalOpen, toggleDeleteIssueModal } = useIssueDetail();
   const { currentUser } = useUser();
   const {
@@ -77,7 +78,10 @@ export const IssueView: FC<IIssueView> = observer((props) => {
   const removeRoutePeekId = () => {
     setPeekIssue(undefined);
   };
-  useOutsideClickDetector(issuePeekOverviewRef, () => !isAnyModalOpen && removeRoutePeekId());
+  useOutsideClickDetector(
+    issuePeekOverviewRef,
+    () => !isAnyModalOpen && !commandPalette.isCommandPaletteOpen && removeRoutePeekId()
+  );
 
   const redirectToIssueDetail = () => {
     router.push({
@@ -100,7 +104,7 @@ export const IssueView: FC<IIssueView> = observer((props) => {
     });
   };
 
-  const handleKeyDown = () => !isAnyModalOpen && removeRoutePeekId();
+  const handleKeyDown = () => !isAnyModalOpen && !commandPalette.isCommandPaletteOpen && removeRoutePeekId();
   useKeypress("Escape", handleKeyDown);
 
   return (
@@ -230,11 +234,7 @@ export const IssueView: FC<IIssueView> = observer((props) => {
                           disabled={disabled}
                         />
 
-                        <IssueActivity
-                          workspaceSlug={workspaceSlug}
-                          projectId={projectId}
-                          issueId={issueId}
-                        />
+                        <IssueActivity workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
                       </div>
                     ) : (
                       <div className={`flex h-full w-full overflow-auto`}>
@@ -250,11 +250,7 @@ export const IssueView: FC<IIssueView> = observer((props) => {
                               setIsSubmitting={(value) => setIsSubmitting(value)}
                             />
 
-                            <IssueActivity
-                              workspaceSlug={workspaceSlug}
-                              projectId={projectId}
-                              issueId={issueId}
-                            />
+                            <IssueActivity workspaceSlug={workspaceSlug} projectId={projectId} issueId={issueId} />
                           </div>
                         </div>
                         <div
