@@ -130,6 +130,10 @@ SESSION_COOKIE_AGE=86400
 
 ## Private uploads
 
+For a new self-hosted installation, run `bash setup.sh --selfhost` from the repository root. For local development, run `bash setup.sh`. Both commands use OpenSSL to generate unique MinIO credentials and preserve existing environment files.
+
+If an existing installation still uses the sample credentials, back up its configuration and rotate the storage credentials together. For bundled MinIO, set `MINIO_ROOT_USER` and `AWS_ACCESS_KEY_ID` to the same value and `MINIO_ROOT_PASSWORD` and `AWS_SECRET_ACCESS_KEY` to the same secret. Generate them with `openssl rand -hex 10` and `openssl rand -hex 20` respectively. For local development keep the AWS values in the root and API environment files in sync. Recreate the storage and application containers together. Keep your Django `SECRET_KEY` unchanged.
+
 Use a dedicated bucket. Set `WEB_URL` to the exact browser origin, including the scheme and any nonstandard port, in the API, migration and worker environments. Serve `/api/assets/` on this origin so image requests can send the Django session cookie. The download route requires a current browser session. Save the asset URL returned by Plane. Following it checks access and redirects to a five-minute download URL. Anyone holding that temporary URL can use it until expiry.
 
 - **Bundled MinIO** uses `USE_MINIO=1` and the internal `AWS_S3_ENDPOINT_URL`. Keep the proxy bucket name in sync with `AWS_S3_BUCKET_NAME`. Set the proxy’s `STORAGE_UPSTREAM` to the same origin as `AWS_S3_ENDPOINT_URL`. The Go proxy restores that host and port when forwarding signed requests. Any additional proxies must preserve the request path and query string. Avoid logging signed queries.

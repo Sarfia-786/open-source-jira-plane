@@ -153,6 +153,8 @@ jobs:
         run: python manage.py test plane.tests.api.test_authentication
       - name: Run GitHub, Slack and Jira integration contracts
         run: python manage.py test plane.tests.integrations
+      - name: Verify private storage credentials across Compose installations
+        run: python ../apps/storage/tests/test_setup.py -v
       - name: Test private asset permissions and signatures
         run: python manage.py test plane.tests.api.test_asset
       - name: Verify private downloads through the shipping proxy and MinIO
