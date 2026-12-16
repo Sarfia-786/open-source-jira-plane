@@ -14,6 +14,13 @@ from plane.utils.storage import signed_download_url
 from .base import BaseAPIView, BaseViewSet
 
 
+def active_memberships(user):
+    # Use the same role and activity checks as workspace and project APIs.
+    return WorkspaceMember.objects.filter(
+        member=user, is_active=True, role__in=WorkspaceRole.values
+    )
+
+
 def can_download(user, key):
     # The built-in cover picker uses a dedicated, non-user-writable prefix.
     if key.startswith("static/project-cover/"):
@@ -22,7 +29,7 @@ def can_download(user, key):
             and "\\" not in key
         )
 
-    memberships = WorkspaceMember.objects.filter(member=user, is_active=True)
+    memberships = active_memberships(user)
     asset = (
         FileAsset.objects.filter(asset=key, is_deleted=False)
         .select_related("created_by")
@@ -46,20 +53,25 @@ def can_download(user, key):
             owner.cover_image,
         ):
             return False
-        return WorkspaceMember.objects.filter(
-            member=owner,
-            is_active=True,
-            workspace_id__in=memberships.values("workspace_id"),
-        ).exists()
+        return (
+            active_memberships(owner)
+            .filter(
+                workspace_id__in=memberships.values("workspace_id"),
+            )
+            .exists()
+        )
 
     # A workspace member must also have access to the attachment's project.
     return IssueAttachment.objects.filter(
         asset=key,
         workspace_id__in=memberships.values("workspace_id"),
         issue__project_id=F("project_id"),
+        issue__workspace_id=F("workspace_id"),
         project__workspace_id=F("workspace_id"),
         project__project_projectmember__member=user,
         project__project_projectmember__is_active=True,
+        project__project_projectmember__role__in=WorkspaceRole.values,
+        project__project_projectmember__workspace_id=F("workspace_id"),
     ).exists()
 
 
@@ -79,7 +91,7 @@ def workspace_asset(
     user, workspace_id, asset_key, *, deleted=False, edit=False
 ):
     membership = get_object_or_404(
-        WorkspaceMember, member=user, workspace_id=workspace_id, is_active=True
+        active_memberships(user), workspace_id=workspace_id
     )
     assets = FileAsset.objects.filter(
         workspace_id=workspace_id,
@@ -102,10 +114,7 @@ class FileAssetEndpoint(BaseAPIView):
 
     def post(self, request, slug):
         membership = get_object_or_404(
-            WorkspaceMember,
-            workspace__slug=slug,
-            member=request.user,
-            is_active=True,
+            active_memberships(request.user), workspace__slug=slug
         )
         serializer = FileAssetSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

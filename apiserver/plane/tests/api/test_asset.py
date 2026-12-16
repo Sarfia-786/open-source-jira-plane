@@ -22,7 +22,11 @@ from plane.db.models import (
     Workspace,
     WorkspaceMember,
 )
-from plane.utils.storage import AssetStorage, browser_download_url, signed_download_url
+from plane.utils.storage import (
+    AssetStorage,
+    browser_download_url,
+    signed_download_url,
+)
 
 WEB = "https://plane.example.org:8443"
 INTERNAL = "http://plane-minio:9000"
@@ -123,6 +127,64 @@ class AssetTests(APITestCase):
         self.membership.save()
         self.assertEqual(self.client.get(url).status_code, 404)
 
+    def test_workspace_asset_access_requires_a_recognized_role(self):
+        path = "/api/workspaces/team/file-assets/"
+        result = self.client.post(path, {"asset": upload()})
+        self.assertEqual(result.status_code, 201)
+        url = result.data["asset"]
+        detail = f"/api/workspaces/file-assets/{FileAsset.objects.get().asset.name}/"
+        self.membership.role = 0
+        self.membership.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.assertEqual(self.client.delete(detail).status_code, 404)
+        self.assertEqual(
+            self.client.post(path, {"asset": upload()}).status_code, 404
+        )
+
+    def test_avatar_changes_and_removal_revoke_new_links(self):
+        WorkspaceMember.objects.create(
+            workspace=self.workspace, member=self.other
+        )
+        teammate = APIClient()
+        teammate.force_login(self.other)
+        path = "/api/users/file-assets/"
+        first = self.client.post(path, {"asset": upload("first.png")}).data[
+            "asset"
+        ]
+        second = self.client.post(path, {"asset": upload("second.png")}).data[
+            "asset"
+        ]
+        for avatar in (first, second):
+            saved = self.client.patch(
+                "/api/users/me/", {"avatar": avatar}, format="json"
+            )
+            self.assertEqual(saved.status_code, 200, saved.data)
+            self.assert_download(teammate, avatar)
+        self.assertEqual(teammate.get(first).status_code, 404)
+        detail = f"{path}{urlsplit(second).path.rsplit('/', 1)[-1]}/"
+        self.assertEqual(self.client.delete(detail).status_code, 204)
+        self.assertEqual(teammate.get(second).status_code, 404)
+        self.assertEqual(self.client.get(second).status_code, 404)
+
+    def test_collection_and_detail_routes_only_accept_supported_methods(self):
+        for path in (
+            "/api/users/file-assets/",
+            "/api/workspaces/team/file-assets/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 405)
+                self.assertEqual(self.client.delete(path).status_code, 405)
+        for path in (
+            "/api/users/file-assets/user-photo.png/",
+            f"/api/workspaces/file-assets/{self.workspace.pk}/photo.png/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(
+                    self.client.post(path, {"asset": upload()}).status_code,
+                    405,
+                )
+
     def test_avatar_cookie_and_current_teammates_only(self):
         result = self.client.post(
             "/api/users/file-assets/",
@@ -166,6 +228,12 @@ class AssetTests(APITestCase):
         self.assertEqual(response.status_code, 201, response.data)
         url = response.data["asset"]
         self.assertEqual(self.client.get(path).data[0]["asset"], url)
+        self.assertEqual(self.client.delete(path).status_code, 405)
+        detail = f"{path}{response.data['id']}/"
+        self.assertEqual(self.client.get(detail).status_code, 405)
+        self.assertEqual(
+            self.client.post(detail, {"asset": upload()}).status_code, 405
+        )
         self.assert_download(self.client, url, "attachment")
         self.assertEqual(APIClient().get(url).status_code, 401)
         WorkspaceMember.objects.create(
@@ -174,13 +242,27 @@ class AssetTests(APITestCase):
         teammate = APIClient()
         teammate.force_authenticate(self.other)
         self.assertEqual(teammate.get(url).status_code, 404)
-        ProjectMember.objects.create(project=project, member=self.other)
+        project_member = ProjectMember.objects.create(
+            project=project, member=self.other
+        )
+        self.assert_download(teammate, url, "attachment")
+        ProjectMember.objects.filter(pk=project_member.pk).update(role=0)
+        self.assertEqual(teammate.get(path).status_code, 403)
+        self.assertEqual(teammate.get(url).status_code, 404)
+        ProjectMember.objects.filter(pk=project_member.pk).update(role=10)
         self.assert_download(teammate, url, "attachment")
 
         other = Project.objects.create(
             workspace=self.workspace, name="Two", identifier="TWO"
         )
         other_issue = Issue.objects.create(project=other, name="Other")
+        ProjectMember.objects.filter(pk=project_member.pk).update(
+            workspace=Workspace.objects.create(
+                name="Other", slug="unrelated", owner=self.other
+            )
+        )
+        self.assertEqual(teammate.get(path).status_code, 403)
+        self.assertEqual(teammate.get(url).status_code, 404)
         wrong = path.replace(str(issue.id), str(other_issue.id))
         self.assertEqual(
             self.client.post(wrong, {"asset": upload()}).status_code, 404
