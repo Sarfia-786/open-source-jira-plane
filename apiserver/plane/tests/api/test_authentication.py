@@ -89,6 +89,21 @@ class SignInEndpointTests(LoginTestCase):
             },
         )
 
+    def test_session_behind_loopback_proxy_without_client_address(self):
+        self.client.defaults["REMOTE_ADDR"] = None
+        signed_in = self.client.post(
+            reverse("sign-in"),
+            {"email": "user@example.com", "password": "user@123"},
+            format="json",
+        )
+        self.assertEqual(signed_in.status_code, 200)
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 200)
+        self.assertEqual(self.client.post("/api/sign-out/").status_code, 200)
+        user = User.objects.get(email="user@example.com")
+        self.assertEqual(user.last_login_ip, "")
+        self.assertEqual(user.last_logout_ip, "")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 401)
+
     def test_user_login(self):
         url = reverse("sign-in")
 

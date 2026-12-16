@@ -35,6 +35,8 @@ WORKDIR /app
 FROM node AS frontend
 COPY package.json yarn.lock turbo.json ./
 COPY packages/ packages/
+# Include application workspaces such as @plane/admin when present.
+COPY apps/ apps/
 COPY web/ web/
 COPY space/ space/
 ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 TURBO_TELEMETRY_DISABLED=1
