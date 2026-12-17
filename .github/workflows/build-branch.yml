@@ -42,9 +42,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_DEPLOY_WITH_NGINX: '1'
-      SENTRYCLI_CDNURL: https://github.com/getsentry/sentry-cli/releases/download
+      TURBO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,43 +51,44 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: '22.23.5'
+          node-version: '24'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
       - name: Audit resolved frontend dependencies
         run: pnpm audit --audit-level high
-      - name: Restore Turbo and Next.js build caches
+      - name: Restore Turbo build cache
         uses: actions/cache@v4
         with:
-          path: |
-            node_modules/.cache/turbo
-            web/.next/cache
-            space/.next/cache
-          key: frontend-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          path: node_modules/.cache/turbo
+          key: frontend-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            frontend-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml') }}-
-      - name: Build Web and Space
+            frontend-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Check routes and browser dependencies
+        run: |
+          node --test packages/navigation/routes.test.mjs
+          NODE_PATH=apps/web node --test apps/web/tests/*.test.cjs
+      - name: Build both static apps
         run: pnpm build
+      - name: Check frontend types
+        run: |
+          pnpm exec tsc -p apps/web --noEmit
+          pnpm exec tsc -p apps/space --noEmit
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Exercise Intake decisions in the built Web app
+      - name: Verify Intake, navigation and session redirects in Chromium
         env:
-          PLANE_TEST_URL: http://127.0.0.1:3300
+          PLANE_TEST_URL: http://127.0.0.1:3000
         run: |
           python -m pip install playwright
-          CHROMIUM_PATH="$(command -v google-chrome)"
-          export CHROMIUM_PATH
-          if [ -f apps/web/dist/index.html ]; then
-            (cd apps/web && exec npm run start -- --port 3300 --host 127.0.0.1) &
-          else
-            (cd web && exec npm run start -- -p 3300 -H 127.0.0.1) &
-          fi
-          web_pid=$!
-          trap 'kill "$web_pid" || true' EXIT
-          curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$PLANE_TEST_URL" >/dev/null
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 3000 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" || true' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 --fail -sS "$PLANE_TEST_URL" >/dev/null
+          python -m unittest discover -s apps/web/tests -p 'test_*.py' -v
           python tests/browser/test_intake.py -v
 
   api:

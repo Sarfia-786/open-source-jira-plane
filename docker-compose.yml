@@ -7,7 +7,8 @@ services:
     container_name: web
     build:
       context: .
-      dockerfile: web/Dockerfile.web
+      dockerfile: Dockerfile
+      target: web
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
         NEXT_PUBLIC_ENABLE_SENTRY: ${NEXT_PUBLIC_ENABLE_SENTRY:-}
@@ -17,7 +18,6 @@ services:
         NEXT_PUBLIC_POSTHOG_ENABLED: ${NEXT_PUBLIC_POSTHOG_ENABLED:-}
         NEXT_PUBLIC_CRISP_ID: ${NEXT_PUBLIC_CRISP_ID:-}
     restart: always
-    command: /usr/local/bin/start.sh web/server.js web
     depends_on:
       - api
       - worker
@@ -26,7 +26,8 @@ services:
     container_name: space
     build:
       context: .
-      dockerfile: space/Dockerfile.space
+      dockerfile: Dockerfile
+      target: space
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
         NEXT_PUBLIC_ENABLE_SENTRY: ${NEXT_PUBLIC_ENABLE_SENTRY:-}
@@ -34,7 +35,6 @@ services:
         NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-}
         NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL:-}
     restart: always
-    command: /usr/local/bin/start.sh space/server.js space
     depends_on:
       - api
       - worker

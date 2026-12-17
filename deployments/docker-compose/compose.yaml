@@ -101,7 +101,7 @@ services:
         - >-
           wget -qO /dev/null http://127.0.0.1:8080/api/instances/ &&
           wget -qO /dev/null http://127.0.0.1:8080/ &&
-          wget -qO /dev/null http://127.0.0.1:8080/spaces
+          wget -qO /dev/null http://127.0.0.1:8080/spaces/
       interval: 10s
       timeout: 8s
       retries: 12

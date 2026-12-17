@@ -40,7 +40,7 @@ export const LinkEditView = ({
   const [positionRef, setPositionRef] = useState({ from: from, to: to });
   const [localUrl, setLocalUrl] = useState(viewProps.url);
 
-  const linkRemoved = useRef<Boolean>();
+  const linkRemoved = useRef(false);
 
   const getText = (from: number, to: number) => {
     const text = editor.state.doc.textBetween(from, to, "\n");

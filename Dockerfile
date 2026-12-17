@@ -28,37 +28,52 @@ RUN apt-get update && apt-get install -y --no-install-recommends util-linux \
 COPY --chmod=755 deployments/aio/data-user.sh /usr/local/bin/data-user
 ENTRYPOINT ["data-user", "/data", "minio", "server", "/data"]
 
-FROM node:22.23.5-bookworm-slim AS node
-ENV NEXT_TELEMETRY_DISABLED=1
+FROM node:24-bookworm-slim AS frontend
 WORKDIR /app
-
-FROM node AS frontend
 RUN npm install --global pnpm@8.15.9
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc turbo.json ./
 COPY packages/ packages/
-# Include application workspaces such as @plane/admin when present.
 COPY apps/ apps/
-COPY web/ web/
-COPY space/ space/
+RUN pnpm install --frozen-lockfile
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_ENABLE_SENTRY
+ARG NEXT_PUBLIC_SENTRY_DSN
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
+ARG NEXT_PUBLIC_DEPLOY_URL
+ARG NEXT_PUBLIC_POSTHOG_ENABLED
+ARG NEXT_PUBLIC_CRISP_ID
+ARG NEXT_PUBLIC_ENABLE_SESSION_RECORDER
+ARG NEXT_PUBLIC_SESSION_RECORDER_KEY
+ARG NEXT_PUBLIC_PLAUSIBLE_DOMAIN
+ARG NEXT_PUBLIC_WEB_URL
 ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 TURBO_TELEMETRY_DISABLED=1
-ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
-RUN pnpm install --frozen-lockfile && pnpm exec turbo run build --filter=web --filter=space --concurrency=1
 
-FROM node AS web
-COPY --from=frontend --chown=node:node /app/web/.next/standalone ./
-COPY --from=frontend --chown=node:node /app/web/.next/static ./web/.next/static
-COPY --from=frontend --chown=node:node /app/web/public ./web/public
-ENV NODE_ENV=production HOSTNAME=0.0.0.0
-USER node
-CMD ["node", "web/server.js"]
+FROM frontend AS web-dev
+RUN pnpm exec turbo run build --filter=web^...
+EXPOSE 3000
+CMD ["pnpm", "--filter", "web", "dev", "--host", "0.0.0.0"]
 
-FROM node AS space
-COPY --from=frontend --chown=node:node /app/space/.next/standalone ./
-COPY --from=frontend --chown=node:node /app/space/.next/static ./space/.next/static
-COPY --from=frontend --chown=node:node /app/space/public ./space/public
-ENV NODE_ENV=production HOSTNAME=0.0.0.0
-USER node
-CMD ["node", "space/server.js"]
+FROM frontend AS space-dev
+RUN pnpm exec turbo run build --filter=space^...
+EXPOSE 4000
+CMD ["pnpm", "--filter", "space", "dev", "--host", "0.0.0.0"]
+
+FROM frontend AS web-build
+RUN pnpm exec turbo run build --filter=web
+
+FROM frontend AS space-build
+RUN pnpm exec turbo run build --filter=space
+
+FROM nginxinc/nginx-unprivileged:stable-alpine AS static-server
+COPY apps/proxy/spa-locations.conf /etc/nginx/spa-locations.conf
+COPY apps/proxy/spa.conf /etc/nginx/conf.d/default.conf
+EXPOSE 3000
+
+FROM static-server AS web
+COPY --from=web-build /app/apps/web/dist/ /srv/plane/
+
+FROM static-server AS space
+COPY --from=space-build /app/apps/space/dist/ /srv/plane/spaces/
 
 FROM python:3.12-slim-bookworm AS api
 ENV PSYCOPG_IMPL=binary PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -83,16 +98,16 @@ FROM api AS aio
 USER root
 RUN mkdir -p /etc/postgresql-common && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf \
     && apt-get update && apt-get install -y --no-install-recommends \
-       postgresql-15 redis-server supervisor libstdc++6 util-linux \
+       postgresql-15 redis-server supervisor nginx util-linux \
     && rm -rf /var/lib/apt/lists/*
 ENV PATH="/usr/lib/postgresql/15/bin:${PATH}" PGDATA=/data/pgdata \
     POSTGRES_HOST=127.0.0.1 AWS_S3_ENDPOINT_URL=http://127.0.0.1:9000 \
     GUNICORN_HOST=127.0.0.1
 COPY --from=storage-build /minio /usr/local/bin/minio
 COPY --from=proxy-build /plane-proxy /usr/local/bin/plane-proxy
-COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY --from=web --chown=plane:plane /app /opt/web
-COPY --from=space --chown=plane:plane /app /opt/space
+COPY --from=web-build /app/apps/web/dist/ /srv/plane/
+COPY --from=space-build /app/apps/space/dist/ /srv/plane/spaces/
+COPY apps/proxy/spa-locations.conf /etc/nginx/spa-locations.conf
 COPY deployments/aio/ /opt/plane/
 COPY deployments/snapshot.py /opt/plane/snapshot.py
 COPY --chmod=755 deployments/aio/data-user.sh /usr/local/bin/data-user

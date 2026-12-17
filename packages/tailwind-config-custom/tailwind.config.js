@@ -11,8 +11,8 @@ module.exports = {
       "./layouts/**/*.tsx",
       "./pages/**/*.tsx",
       "./ui/**/*.tsx",
-      "../packages/ui/**/*.{js,ts,jsx,tsx}",
-      "../packages/editor/**/src/**/*.{js,ts,jsx,tsx}",
+      "../../packages/ui/src/**/*.{js,ts,jsx,tsx}",
+      "../../packages/editor/**/src/**/*.{js,ts,jsx,tsx}",
     ],
   },
   theme: {

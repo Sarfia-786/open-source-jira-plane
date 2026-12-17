@@ -6,7 +6,7 @@ These commands target new installations from this checkout. Existing `deploy/sel
 
 ## One-command installation on a Linux VPS
 
-The split and all-in-one images both run the repository’s Go reverse proxy. Only its HTTP port is published. Both images build MinIO from the same pinned upstream Git commit.
+The split and all-in-one images both run the repository’s Go reverse proxy. Only its HTTP port is published. The all-in-one image serves both Vite builds on a single loopback Nginx server behind the gateway. Both images build MinIO from the same pinned upstream Git commit.
 
 Use a local Docker Engine with BuildKit and Compose v2.24 or newer, Git and Python 3.10+. Run these commands in the repository root as the same Docker-enabled user each time. Allow room for the Go and Node builds, all volumes and at least one extra copy of the data. The first build requires access to image registries, GitHub, Go modules, pnpm, Debian and PyPI.
 
@@ -26,7 +26,7 @@ Each command builds from local source, creates credentials, initializes the stor
 
 ```sh
 curl -fsS http://127.0.0.1:8080/api/instances/
-curl -fsS http://127.0.0.1:8080/spaces >/dev/null
+curl -fsS http://127.0.0.1:8080/spaces/ >/dev/null
 ```
 
 For a domain, add `--url https://plane.example.org --port 8080` to the **first** install. Terminate TLS on the host, preserve the original Host header, and forward all paths to `http://127.0.0.1:8080`. Redirect plain HTTP to HTTPS at that edge. The gateway derives the forwarded scheme from the configured origin. Use a dedicated hostname without a path prefix.

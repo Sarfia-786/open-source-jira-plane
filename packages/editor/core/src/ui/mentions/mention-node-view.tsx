@@ -2,17 +2,18 @@
 // @ts-nocheck
 import { NodeViewWrapper } from "@tiptap/react";
 import { cn } from "src/lib/utils";
-import { useRouter } from "next/router";
+import { useNavigate } from "react-router";
 import { IMentionHighlight } from "src/types/mention-suggestion";
 
 // eslint-disable-next-line import/no-anonymous-default-export
 export const MentionNodeView = (props) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const highlights = props.extension.options.mentionHighlights as IMentionHighlight[];
 
   const handleClick = () => {
     if (!props.extension.options.readonly) {
-      router.push(props.node.attrs.redirect_uri);
+      const path = props.node.attrs.redirect_uri;
+      if (typeof path === "string" && /^\/(?![\\/])/.test(path)) navigate(path);
     }
   };
 

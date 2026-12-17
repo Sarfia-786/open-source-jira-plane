@@ -23,7 +23,7 @@ const Breadcrumbs = ({ children }: BreadcrumbsProps) => (
 type Props = {
   type?: "text" | "component";
   component?: React.ReactNode;
-  link?: JSX.Element;
+  link?: React.JSX.Element;
 };
 const BreadcrumbItem: React.FC<Props> = (props) => {
   const { type = "text", component, link } = props;

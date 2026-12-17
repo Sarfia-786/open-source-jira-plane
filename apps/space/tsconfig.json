@@ -1,0 +1,14 @@
+{
+  "extends": "tsconfig/vite.json",
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ],
+  "compilerOptions": {
+    "baseUrl": "."
+  }
+}

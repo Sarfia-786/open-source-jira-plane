@@ -54,7 +54,7 @@ def main(task):
         for service in ("worker", "beat"):
             os.kill(int(Path(f"/tmp/{service}.pid").read_text()), 0)
         stores()
-        for path in ("/api/instances/", "/", "/spaces"):
+        for path in ("/api/instances/", "/", "/spaces/"):
             http("http://127.0.0.1:8080" + path)
     elif task == "check-api":
         stores()

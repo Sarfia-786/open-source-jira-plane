@@ -50,6 +50,6 @@ if [[ ! -f .env || ! -f apiserver/.env ]]; then
         fi
     done
 fi
-if [[ ! -f web/.env ]]; then
-    cp web/.env.example web/.env
+if [[ ! -f apps/web/.env ]]; then
+    cp apps/web/.env.example apps/web/.env
 fi

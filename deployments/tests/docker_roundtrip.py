@@ -3,9 +3,12 @@
 import argparse
 import contextlib
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 from deployments import plane
 
@@ -48,6 +51,24 @@ def cli(home, *args):
     )
 
 
+def check_static_apps(port):
+    """Exercise history fallback and the actual Web and Space bundles via the gateway."""
+    origin = f"http://127.0.0.1:{int(port)}"
+    for page, prefix in (("/god-mode/email", "/assets/"), ("/spaces/project-not-published", "/spaces/assets/")):
+        with urlopen(origin + page, timeout=10) as response:
+            html = response.read().decode()
+        script = re.search(r'<script\b[^>]*\bsrc="([^"]+\.js)"', html)
+        assert script and script[1].startswith(prefix), f"Wrong application at {page}"
+        with urlopen(origin + script[1], timeout=10) as response:
+            assert "javascript" in response.headers.get_content_type() and response.read(1)
+        try:
+            with urlopen(origin + prefix + "missing-chunk.js", timeout=10):
+                raise AssertionError("Missing JavaScript must not fall back to the app shell")
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -64,6 +85,7 @@ def main():
         flags = ["--port", args.port] + (["--aio"] if args.aio else [])
         try:
             cli(home, "up", *(flags if phase == "seed" else []))
+            check_static_apps(args.port)
             service = "aio" if args.aio else "api"
             plane.compose(
                 home, plane.configure(home, args), "exec", "-T", service, "python", "-c", PROBE, phase

@@ -1,14 +1,11 @@
 module.exports = {
-  extends: ["next", "turbo", "prettier"],
+  extends: ["plugin:react-hooks/recommended", "turbo", "prettier"],
   parser: "@typescript-eslint/parser",
   plugins: ["react", "@typescript-eslint"],
   settings: {
-    next: {
-      rootDir: ["web/", "space/", "packages/*/"],
-    },
+    react: { version: "detect" },
   },
   rules: {
-    "@next/next/no-html-link-for-pages": "off",
     "react/jsx-key": "off",
     "prefer-const": "error",
     "no-irregular-whitespace": "error",
@@ -16,7 +13,6 @@ module.exports = {
     "no-duplicate-imports": "error",
     "arrow-body-style": ["error", "as-needed"],
     "react/self-closing-comp": ["error", { component: true, html: true }],
-    "@next/next/no-img-element": "off",
     "@typescript-eslint/no-unused-vars": ["warn"],
   },
 };

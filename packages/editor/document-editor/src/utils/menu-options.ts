@@ -1,13 +1,11 @@
 import { Editor } from "@tiptap/react";
 import { Archive, ArchiveRestoreIcon, ClipboardIcon, Copy, Link, Lock, Unlock } from "lucide-react";
-import { NextRouter } from "next/router";
 import { IVerticalDropdownItemProps } from "src/ui/components/vertical-dropdown-menu";
 import { IDuplicationConfig, IPageArchiveConfig, IPageLockConfig } from "src/types/menu-actions";
 import { copyMarkdownToClipboard, CopyPageLink } from "src/utils/menu-actions";
 
 export interface MenuOptionsProps {
   editor: Editor;
-  router: NextRouter;
   duplicationConfig?: IDuplicationConfig;
   pageLockConfig?: IPageLockConfig;
   pageArchiveConfig?: IPageArchiveConfig;
@@ -20,7 +18,6 @@ export interface MenuOptionsProps {
 
 export const getMenuOptions = ({
   editor,
-  router,
   duplicationConfig,
   pageLockConfig,
   pageArchiveConfig,
@@ -41,13 +38,6 @@ export const getMenuOptions = ({
       },
       label: "Copy markdown",
     },
-    // {
-    //   key: 2,
-    //   type: "close_page",
-    //   Icon: XCircle,
-    //   action: () => router.back(),
-    //   label: "Close page",
-    // },
     {
       key: 3,
       type: "copy_page_link",

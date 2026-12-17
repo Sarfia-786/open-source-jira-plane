@@ -5,7 +5,7 @@ umask 077
 case "$REDIS_PASSWORD" in *[!a-zA-Z0-9]*) echo "Use alphanumeric Redis credentials" >&2; exit 1;; esac
 export MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY"
 export CORS_ALLOWED_ORIGINS="$WEB_URL" REDIS_URL="redis://:$REDIS_PASSWORD@127.0.0.1:6379/0"
-export WEB_UPSTREAM=http://127.0.0.1:3000 SPACE_UPSTREAM=http://127.0.0.1:4000
+export WEB_UPSTREAM=http://127.0.0.1:3000 SPACE_UPSTREAM=http://127.0.0.1:3000
 export API_UPSTREAM=http://127.0.0.1:8000 STORAGE_UPSTREAM="$AWS_S3_ENDPOINT_URL"
 export PROXY_EXTERNAL_SCHEME="${WEB_URL%%:*}"
 case "$PROXY_EXTERNAL_SCHEME" in http|https) ;; *) exit 1;; esac

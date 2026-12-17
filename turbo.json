@@ -29,8 +29,6 @@
         "^build"
       ],
       "outputs": [
-        ".next/**",
-        "!.next/cache/**",
         "dist/**"
       ]
     },
@@ -63,5 +61,11 @@
     "clean": {
       "cache": false
     }
-  }
+  },
+  "globalDependencies": [
+    "apps/vite.config.mts",
+    "apps/telemetry.ts",
+    "apps/use-google-identity.ts",
+    "apps/*/.env*"
+  ]
 }

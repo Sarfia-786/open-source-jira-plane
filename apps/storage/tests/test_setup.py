@@ -19,7 +19,7 @@ class StorageSetupTests(unittest.TestCase):
         for name in (
             "setup.sh",
             ".env.example",
-            "web/.env.example",
+            "apps/web/.env.example",
             "apiserver/.env.example",
             "deploy/selfhost/variables.env",
             "deploy/selfhost/docker-compose.yml",
@@ -79,7 +79,7 @@ class StorageSetupTests(unittest.TestCase):
         self.setup()
         for manifest in ("docker-compose-local.yml", "docker-compose.yml"):
             self.assert_private_setup(self.services(manifest))
-        files = [self.root / name for name in (".env", "apiserver/.env", "web/.env")]
+        files = [self.root / name for name in (".env", "apiserver/.env", "apps/web/.env")]
         before = [f.read_bytes() for f in files]
         self.setup()
         self.assertEqual(before, [f.read_bytes() for f in files])
