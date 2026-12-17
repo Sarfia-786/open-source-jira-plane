@@ -33,3 +33,35 @@ There was also a difference between the build used during development and the re
 The provider and importer cases in #72–73 check destination validation, permissions and adapter behavior. Keep the dependency checks from #74 and transaction and output checks for exports in #76. The #86 saved-filter, #88 analytics, #89 personal-home and #90 provider cases must run automatically through discovery even if their files are absent from a workflow list. Check a forbidden role and a malformed or refused response in addition to success. Mocked provider contracts cannot prove live credentials, external availability or production capacity. Report those separately.
 
 This review attributes gaps to observable commands and artifacts. A missing test run is not evidence that every omitted feature was broken. Historical conflicts, discontinued packaging and external provider outages have no reliable universal unit test. Rehearse current deployment, test the merged tree and retain a reviewer for feature semantics.
+
+## Reproductions from the earlier integrated review
+
+The December 15 review recorded six green branches that still needed work. Five conflicted with the then-current base. The remaining one merged cleanly but failed on PostgreSQL. These intermediate revisions preceded the pre-change baseline above.
+
+| PR | Observed gap on the earlier revision | Check that distinguishes correct behavior |
+| --- | --- | --- |
+| #84 | Two of twelve Intake cases returned 500 instead of 200. PostgreSQL rejected a reference to `active_links` before its join. The original workflow omitted both tests. | In [board metrics](../../apiserver/plane/utils/board_issues.py), join the link table before filtering the nullable issue relation against active IDs. `test_cycle_totals_and_assignment` and `test_module_totals_and_versioned_assignments` assert totals and assignment semantics. Preserve empty boards and exclude unaccepted items. |
+| #78 | Nine isolated storage tests passed while the download handler expected JWT, the browser used sessions and the proxy rewrote the signed host. | Exercise session authentication and check the exact forwarded signature and escaped path, then fetch the object through MinIO. The export worker must still produce private downloads. |
+| #85 | A 46-case run had six failures and one error. A configuration check disabled email codes in the old setup. | Exercise working and disabled codes against saved settings, including `test_relay_email_codes_follow_saved_settings`, invalid and expired codes, and live portal settings without a restart. |
+| #77 and #80 | A successful branch install retained older dependency versions. Five isolated routing tests missed the changed public base path, obsolete proxy layout and later pages. | Re-resolve the frozen tree against current main, compare advisory identities and build the shipped clients. Exercise both public paths and 404 behavior. The counts of files in conflict differed across bases. |
+| #81 | Eleven recovery tests passed locally but two manifest checks skipped when Compose and Helm were absent. | Require 13 deployment cases without skips. Validate both configurations and execute both restore drills. |
+
+The earlier session integration in #79 exposed fixtures that treated workspace membership as sufficient for a project operation. Retain denial before granting the project role. The palette fixture in #83 needed a CSRF response to exercise writes after that change. A fixture that always succeeds would hide broken authentication. In #88–90, authorization must survive delayed execution and workspace downgrades. Preserve `test_admin_check_repeated_at_execution`, `test_workspace_role_limits_draft_publication` and `test_workspace_role_limits_generation`. For #76 preserve rollback, worker redelivery and `test_concurrent_delivery_uploads_once`. These are distinct failure modes even when the initial queue request succeeds.
+
+## Rollout verification
+
+[PR #93](https://github.com/Sarfia-786/open-source-jira-plane/pull/93) installed these controls. [The dependency gate](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50082418114) blocked the API job on two advisories for setuptools 80.9.0. The duplicate pins in the image and test installer were replaced by one shared requirement for 84.1.0. A fresh install passed the dependency consistency check, Django startup and pip-audit.
+
+[All ten candidate jobs passed](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50129501645). The tested tree matched the squash merge. The [standing guide job](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50132106872) synchronized issue #92 and verified the pin.
+
+| Evidence from GitHub Actions | Result |
+| --- | --- |
+| Django, separate MinIO, storage configuration | 152, 3 and 3 passes with no skips |
+| Web, Intake, navigation and Web unit suites | 20, 5, 7 and 21 passes with no skips |
+| Proxy integration and deployment cases | 6 and 13 passes with no skips, both restore modes succeeded |
+| Measured coverage | API 59.93% including branches and Go 63.6% of statements. The API diff contained zero eligible production lines. |
+| Audits | Go source and binary and Python passed. Twelve existing lower-severity pnpm findings remain tracked in [the inventory](../../ci/dependency-baseline.json). |
+
+The trusted metadata policy starts with subsequent PRs. Branch rules require separate activation and effective-rule verification as described in [the administration steps](controls.md).
+
+The [first PR evidence test](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50132277651) showed why check presence matters. GitHub blocked the original trigger before a job could start. [PR #95](https://github.com/Sarfia-786/open-source-jira-plane/pull/95) retained the repository restriction and separated event identity from trusted verification on main. Verify the actual commit status after both an incomplete and a corrected submission.
