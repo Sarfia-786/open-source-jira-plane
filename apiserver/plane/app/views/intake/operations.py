@@ -10,9 +10,17 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from plane.app.permissions.project import WRITERS
 from plane.app.serializers import IssueCreateSerializer, IssueSerializer
 from plane.bgtasks.issue_activites_task import issue_activity
-from plane.db.models import Inbox, InboxIssue, Issue, ProjectMember, State
+from plane.db.models import (
+    Inbox,
+    InboxIssue,
+    Issue,
+    ProjectMember,
+    State,
+    WorkspaceMember,
+)
 
 Status = InboxIssue.Status
 
@@ -138,9 +146,20 @@ def submission_edits(data):
 
 def can_triage(user, entry):
     member = get_object_or_404(
-        ProjectMember, project_id=entry.project_id, member=user, is_active=True
+        ProjectMember,
+        project_id=entry.project_id,
+        workspace_id=entry.workspace_id,
+        member=user,
+        is_active=True,
     )
-    if member.role > 10:
+    # Intake also allows submitters to clarify their own requests. Decisions
+    # require the same write access as an ordinary project issue.
+    if member.role in WRITERS and WorkspaceMember.objects.filter(
+        workspace_id=entry.workspace_id,
+        member=user,
+        is_active=True,
+        role__in=WRITERS,
+    ).exists():
         return True
     if entry.created_by_id != user.id:
         raise PermissionDenied(

@@ -12,7 +12,7 @@ import useToast from "hooks/use-toast";
 import { TIssue } from "@plane/types";
 import { TIssueOperations } from "../root";
 // constants
-import { EUserProjectRoles } from "constants/project";
+import { canTriageIssue } from "helpers/user.helper";
 
 export type TInboxIssueDetailRoot = {
   workspaceSlug: string;
@@ -35,7 +35,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = observer((props) 
   const { captureIssueEvent } = useEventTracker();
   const { setToastAlert } = useToast();
   const {
-    membership: { currentProjectRole },
+    membership: { currentProjectRole, currentWorkspaceRole },
   } = useUser();
 
   const issueOperations: TIssueOperations = useMemo(
@@ -131,7 +131,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = observer((props) 
   );
 
   // checking if issue is editable, based on user role
-  const is_editable = !!currentProjectRole && currentProjectRole >= EUserProjectRoles.MEMBER;
+  const is_editable = canTriageIssue(currentWorkspaceRole, currentProjectRole);
 
   // issue details
   const issue = getIssueById(issueId);

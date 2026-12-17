@@ -20,7 +20,7 @@ import { Button } from "@plane/ui";
 import { CheckCircle2, ChevronDown, ChevronUp, Clock, FileStack, Trash2, XCircle } from "lucide-react";
 // types
 import type { TInboxStatus, TInboxDetailedStatus } from "@plane/types";
-import { EUserProjectRoles } from "constants/project";
+import { canTriageIssue } from "helpers/user.helper";
 import { ISSUE_DELETED } from "constants/event-tracker";
 
 type TInboxIssueActionsHeader = {
@@ -50,7 +50,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
   } = useIssueDetail();
   const {
     currentUser,
-    membership: { currentProjectRole },
+    membership: { currentProjectRole, currentWorkspaceRole },
   } = useUser();
   const { setToastAlert } = useToast();
 
@@ -167,7 +167,7 @@ export const InboxIssueActionsHeader: FC<TInboxIssueActionsHeader> = observer((p
     };
   }, [onKeyDown]);
 
-  const isAllowed = !!currentProjectRole && currentProjectRole >= EUserProjectRoles.MEMBER;
+  const isAllowed = canTriageIssue(currentWorkspaceRole, currentProjectRole);
 
   useEffect(() => {
     const saved = issueStatus?.snoozed_till && new Date(issueStatus.snoozed_till);

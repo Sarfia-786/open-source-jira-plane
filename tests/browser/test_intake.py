@@ -36,6 +36,7 @@ class IntakeTests(unittest.TestCase):
         self.errors = []
         self.updates = []
         self.role = 15
+        self.workspace_role = 20
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
         self.entry = {
             "id": "entry",
@@ -104,7 +105,7 @@ class IntakeTests(unittest.TestCase):
                 "invite_team": True,
             },
         }
-        workspace = {"id": "workspace", "slug": "acme", "name": "Acme", "role": 20, "owner": user}
+        workspace = {"id": "workspace", "slug": "acme", "name": "Acme", "role": self.workspace_role, "owner": user}
         alpha = {
             "id": "alpha",
             "name": "Alpha project",
@@ -147,7 +148,7 @@ class IntakeTests(unittest.TestCase):
             ],
             API + "members/": [{"id": "member", "member": "alice", "role": self.role, "project": "alpha"}],
             "/api/workspaces/acme/members/": [
-                {"id": "member", "member": user, "role": 20, "workspace": "workspace"}
+                {"id": "member", "member": user, "role": self.workspace_role, "workspace": "workspace"}
             ],
             "/api/instances/": {"is_setup_done": True, "is_signup_screen_visited": True},
             "/api/instances/admins/": [{"user_detail": user}],
@@ -159,7 +160,7 @@ class IntakeTests(unittest.TestCase):
             "/api/users/me/settings/": {"workspace": {"last_workspace_slug": "acme"}},
             "/api/users/me/workspaces/acme/project-roles/": {"alpha": self.role},
             "/api/workspaces/acme/": workspace,
-            "/api/workspaces/acme/workspace-members/me/": {"role": 20, "member": user},
+            "/api/workspaces/acme/workspace-members/me/": {"role": self.workspace_role, "member": user},
             "/api/workspaces/acme/projects/": [alpha],
             "/api/workspaces/acme/projects/alpha/": alpha,
             "/api/workspaces/acme/projects/alpha/inboxes/": [inbox],
@@ -224,6 +225,13 @@ class IntakeTests(unittest.TestCase):
 
     def test_viewer_cannot_triage(self):
         self.role = 10
+        self.check_read_only()
+
+    def test_workspace_viewer_with_project_write_role_cannot_triage(self):
+        self.workspace_role = 10
+        self.check_read_only()
+
+    def check_read_only(self):
         self.visit()
         for name in ("Accept", "Decline", "Mark as duplicate", "Snooze"):
             expect(self.button(name)).to_have_count(0)

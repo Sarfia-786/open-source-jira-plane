@@ -232,6 +232,20 @@ class IntakeTests(APITestCase):
         self.assertEqual(entry.issue.name, "Clarified request")
         self.assertFalse(Issue.issue_objects.exists())
 
+    def test_workspace_downgrade_revokes_triage_on_both_apis(self):
+        entry = self.submit()
+        # A project membership can outlive the user's workspace write access.
+        WorkspaceMember.objects.filter(
+            workspace=self.workspace, member=self.user
+        ).update(role=10)
+        for versioned in (False, True):
+            with self.subTest(versioned=versioned):
+                self.decide(entry, {"status": 1}, 403, versioned=versioned)
+                self.assertEqual(entry.status, InboxIssue.Status.PENDING)
+                self.assertFalse(Issue.issue_objects.exists())
+        self.decide(entry, {"issue": {"name": "More details"}})
+        self.assertEqual(entry.issue.name, "More details")
+
     def test_decision_validation_is_atomic(self):
         entry = self.submit()
         wrong_project = Project.objects.create(
