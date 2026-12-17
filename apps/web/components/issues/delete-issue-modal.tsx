@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, Fragment } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, Fragment } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { AlertTriangle } from "lucide-react";
 // ui
@@ -24,14 +24,22 @@ export const DeleteIssueModal: React.FC<Props> = (props) => {
   const { issueMap } = useIssues();
 
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
-  // Wait for the command palette to restore focus, then keep Escape out of the underlying editor.
-  const focusCancel = useCallback((button: HTMLButtonElement | null) => {
-    if (!button) return;
-    const frame = requestAnimationFrame(() => {
-      if (!button.closest('[role="dialog"]')?.contains(document.activeElement)) button.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  // The closing command palette can briefly restore focus to the issue editor.
+  // Capture Escape there before the editor consumes it. Headless UI handles keys inside dialogs.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const cancelDuringFocusTransfer = (event: KeyboardEvent) => {
+      if (!cancelButton.current || event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      handleClose();
+    };
+    window.addEventListener("keydown", cancelDuringFocusTransfer, true);
+    return () => window.removeEventListener("keydown", cancelDuringFocusTransfer, true);
+  }, [isOpen, handleClose]);
 
   const { setToastAlert } = useToast();
   // hooks
@@ -69,7 +77,7 @@ export const DeleteIssueModal: React.FC<Props> = (props) => {
 
   return (
     <Transition.Root show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-20" onClose={onClose}>
+      <Dialog as="div" className="relative z-20" initialFocus={cancelButton} onClose={onClose}>
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-300"
@@ -114,7 +122,7 @@ export const DeleteIssueModal: React.FC<Props> = (props) => {
                     </p>
                   </span>
                   <div className="flex justify-end gap-2">
-                    <Button ref={focusCancel} autoFocus data-autofocus variant="neutral-primary" size="sm" onClick={onClose}>
+                    <Button ref={cancelButton} data-autofocus variant="neutral-primary" size="sm" onClick={onClose}>
                       Cancel
                     </Button>
                     <Button

@@ -1,4 +1,4 @@
-import { useRouter } from "@plane/navigation";
+import { setQueryParam, useRouter } from "@plane/navigation";
 import { observer } from "mobx-react-lite";
 // constants
 import { issueViews } from "constants/data";
@@ -13,11 +13,10 @@ export const NavbarIssueBoardView = observer(() => {
   }: RootStore = useMobxStore();
   // router
   const router = useRouter();
-  const { workspace_slug, project_slug } = router.query as { workspace_slug: string; project_slug: string };
 
   const handleCurrentBoardView = (boardView: string) => {
     setActiveBoard(boardView as TIssueBoardKeys);
-    router.push(`/${workspace_slug}/${project_slug}?board=${boardView}`);
+    router.push(setQueryParam(router.asPath, "board", boardView));
   };
 
   return (

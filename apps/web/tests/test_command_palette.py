@@ -289,6 +289,24 @@ class PaletteTests(unittest.TestCase):
         self.select("Create sub-issue")
         expect(self.page.get_by_placeholder("Issue Title")).to_be_visible()
 
+    def test_escape_while_palette_restores_editor_focus(self):
+        self.visit("issues/task")
+        self.open()
+        self.select("Add comment")
+        editor = self.page.locator('[data-command-comment] [contenteditable="true"]').first
+        expect(editor).to_be_focused()
+        self.open()
+        self.select("Delete issue")
+        dialog = self.page.get_by_role("dialog")
+        expect(dialog.get_by_role("heading", name="Delete Issue")).to_be_visible()
+        # Reproduce the key landing in the editor during the palette-to-dialog handoff.
+        editor.evaluate("""el => {
+            el.addEventListener('keydown', event => event.preventDefault(), { once: true });
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        }""")
+        expect(dialog).to_have_count(0)
+        self.assertEqual(self.deletions, [])
+
     def test_assignment_and_search_failure(self):
         self.visit("issues/task")
         self.page.route("**/search/**", lambda route: route.fulfill(status=503, json={}))

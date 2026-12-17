@@ -2,6 +2,7 @@ import { useMemo, type ComponentType, type ReactElement, type ReactNode } from "
 import { useLocation, useMatches, useNavigate, type RouteObject } from "react-router";
 import { destination, pagePath, routeQuery } from "./routes";
 
+export { setQueryParam } from "./routes";
 export type { RouteQuery } from "./routes";
 export type PageWithLayout = ComponentType & { getLayout?: (page: ReactElement) => ReactNode };
 export type PageModule = { default: PageWithLayout };

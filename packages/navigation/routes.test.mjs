@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { matchRoutes } from "react-router";
-import { destination, pagePath, routeQuery } from "./routes.ts";
+import { destination, pagePath, routeQuery, setQueryParam } from "./routes.ts";
 
 for (const [app, count, base] of [["web", 66, "/"], ["space", 7, "/spaces/"]]) {
   test(app + " pages round-trip through React Router, including nested index routes", () => {
@@ -35,6 +35,15 @@ test("slugs override search keys, repeats survive and removing peek leaves filte
     "/ACME%20Co/projects/p-1/issues?labels=a%2Bb&labels=red");
   assert.equal(query.peekId, "9");
   assert.throws(() => destination({ pathname }), /Missing path parameter/);
+});
+
+test("Space board selection preserves repeated filters, the open issue and the login return fragment", () => {
+  const path = "/acme/my%20project?labels=a%2Bb&labels=red&peekId=9&ref=invite#notes";
+  const list = setQueryParam(path, "board", "list");
+  assert.equal(list, path.replace("#notes", "&board=list#notes"));
+  const kanban = setQueryParam(list, "board", "kanban");
+  assert.equal(kanban, list.replace("board=list", "board=kanban"));
+  assert.equal(destination(routeQuery("?next_path=" + encodeURIComponent(kanban), {}).next_path), kanban);
 });
 
 test("login returns retain query and hash and reject external destinations", () => {

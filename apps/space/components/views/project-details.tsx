@@ -17,7 +17,10 @@ import SomethingWentWrongImage from "/something-went-wrong.svg?url";
 
 export const ProjectDetailsView = observer(() => {
   const router = useRouter();
-  const { workspace_slug, project_slug, states, labels, priorities, peekId } = router.query;
+  const { workspace_slug, project_slug, peekId } = router.query;
+  const states = router.query.states?.toString();
+  const labels = router.query.labels?.toString();
+  const priorities = router.query.priorities?.toString();
 
   const {
     issue: issueStore,

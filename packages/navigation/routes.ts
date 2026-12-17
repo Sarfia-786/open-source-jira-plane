@@ -1,3 +1,5 @@
+import { createPath, parsePath } from "react-router";
+
 export type RouteQuery = Record<string, string | string[] | undefined>;
 type Destination = string | { pathname: string; query?: RouteQuery };
 
@@ -16,6 +18,13 @@ export function routeQuery(search: string, params: Record<string, string | undef
   }
   // Route slugs always win over search parameters with the same name.
   return Object.assign(query, params);
+}
+
+export function setQueryParam(asPath: string, key: string, value: string) {
+  const parts = parsePath(asPath);
+  const search = new URLSearchParams(parts.search);
+  search.set(key, value);
+  return createPath({ ...parts, search: search.toString() });
 }
 
 export function destination(target: Destination) {

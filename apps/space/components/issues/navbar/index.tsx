@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { Link } from "react-router";
-import { useRouter } from "@plane/navigation";
+import { setQueryParam, useRouter } from "@plane/navigation";
 
 // mobx
 import { observer } from "mobx-react-lite";
@@ -39,79 +39,32 @@ const IssueNavbar = observer(() => {
   }: RootStore = useMobxStore();
   // router
   const router = useRouter();
-  const { workspace_slug, project_slug, board, peekId, states, priorities, labels } = router.query as {
-    workspace_slug: string;
-    project_slug: string;
-    peekId: string;
-    board: string;
-    states: string;
-    priorities: string;
-    labels: string;
-  };
-
-  const user = userStore?.currentUser;
+  const { project_slug, board } = router.query;
+  const labels = router.query.labels?.toString();
+  const states = router.query.states?.toString();
+  const priorities = router.query.priorities?.toString();
+  const user = userStore.currentUser;
+  const views = projectStore.deploySettings?.views;
 
   useEffect(() => {
-    if (workspace_slug && project_slug && projectStore?.deploySettings) {
-      const viewsAcceptable: string[] = [];
-      let currentBoard: TIssueBoardKeys | null = null;
+    if (typeof project_slug !== "string") return;
+    updateFilters(project_slug, {
+      priority: priorities?.split(",").filter(Boolean) ?? [],
+      state: states?.split(",").filter(Boolean) ?? [],
+      labels: labels?.split(",").filter(Boolean) ?? [],
+    });
+  }, [project_slug, labels, states, priorities, updateFilters]);
 
-      if (projectStore?.deploySettings?.views?.list) viewsAcceptable.push("list");
-      if (projectStore?.deploySettings?.views?.kanban) viewsAcceptable.push("kanban");
-      if (projectStore?.deploySettings?.views?.calendar) viewsAcceptable.push("calendar");
-      if (projectStore?.deploySettings?.views?.gantt) viewsAcceptable.push("gantt");
-      if (projectStore?.deploySettings?.views?.spreadsheet) viewsAcceptable.push("spreadsheet");
-
-      if (board) {
-        if (viewsAcceptable.includes(board.toString())) {
-          currentBoard = board.toString() as TIssueBoardKeys;
-        } else {
-          if (viewsAcceptable && viewsAcceptable.length > 0) {
-            currentBoard = viewsAcceptable[0] as TIssueBoardKeys;
-          }
-        }
-      } else {
-        if (viewsAcceptable && viewsAcceptable.length > 0) {
-          currentBoard = viewsAcceptable[0] as TIssueBoardKeys;
-        }
-      }
-
-      if (currentBoard) {
-        if (projectStore?.activeBoard === null || projectStore?.activeBoard !== currentBoard) {
-          let params: any = { board: currentBoard };
-          if (peekId && peekId.length > 0) params = { ...params, peekId: peekId };
-          if (priorities && priorities.length > 0) params = { ...params, priorities: priorities };
-          if (states && states.length > 0) params = { ...params, states: states };
-          if (labels && labels.length > 0) params = { ...params, labels: labels };
-
-          let storeParams: any = {};
-          if (priorities && priorities.length > 0) storeParams = { ...storeParams, priority: priorities.split(",") };
-          if (states && states.length > 0) storeParams = { ...storeParams, state: states.split(",") };
-          if (labels && labels.length > 0) storeParams = { ...storeParams, labels: labels.split(",") };
-
-          if (storeParams) updateFilters(project_slug, storeParams);
-
-          projectStore.setActiveBoard(currentBoard);
-          router.push({
-            pathname: `/${workspace_slug}/${project_slug}`,
-            query: { ...params },
-          });
-        }
-      }
-    }
-  }, [
-    board,
-    workspace_slug,
-    project_slug,
-    router,
-    projectStore,
-    projectStore?.deploySettings,
-    updateFilters,
-    labels,
-    states,
-    priorities,
-    peekId,
-  ]);
+  useEffect(() => {
+    if (!views) return;
+    const boards: TIssueBoardKeys[] = ["list", "kanban", "calendar", "gantt", "spreadsheet"];
+    const available = boards.filter((key) => views[key]);
+    const selected = available.find((key) => key === board) ?? available[0];
+    if (!selected) return;
+    if (projectStore.activeBoard !== selected) projectStore.setActiveBoard(selected);
+    // Keep filters and fragments intact and avoid adding an extra entry to Back history.
+    if (board !== selected) router.replace(setQueryParam(router.asPath, "board", selected));
+  }, [board, projectStore, router, views]);
 
   return (
     <div className="relative flex w-full items-center gap-4 px-5">
