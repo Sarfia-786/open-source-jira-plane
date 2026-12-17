@@ -150,10 +150,11 @@ export class FileService extends APIService {
   }
 
   async deleteUserFile(assetUrl: string): Promise<any> {
-    const lastIndex = assetUrl.lastIndexOf("/");
-    const assetId = assetUrl.substring(lastIndex + 1);
+    // External profile pictures have no Plane file to remove.
+    const assetId = assetUrl.split(/[?#]/, 1)[0].split("/").pop();
+    if (!assetId || !/^user-[a-f0-9]{32}-/.test(assetId)) return;
 
-    return this.delete(`/api/users/file-assets/${assetId}`)
+    return this.delete(`/api/users/file-assets/${assetId}/`)
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

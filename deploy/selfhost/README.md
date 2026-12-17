@@ -7,10 +7,10 @@ Install Git, Docker Engine or Docker Desktop, and Docker Compose v2. The install
 ```sh
 git clone --branch main https://github.com/Sarfia-786/open-source-jira-plane.git
 cd open-source-jira-plane
-cp deploy/selfhost/variables.env .env
+bash setup.sh --selfhost
 ```
 
-Review `.env` before starting. Set `WEB_URL` to the site URL, `CORS_ALLOWED_ORIGINS` to the corresponding origin, and `NGINX_PORT` to the port to publish. Set `SECRET_KEY` once using the output of `openssl rand -hex 32` and replace the example database and storage credentials. Preserve this key during upgrades. See [environment settings](../../ENV_SETUP.md).
+Review `.env` before starting. Set `WEB_URL` to the site URL, `CORS_ALLOWED_ORIGINS` to the corresponding origin, and `NGINX_PORT` to the port to publish. Replace the example database password. Setup uses OpenSSL to generate a Django signing key and matching API and MinIO credentials on first installation. Existing environment files are preserved. Back up the keys before upgrading. See [environment settings](../../ENV_SETUP.md).
 
 ```sh
 docker compose -f deploy/selfhost/docker-compose.yml --env-file .env up --build -d
@@ -20,7 +20,7 @@ Use the same Compose arguments with `ps`, `logs`, `restart`, or `down`. To upgra
 
 ## Install with the setup menu
 
-Run the setup script from the directory that will contain the installation. The installer uses OpenSSL to generate a private Django signing key on the first installation.
+Run the setup script from the directory that will contain the installation. The installer generates unique Django and MinIO credentials on first installation.
 
 ```sh
 curl -fsSL -o setup.sh https://raw.githubusercontent.com/Sarfia-786/open-source-jira-plane/main/deploy/selfhost/install.sh

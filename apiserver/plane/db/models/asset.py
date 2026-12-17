@@ -45,6 +45,7 @@ class FileAsset(BaseModel):
         verbose_name = "File Asset"
         verbose_name_plural = "File Assets"
         db_table = "file_assets"
+        indexes = [models.Index(fields=["asset"], name="file_asset_key_idx")]
         ordering = ("-created_at",)
 
     def __str__(self):
