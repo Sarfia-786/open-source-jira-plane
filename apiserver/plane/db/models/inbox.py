@@ -32,16 +32,15 @@ class InboxIssue(ProjectBaseModel):
     issue = models.ForeignKey(
         "db.Issue", related_name="issue_inbox", on_delete=models.CASCADE
     )
-    status = models.IntegerField(
-        choices=(
-            (-2, "Pending"),
-            (-1, "Rejected"),
-            (0, "Snoozed"),
-            (1, "Accepted"),
-            (2, "Duplicate"),
-        ),
-        default=-2,
-    )
+
+    class Status(models.IntegerChoices):
+        PENDING = -2, "Pending"
+        DECLINED = -1, "Rejected"
+        SNOOZED = 0, "Snoozed"
+        ACCEPTED = 1, "Accepted"
+        DUPLICATE = 2, "Duplicate"
+
+    status = models.IntegerField(choices=Status.choices, default=Status.PENDING)
     snoozed_till = models.DateTimeField(null=True)
     duplicate_to = models.ForeignKey(
         "db.Issue",

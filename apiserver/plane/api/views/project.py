@@ -277,14 +277,7 @@ class ProjectAPIEndpoint(WebhookMixin, BaseAPIView):
                         is_default=True,
                     )
 
-                    # Create the triage state in Backlog group
-                    State.objects.get_or_create(
-                        name="Triage",
-                        group="backlog",
-                        description="Default state for managing all Inbox Issues",
-                        project_id=project_id,
-                        color="#ff7700",
-                    )
+                    State.triage(project_id)
 
                 project = (
                     self.get_queryset()

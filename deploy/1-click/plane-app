@@ -29,8 +29,9 @@ function update_env_file() {
     fi
 
     # Check if the key already exists in the config file
-    if sudo grep "^$key=" "$config_file"; then
-        sudo awk -v key="$key" -v value="$value" -F '=' '{if ($1 == key) $2 = value} 1' OFS='=' "$config_file" | sudo tee "$config_file.tmp" > /dev/null
+    if sudo grep -q "^$key=" "$config_file"; then
+        sudo install -m 600 /dev/null "$config_file.tmp" || return 1
+        sudo awk -v key="$key" -v value="$value" -F '=' '{if ($1 == key) $0 = key "=" value} 1' "$config_file" | sudo tee "$config_file.tmp" > /dev/null
         sudo mv "$config_file.tmp" "$config_file" &> /dev/null
     else
         # sudo echo "$key=$value" >> "$config_file"
@@ -49,7 +50,7 @@ function read_env_file() {
 
     # Check if the key already exists in the config file
     if sudo grep -q "^$key=" "$config_file"; then
-        value=$(sudo awk -v key="$key" -F '=' '{if ($1 == key) print $2}' "$config_file")
+        value=$(sudo awk -v key="$key" -F '=' '{if ($1 == key) print substr($0, length(key) + 2)}' "$config_file")
         echo "$value"
     else
         echo ""
@@ -57,19 +58,19 @@ function read_env_file() {
 }
 function update_config() {
     config_file="$PLANE_INSTALL_DIR/config.env"
-    update_env_file $config_file $1 $2
+    update_env_file "$config_file" "$1" "$2"
 }
 function read_config() {
     config_file="$PLANE_INSTALL_DIR/config.env"
-    read_env_file $config_file $1
+    read_env_file "$config_file" "$1"
 }
 function update_env() {
     config_file="$PLANE_INSTALL_DIR/.env"
-    update_env_file $config_file $1 $2
+    update_env_file "$config_file" "$1" "$2"
 }
 function read_env() {
     config_file="$PLANE_INSTALL_DIR/.env"
-    read_env_file $config_file $1
+    read_env_file "$config_file" "$1"
 }
 function show_message() {
     print_header
@@ -92,7 +93,7 @@ function prepare_environment() {
     sudo "$PACKAGE_MANAGER" update -y
     sudo "$PACKAGE_MANAGER" upgrade -y
 
-    local required_tools=("curl" "awk" "wget" "nano" "dialog" "git" "uidmap")
+    local required_tools=("curl" "awk" "wget" "nano" "dialog" "git" "uidmap" "openssl")
 
     for tool in "${required_tools[@]}"; do
         if ! command -v $tool &> /dev/null; then
@@ -163,9 +164,15 @@ function download_plane() {
     fi
 
     sudo cp "$source/deploy/selfhost/docker-compose.yml" "$PLANE_INSTALL_DIR/docker-compose.yaml" || return 1
-    sudo cp "$source/deploy/selfhost/variables.env" "$PLANE_INSTALL_DIR/variables-upgrade.env" || return 1
-    if [ ! -f "$PLANE_INSTALL_DIR/.env" ]; then
-        sudo mv "$PLANE_INSTALL_DIR/variables-upgrade.env" "$PLANE_INSTALL_DIR/.env" || return 1
+    if [[ -f "$PLANE_INSTALL_DIR/.env" ]]; then
+        sudo cp "$source/deploy/selfhost/variables.env" "$PLANE_INSTALL_DIR/variables-upgrade.env" || return 1
+    else
+        (
+            temp_dir=$(mktemp -d) || exit 1
+            trap 'rm -f "$temp_dir/.env"; rmdir "$temp_dir"' EXIT
+            bash "$source/setup.sh" --selfhost "$temp_dir/.env" &&
+                sudo install -m 600 "$temp_dir/.env" "$PLANE_INSTALL_DIR/.env"
+        ) || return 1
     fi
 
     sudo sed -i -e "s|- pgdata:|- $DATA_DIR/postgres:|g" \
@@ -221,7 +228,8 @@ function configure_plane() {
     domain_name=$(read_env "DOMAIN_NAME")
     upload_limit=$(read_env "FILE_SIZE_LIMIT")
 
-    NGINX_SETTINGS=$(dialog \
+    save_nginx_settings=0
+    if NGINX_SETTINGS=$(dialog \
         --ok-label "Next" \
         --cancel-label "Skip" \
         --backtitle "Plane Configuration" \
@@ -231,10 +239,7 @@ function configure_plane() {
         "Port:"                   1 1	        "${nginx_port:-80}"            1 10 50 0 \
         "Domain:"                 2 1	        "${domain_name:-localhost}"     2 10 50 0 \
         "Upload Limit:"           3 1	        "${upload_limit:-5242880}"       3 10 15 0 \
-    2>&1 1>&3)
-
-    save_nginx_settings=0
-    if [ $? -eq 0 ]; then
+    2>&1 1>&3); then
         save_nginx_settings=1
         nginx_port=$(echo "$NGINX_SETTINGS" | sed -n 1p)
         domain_name=$(echo "$NGINX_SETTINGS" | sed -n 2p)
@@ -250,7 +255,8 @@ function configure_plane() {
     smtp_tls=$(read_env "EMAIL_USE_TLS")
     smtp_ssl=$(read_env "EMAIL_USE_SSL")
 
-    SMTP_SETTINGS=$(dialog \
+    save_smtp_settings=0
+    if SMTP_SETTINGS=$(dialog \
         --ok-label "Next" \
         --cancel-label "Skip" \
         --backtitle "Plane Configuration" \
@@ -264,10 +270,7 @@ function configure_plane() {
         "From:"        5 1	  "${smtp_from:-Mailer <mailer@example.com>}"               5 10 80 0 \
         "TLS:"         6 1	  "${smtp_tls:-1}"                 6 10 1 1 \
         "SSL:"         7 1	  "${smtp_ssl:-0}"                 7 10 1 1 \
-    2>&1 1>&3)
-
-    save_smtp_settings=0
-    if [ $? -eq 0 ]; then
+    2>&1 1>&3); then
         save_smtp_settings=1
         smtp_host=$(echo "$SMTP_SETTINGS" | sed -n 1p)
         smtp_user=$(echo "$SMTP_SETTINGS" | sed -n 2p)
@@ -295,31 +298,39 @@ function configure_plane() {
 
     
     aws_region=$(read_env "AWS_REGION")
-    aws_access_key=$(read_env "AWS_ACCESS_KEY_ID")
-    aws_secret_key=$(read_env "AWS_SECRET_ACCESS_KEY")
+    aws_access_key=""
+    aws_secret_key=""
+    if [[ $(read_env "USE_MINIO") == 0 ]]; then
+        aws_access_key=$(read_env "AWS_ACCESS_KEY_ID")
+        aws_secret_key=$(read_env "AWS_SECRET_ACCESS_KEY")
+    fi
     aws_bucket=$(read_env "AWS_S3_BUCKET_NAME")
     
 
-    AWS_S3_SETTINGS=$(dialog \
+    save_aws_settings=0
+    if AWS_S3_SETTINGS=$(dialog \
         --ok-label "Next" \
         --cancel-label "Skip" \
         --backtitle "Plane Configuration" \
-        --title "AWS S3 Bucket Configuration" \
+        --title "AWS S3 (skip to keep settings, leave keys empty for MinIO)" \
         --form "" \
         0 0 0 \
         "Region:"         1 1	        "$aws_region"       1 10 50 0 \
         "Access Key:"     2 1	        "$aws_access_key"   2 10 50 0 \
         "Secret Key:"     3 1	        "$aws_secret_key"   3 10 50 0 \
         "Bucket:"         4 1	        "$aws_bucket"       4 10 50 0 \
-    2>&1 1>&3)
-
-    save_aws_settings=0
-    if [ $? -eq 0 ]; then
+    2>&1 1>&3); then
         save_aws_settings=1
         aws_region=$(echo "$AWS_S3_SETTINGS" | sed -n 1p)
         aws_access_key=$(echo "$AWS_S3_SETTINGS" | sed -n 2p)
         aws_secret_key=$(echo "$AWS_S3_SETTINGS" | sed -n 3p)
         aws_bucket=$(echo "$AWS_S3_SETTINGS" | sed -n 4p)
+    fi
+
+    if [[ $save_aws_settings == 1 && ( -n $aws_access_key || -n $aws_secret_key ) &&
+          ( -z $aws_access_key || -z $aws_secret_key || -z $aws_bucket ) ]]; then
+        echo "Enter both AWS keys and the bucket name. Storage settings unchanged." >&2
+        save_aws_settings=0
     fi
 
     # display dialogbox asking for confirmation to continue
@@ -338,7 +349,7 @@ function configure_plane() {
             save_smtp_settings:   $save_smtp_settings
             smtp_host:            $smtp_host
             smtp_user:            $smtp_user
-            smtp_password:        $smtp_password
+            smtp_password:        [hidden]
             smtp_port:            $smtp_port
             smtp_from:            $smtp_from
             smtp_tls:             $smtp_tls
@@ -347,7 +358,7 @@ function configure_plane() {
             save_aws_settings:    $save_aws_settings
             aws_region:           $aws_region
             aws_access_key:       $aws_access_key
-            aws_secret_key:       $aws_secret_key
+            aws_secret_key:       [hidden]
             aws_bucket:           $aws_bucket
 
             pdgb_url:             $external_pgdb_url
@@ -378,15 +389,17 @@ function configure_plane() {
         # check enable aws settings value
         if [[ $save_aws_settings == 1 &&  $aws_access_key != ""  &&  $aws_secret_key != "" ]] ; then
             update_env "USE_MINIO" "0"
+            update_env "AWS_S3_ENDPOINT_URL" ""
             update_env "AWS_REGION" "$aws_region"
             update_env "AWS_ACCESS_KEY_ID" "$aws_access_key"
             update_env "AWS_SECRET_ACCESS_KEY" "$aws_secret_key"
             update_env "AWS_S3_BUCKET_NAME" "$aws_bucket"
-        elif [[ -z $aws_access_key || -z $aws_secret_key  ]] ; then
+        elif [[ $save_aws_settings == 1 && -z $aws_access_key && -z $aws_secret_key ]]; then
             update_env "USE_MINIO" "1"
+            update_env "AWS_S3_ENDPOINT_URL" "http://plane-minio:9000"
             update_env "AWS_REGION" ""
-            update_env "AWS_ACCESS_KEY_ID" ""
-            update_env "AWS_SECRET_ACCESS_KEY" ""
+            update_env "AWS_ACCESS_KEY_ID" "$(read_env MINIO_ROOT_USER)"
+            update_env "AWS_SECRET_ACCESS_KEY" "$(read_env MINIO_ROOT_PASSWORD)"
             update_env "AWS_S3_BUCKET_NAME" "uploads"
         fi
 
@@ -407,7 +420,7 @@ function upgrade_configuration() {
         # Read each line from the file
         while IFS= read -r line; do
             # Skip comments and empty lines
-            if [[ "$line" =~ ^\s*#.*$ ]] || [[ -z "$line" ]]; then
+            if [[ ! "$line" =~ ^[a-zA-Z_][a-zA-Z_0-9]*= ]]; then
                 continue
             fi
 
@@ -415,9 +428,9 @@ function upgrade_configuration() {
             key=$(echo "$line" | cut -d'=' -f1)
             value=$(echo "$line" | cut -d'=' -f2-)
 
-            current_value=$(read_env "$key")
-
-            if [ -z "$current_value" ]; then
+            # An explicitly empty S3 endpoint selects AWS. Never replace it
+            # with the template's internal MinIO host during an upgrade.
+            if ! sudo grep -q "^$key=" "$PLANE_INSTALL_DIR/.env"; then
                 update_env "$key" "$value"
             fi
         done < "$upg_env_file"

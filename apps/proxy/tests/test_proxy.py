@@ -33,6 +33,8 @@ def backend(name):
                 "forwarded_host": request.headers.get("X-Forwarded-Host"),
                 "scheme": request.headers.get("X-Forwarded-Proto"),
                 "client": request.headers.get("X-Forwarded-For"),
+                "cookie": request.headers.get("Cookie"),
+                "csrf": request.headers.get("X-CSRFToken"),
             }
         )
 
@@ -141,7 +143,11 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
                                 (name, path, "test", "POST"),
                             )
                             self.assertEqual(data["forwarded_host"], "plane.example")
-                            if name != "storage":
+                            if name == "storage":
+                                # MinIO verifies the host used to sign the request.
+                                expected = URL(self.env["STORAGE_UPSTREAM"]).raw_authority
+                                self.assertEqual(data["host"], expected)
+                            else:
                                 self.assertEqual(data["host"], "plane.example")
                             self.assertEqual(data["scheme"], "http")
                             self.assertEqual(data["client"], "127.0.0.1")
@@ -155,6 +161,20 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
             ):
                 async with self.http.get(url + path) as res:
                     self.assertEqual((await res.json())["service"], "web")
+
+    async def test_signed_download_does_not_forward_session_to_storage(self):
+        headers = {"Cookie": "sessionid=test-session", "X-CSRFToken": "test-token"}
+        async with self.proxy(BUCKET_NAME="files") as (url, _):
+            async with self.http.get(url + "/api/assets/avatar.png", headers=headers) as res:
+                data = await res.json()
+                self.assertEqual(data["cookie"], headers["Cookie"])
+                self.assertEqual(data["csrf"], headers["X-CSRFToken"])
+            path = "/files/avatar.png?X-Amz-Signature=abc&key=a%2Fb"
+            async with self.http.get(URL(url + path, encoded=True), headers=headers) as res:
+                data = await res.json()
+                self.assertEqual(data["path"], path)
+                self.assertIsNone(data["cookie"])
+                self.assertIsNone(data["csrf"])
 
     async def test_admin_fallback_and_offline_live(self):
         async with self.proxy(

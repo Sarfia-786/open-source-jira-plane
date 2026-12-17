@@ -4,17 +4,21 @@
 
 Open Source Jira Plane is a self-hosted project management tool for tracking issues, planning cycles, and publishing project boards and roadmaps. The application keeps telemetry and release lookups off unless you configure them.
 
-## Run with Docker Compose
+## New self-hosted installations
+
+From a fresh checkout on Linux with Docker Compose v2 and Python 3.10+, run `python3 deployments/plane.py up` for separate containers or `python3 deployments/plane.py up --aio` for one container. Both bind to `http://localhost:8080` and generate private credentials. See the [deployment and recovery guide](deployments/README.md) for prerequisites, Helm, backups, restores and the security checklist before public use.
+
+## Existing Docker Compose installer
 
 Install Git, Docker Engine or Docker Desktop, and Docker Compose v2.
 
 ```sh
 git clone --branch main https://github.com/Sarfia-786/open-source-jira-plane.git
 cd open-source-jira-plane
-cp deploy/selfhost/variables.env .env
+bash setup.sh --selfhost
 ```
 
-Review `.env` and set the site URL, Django secret key, and database and storage credentials for your deployment. Build and start the stack from the repository root.
+Setup requires OpenSSL and creates a private Django signing key and matching MinIO credentials on the first run. Review `.env`, set the site URL and database credentials, and keep the generated keys for upgrades. Build and start the stack from the repository root.
 
 ```sh
 docker compose -f deploy/selfhost/docker-compose.yml --env-file .env up --build -d

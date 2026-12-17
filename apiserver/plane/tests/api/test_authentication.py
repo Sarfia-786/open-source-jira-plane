@@ -20,14 +20,16 @@ from plane.settings.redis import redis_instance
 class LoginTestCase(ConfiguredAPITest):
     def setUp(self):
         super().setUp()
-        for key in (
-            "ENABLE_MAGIC_LINK_LOGIN",
-            "ENABLE_EMAIL_PASSWORD",
-            "EMAIL_HOST_USER",
-            "EMAIL_HOST_PASSWORD",
-        ):
+        for key, value in {
+            "ENABLE_MAGIC_LINK_LOGIN": "1",
+            "ENABLE_EMAIL_PASSWORD": "1",
+            "EMAIL_HOST": "smtp.example.org",
+            "EMAIL_FROM": "sender@example.org",
+            "EMAIL_HOST_USER": "mailer",
+            "EMAIL_HOST_PASSWORD": "test-password",
+        }.items():
             InstanceConfiguration.objects.create(
-                key=key, value="1", category="AUTH"
+                key=key, value=value, category="AUTH"
             )
         send = patch("plane.authentication.magic.magic_link.delay")
         self.send_code = send.start()
@@ -88,6 +90,21 @@ class SignInEndpointTests(LoginTestCase):
                 "error": "Sorry, we could not find a user with the provided credentials. Please try again."
             },
         )
+
+    def test_session_behind_loopback_proxy_without_client_address(self):
+        self.client.defaults["REMOTE_ADDR"] = None
+        signed_in = self.client.post(
+            reverse("sign-in"),
+            {"email": "user@example.com", "password": "user@123"},
+            format="json",
+        )
+        self.assertEqual(signed_in.status_code, 200)
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 200)
+        self.assertEqual(self.client.post("/api/sign-out/").status_code, 200)
+        user = User.objects.get(email="user@example.com")
+        self.assertEqual(user.last_login_ip, "")
+        self.assertEqual(user.last_logout_ip, "")
+        self.assertEqual(self.client.get("/api/users/me/").status_code, 401)
 
     def test_user_login(self):
         url = reverse("sign-in")

@@ -1,26 +1,20 @@
-# Module imports
-from plane.license.models import Instance, InstanceAdmin, InstanceConfiguration
-from plane.app.serializers import BaseSerializer
-from plane.app.serializers import UserAdminLiteSerializer
-from plane.license.utils.encryption import decrypt_data
+from plane.app.serializers import BaseSerializer, UserAdminLiteSerializer
+from plane.license.models import Instance, InstanceAdmin
 
 
 class InstanceSerializer(BaseSerializer):
-    primary_owner_details = UserAdminLiteSerializer(
-        source="primary_owner", read_only=True
-    )
+    """Public bootstrap information. Never expose license keys or admin details."""
 
     class Meta:
         model = Instance
-        exclude = ("license_key", "api_key")
-        read_only_fields = [
-            "id",
-            "instance_id",
+        fields = (
+            "instance_name",
             "version",
-            "email",
-            "last_checked_at",
             "is_setup_done",
-        ]
+            "is_signup_screen_visited",
+            "is_telemetry_enabled",
+        )
+        read_only_fields = ("version", "is_setup_done", "is_signup_screen_visited")
 
 
 class InstanceAdminSerializer(BaseSerializer):
@@ -28,23 +22,5 @@ class InstanceAdminSerializer(BaseSerializer):
 
     class Meta:
         model = InstanceAdmin
-        fields = "__all__"
-        read_only_fields = [
-            "id",
-            "instance",
-            "user",
-        ]
-
-
-class InstanceConfigurationSerializer(BaseSerializer):
-    class Meta:
-        model = InstanceConfiguration
-        fields = "__all__"
-
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        # Decrypt secrets value
-        if instance.is_encrypted and instance.value is not None:
-            data["value"] = decrypt_data(instance.value)
-
-        return data
+        fields = ("id", "instance", "user", "role", "user_detail")
+        read_only_fields = fields

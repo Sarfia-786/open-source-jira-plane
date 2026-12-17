@@ -18,7 +18,7 @@ export const INBOX_STATUS: {
     status: -2,
     icon: AlertTriangle,
     title: "Pending",
-    description: () => <p>This issue is still pending.</p>,
+    description: () => <p>This request stays in Triage until accepted. It is hidden from boards and cycles.</p>,
     textColor: (snoozeDatePassed: boolean = false) => (snoozeDatePassed ? "" : "text-yellow-500"),
     bgColor: (snoozeDatePassed: boolean = false) => (snoozeDatePassed ? "" : "bg-yellow-500/10"),
     borderColor: (snoozeDatePassed: boolean = false) => (snoozeDatePassed ? "" : "border-yellow-500"),

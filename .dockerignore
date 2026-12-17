@@ -16,4 +16,7 @@ out/
 **/out/
 dist/
 **/dist/
+
+**/plane.env
+**/volumes.tar.gz
 .pnpm-store/

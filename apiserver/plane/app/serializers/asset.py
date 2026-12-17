@@ -11,4 +11,6 @@ class FileAssetSerializer(BaseSerializer):
             "updated_by",
             "created_at",
             "updated_at",
+            "workspace",
+            "is_deleted",
         ]

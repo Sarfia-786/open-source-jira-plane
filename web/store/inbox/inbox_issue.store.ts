@@ -106,6 +106,21 @@ export class InboxIssue implements IInboxIssue {
     return this.inboxIssueMap?.[inboxId]?.[issueId] ?? undefined;
   });
 
+  // The project store's addIssue skips cached records. Always apply the
+  // server state when an Intake record moves between Triage and a board.
+  private storeIssue(issue: TIssue) {
+    const store = this.rootStore.issue.issues;
+    if (store.getIssueById(issue.id)) store.updateIssue(issue.id, issue);
+    else store.addIssue([issue]);
+  }
+
+  private adjustPendingCount(inboxId: string, delta: number) {
+    if (!delta) return;
+    update(this.rootStore.inbox.inbox.inboxMap, [inboxId, "pending_issue_count"], (count: number = 0) =>
+      Math.max(0, count + delta)
+    );
+  }
+
   // actions
   fetchInboxIssues = async (
     workspaceSlug: string,
@@ -122,7 +137,7 @@ export class InboxIssue implements IInboxIssue {
       runInAction(() => {
         response.forEach((_inboxIssue) => {
           const { ["issue_inbox"]: issueInboxDetail, ...issue } = _inboxIssue;
-          this.rootStore.inbox.rootStore.issue.issues.addIssue([issue]);
+          this.storeIssue(issue);
           const { ["id"]: omittedId, ...inboxIssue } = issueInboxDetail[0];
           set(this.inboxIssueMap, [inboxId, _inboxIssue.id], inboxIssue);
         });
@@ -152,7 +167,7 @@ export class InboxIssue implements IInboxIssue {
 
       runInAction(() => {
         const { ["issue_inbox"]: issueInboxDetail, ...issue } = response;
-        this.rootStore.inbox.rootStore.issue.issues.updateIssue(issue.id, issue);
+        this.storeIssue(issue);
         const { ["id"]: omittedId, ...inboxIssue } = issueInboxDetail[0];
         set(this.inboxIssueMap, [inboxId, response.id], inboxIssue);
       });
@@ -183,10 +198,10 @@ export class InboxIssue implements IInboxIssue {
 
       runInAction(() => {
         const { ["issue_inbox"]: issueInboxDetail, ...issue } = response;
-        this.rootStore.inbox.rootStore.issue.issues.addIssue([issue]);
+        this.storeIssue(issue);
         const { ["id"]: omittedId, ...inboxIssue } = issueInboxDetail[0];
         set(this.inboxIssueMap, [inboxId, response.id], inboxIssue);
-        update(this.rootStore.inbox.inbox.inboxMap, [inboxId, "pending_issue_count"], (count: number = 0) => count + 1);
+        this.adjustPendingCount(inboxId, 1);
       });
 
       runInAction(() => {
@@ -217,7 +232,7 @@ export class InboxIssue implements IInboxIssue {
 
       runInAction(() => {
         const { ["issue_inbox"]: issueInboxDetail, ...issue } = response;
-        this.rootStore.inbox.rootStore.issue.issues.updateIssue(issue.id, issue);
+        this.storeIssue(issue);
         const { ["id"]: omittedId, ...inboxIssue } = issueInboxDetail[0];
         set(this.inboxIssueMap, [inboxId, response.id], inboxIssue);
       });
@@ -241,13 +256,13 @@ export class InboxIssue implements IInboxIssue {
       const response = await this.inboxIssueService.removeInboxIssue(workspaceSlug, projectId, inboxId, inboxIssueId);
 
       runInAction(() => {
+        const status = this.getInboxIssueByIssueId(inboxId, inboxIssueId)?.status;
         pull(this.inboxIssues[inboxId], inboxIssueId);
         delete this.inboxIssueMap[inboxId][inboxIssueId];
-        this.rootStore.inbox.rootStore.issue.issues.removeIssue(inboxIssueId);
-        update(this.rootStore.inbox.inbox.inboxMap, [inboxId, "pending_issue_count"], (count: number = 0) => count - 1);
+        if (status !== 1) this.rootStore.issue.issues.removeIssue(inboxIssueId);
+        if (status === -2) this.adjustPendingCount(inboxId, -1);
       });
 
-      await this.rootStore.issue.issueDetail.fetchActivities(workspaceSlug, projectId, inboxIssueId);
       return response as any;
     } catch (error) {
       throw error;
@@ -270,15 +285,14 @@ export class InboxIssue implements IInboxIssue {
         data
       );
 
-      const pendingStatus = -2;
       runInAction(() => {
         const { ["issue_inbox"]: issueInboxDetail, ...issue } = response;
-        this.rootStore.inbox.rootStore.issue.issues.addIssue([issue]);
+        this.storeIssue(issue);
         const { ["id"]: omittedId, ...inboxIssue } = issueInboxDetail[0];
+        const previous = this.getInboxIssueByIssueId(inboxId, response.id);
+        const delta = Number(inboxIssue.status === -2) - Number(previous?.status === -2);
+        this.adjustPendingCount(inboxId, delta);
         set(this.inboxIssueMap, [inboxId, response.id], inboxIssue);
-        update(this.rootStore.inbox.inbox.inboxMap, [inboxId, "pending_issue_count"], (count: number = 0) =>
-          data.status === pendingStatus ? count + 1 : count - 1
-        );
       });
 
       runInAction(() => {

@@ -1,0 +1,23 @@
+{
+  "name": "@plane/admin",
+  "version": "0.15.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch"
+  },
+  "dependencies": {
+    "@plane/types": "workspace:*",
+    "lucide-react": "^0.294.0"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.42",
+    "tsconfig": "workspace:*",
+    "typescript": "4.7.4"
+  }
+}

@@ -4,6 +4,7 @@ from plane.license.api.views import (
     InstanceEndpoint,
     InstanceAdminEndpoint,
     InstanceConfigurationEndpoint,
+    SMTPCheckEndpoint,
     InstanceAdminSignInEndpoint,
     SignUpScreenVisitedEndpoint,
 )
@@ -29,6 +30,7 @@ urlpatterns = [
         InstanceConfigurationEndpoint.as_view(),
         name="instance-configuration",
     ),
+    path("configurations/check-smtp/", SMTPCheckEndpoint.as_view(), name="check-smtp"),
     path(
         "admins/sign-in/",
         InstanceAdminSignInEndpoint.as_view(),

@@ -41,6 +41,25 @@ importers:
         specifier: ^1.11.3
         version: 1.11.3
 
+  apps/admin:
+    dependencies:
+      '@plane/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      lucide-react:
+        specifier: ^0.294.0
+        version: 0.294.0(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: 18.2.42
+        version: 18.2.42
+      tsconfig:
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      typescript:
+        specifier: 4.7.4
+        version: 4.7.4
+
   packages/editor/core:
     dependencies:
       '@tiptap/core':
@@ -658,6 +677,9 @@ importers:
       '@nivo/scatterplot':
         specifier: 0.80.0
         version: 0.80.0(@nivo/core@0.80.0)(react-dom@18.3.1)(react@18.3.1)
+      '@plane/admin':
+        specifier: workspace:*
+        version: link:../apps/admin
       '@plane/document-editor':
         specifier: workspace:*
         version: link:../packages/editor/document-editor
@@ -10590,6 +10612,12 @@ packages:
   /typed-styles@0.0.7:
     resolution: {integrity: sha512-pzP0PWoZUhsECYjABgCGQlRGL1n7tOHsgwYv3oIiEpJwGhFTuty/YNeduxQYzXXa3Ge5BdT6sHYIQYpl4uJ+5Q==}
     dev: false
+
+  /typescript@4.7.4:
+    resolution: {integrity: sha512-C0WQT0gezHuw6AdY1M2jxUO83Rjf0HP7Sk1DtXj6j1EwkQNZrHAg2XPWlq62oqEhYvONq5pkC2Y9oPljWToLmQ==}
+    engines: {node: '>=4.2.0'}
+    hasBin: true
+    dev: true
 
   /typescript@5.4.5:
     resolution: {integrity: sha512-vcI4UpRgg81oIRUFwR0WSIHKt11nJ7SAVlYNIu+QpqeyXP+gpQJy/Z4+F0aGxSE4MqwjyXvW/TzgkLAx2AGHwQ==}

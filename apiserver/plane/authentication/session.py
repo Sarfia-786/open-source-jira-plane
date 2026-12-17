@@ -48,11 +48,13 @@ def start_session(request, user, medium, *, created=False):
     if user.is_email_verified:
         apply_invitations(user)
     now = timezone.now()
+    # In a single container every hop can be loopback. ASGI can then
+    # supply a null client address after removing trusted proxy hops.
     User.objects.filter(pk=user.pk).update(
         last_active=now,
         last_login_time=now,
         last_login_medium=medium,
-        last_login_ip=request.META.get("REMOTE_ADDR", ""),
+        last_login_ip=request.META.get("REMOTE_ADDR") or "",
         last_login_uagent=request.META.get("HTTP_USER_AGENT", ""),
     )
     # Reauthentication must also replace a session for the same user.
@@ -79,7 +81,7 @@ class SignOutEndpoint(PublicAuthEndpoint):
         if request.user.is_authenticated:
             User.objects.filter(pk=request.user.pk).update(
                 last_logout_time=timezone.now(),
-                last_logout_ip=request.META.get("REMOTE_ADDR", ""),
+                last_logout_ip=request.META.get("REMOTE_ADDR") or "",
             )
         logout(request._request)
         rotate_token(request._request)
