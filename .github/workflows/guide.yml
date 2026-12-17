@@ -1,0 +1,40 @@
+name: Maintain implementation guide
+on:
+  push:
+    branches: [main]
+    paths: [docs/engineering/verification.md, .github/workflows/guide.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  guide:
+    if: github.repository == 'Sarfia-786/open-source-jira-plane' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Synchronize the standing issue and verify its pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          issue="repos/$GITHUB_REPOSITORY/issues/92"
+          gh api "$issue" > issue.json
+          jq -e '.node_id == "I_kwDOV84-Dc8AAAABpgQs_Q" and .state == "open" and .title == "Mandatory Feature Implementation, Testing & Verification Guide"' issue.json
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/engineering/verification.md?ref=$GITHUB_SHA" --jq .content | base64 -d > guide.md
+          test -s guide.md
+          if ! diff -q <(jq -r .body issue.json) guide.md; then
+            jq -Rs '{body: rtrimstr("\n")}' guide.md | gh api -X PATCH "$issue" --input - --silent
+          fi
+          diff -u <(gh api "$issue" --jq .body) guide.md
+          pins() {
+            gh api graphql -f query='query {repository(owner:"Sarfia-786", name:"open-source-jira-plane") { pinnedIssues(first:10) {nodes {issue {number}}} }}' --jq '.data.repository.pinnedIssues.nodes[].issue.number'
+          }
+          before=$(pins)
+          if ! grep -qx 92 <<<"$before"; then
+            gh api graphql -f query='mutation { pinIssue(input:{issueId:"I_kwDOV84-Dc8AAAABpgQs_Q"}) { issue { number } } }'
+          fi
+          pins | grep -x 92
