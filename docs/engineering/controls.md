@@ -10,7 +10,7 @@ Read [the feature standard](verification.md) and [the defect history](incidents.
 | Django and database | 95 named tests, migrations applied, a configuration smoke check | Full discovery with a floor of 152, plus three explicit live MinIO cases. Check model drift, migrations, Redis, access boundaries, API schemas, query counts and live admin and public clients. PostgreSQL 14 on CI complements 16 in the local reproduction. |
 | Clients | Node and selected Chromium tests against a Web preview on Linux | Seven navigation and 21 Web tests on Linux and Windows, both type checks, frozen production build, 20 Web and five Intake browser tests on Linux. Serve both artifacts through the production Nginx configuration. Exercise all 73 deep links, missing bundles, session redirects, focus and real publication and acceptance. |
 | Proxy, packaging and recovery | Container routing checks and both restore topologies | Retain the six proxy, three storage and 13 deployment cases and both restores. Add Go format, vet, race checks, coverage, vulnerability checks, strict Helm lint and explicit missing-suite detection. |
-| Static analysis and dependencies | Manual CodeQL for two languages on public repositories, npm and Python audits | Three CodeQL languages on PRs and main, including Go. Require readable SARIF and block high severity (7 or above) or error findings on changed files. Retain artifacts for inspection. Run pnpm high-severity audit, pip-audit against the installed environment plus the native driver, pip consistency and govulncheck. Check changed Python and JS/TS files with Ruff, ESLint and Prettier. Validate workflows, shell scripts and diff whitespace. |
+| Static analysis and dependencies | Manual CodeQL for two languages on public repositories, npm and Python audits | Three CodeQL languages on PRs and main, including Go. Require readable SARIF and block high severity (7 or above) or error findings on changed files. Retain artifacts for inspection. Run pnpm audit with a ban on high, critical and new lower-severity findings, pip-audit against the installed environment plus the native driver, pip consistency and govulncheck. Check changed Python and JS/TS files with Ruff, ESLint and Prettier. Validate workflows, shell scripts and diff whitespace. |
 | Coverage and performance | No enforced thresholds for these paths | Enforce the measured budgets below. Gate real test counts, TAP failures, TODOs, cancellations, skipped cases and incomplete output. Assert behavior separately. |
 | Review integrity | Contributor descriptions and individual check names | Require an open linked issue, complete evidence sections, recorded commands, negative result, numbers and exact checklist. Inspect patches from the trusted base. Reject missing patches or truncated relevant diffs, test removal, obvious suppressions and common stubs. Require independent current-commit review of protected controls and destructive test edits. |
 | Maintenance | Guidance, proposed code and workflows could drift | Check both permanent guide copies. Synchronize and verify the pinned issue on guide changes to main. CODEOWNERS routes sensitive changes. A ruleset is supplied separately and requires installation by an administrator. |
@@ -22,6 +22,8 @@ Read [the feature standard](verification.md) and [the defect history](incidents.
 - Web JS measured 1,501,838 compressed bytes total and 531,813 for the largest chunk. Space measured 693,594 and 408,625. The respective gzip level 6 limits are 1,650,000 and 590,000 for Web and 770,000 and 455,000 for Space. These budgets and the public configuration query limit are reproducible proxies for cost. High-load changes require workload-specific benchmarks.
 - New tests should increase the discovery floors as suites grow. Add routes to the inventory when adding files. Include new modules and critical behaviors in the coverage review. No threshold reduction or exclusion is a valid repair for a failing implementation.
 
+The initial pnpm audit found 10 moderate and two low findings across eleven advisories. The protected [inventory](../../ci/dependency-baseline.json) records the exact package, version, severity and advisory. The check prints every finding and rejects new ones, missing audit data, suppressed results, severity increases and all high or critical results. Retire entries when dependencies are repaired. Do not add entries to make a change pass. The Go source and the packaged proxy binary are both scanned.
+
 ## Reproduce a decision
 
 Use the [local setup](verification.md) and commit the candidate first. Additional checks can be run from the root with ShellCheck installed.
@@ -32,6 +34,7 @@ go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
 shellcheck ci/*.sh
 go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 (cd apps/proxy && "$(go env GOPATH)/bin/govulncheck" ./...)
+"$(go env GOPATH)/bin/govulncheck" -mode=binary .quality/plane-proxy
 python ci/guide.py --check
 python ci/suites.py policy
 python ci/policy.py "$BASE" ../pr-body.md

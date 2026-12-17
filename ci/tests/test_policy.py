@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ci import budgets, gate, policy, security, suites
+from ci import audit_js, budgets, gate, policy, security, suites
 
 
 def change(path, patch, status="modified"):
@@ -179,6 +179,34 @@ class Controls(unittest.TestCase):
                 (assets / "app.js").write_text("console.log(1)")
                 with self.assertRaisesRegex(ValueError, "budget exceeded"):
                     budgets.bundles()
+
+    def test_dependency_audit_rejects_new_or_muted_findings_and_tool_failures(self):
+        item = {
+            "severity": "low",
+            "module_name": "tool",
+            "github_advisory_id": "GHSA-example",
+            "findings": [{"version": "1.2"}],
+        }
+        totals = dict.fromkeys(["low", "moderate", "info", "high", "critical"], 0)
+        report = {
+            "metadata": {"vulnerabilities": totals, "dependencies": 7},
+            "advisories": {},
+        }
+        audit_js.verify(report, [], 0)
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            audit_js.verify(report, [], 1)
+        totals["low"] = 1
+        report["advisories"] = {"1": item}
+        baseline = [("tool", "1.2", "low", "GHSA-example")]
+        audit_js.verify(report, baseline, 1)
+        with self.assertRaisesRegex(ValueError, "New dependency"):
+            audit_js.verify(report, [], 1)
+        with self.assertRaisesRegex(ValueError, "suppressed"):
+            audit_js.verify(dict(report, muted=["ignored"]), baseline, 1)
+        totals.update(low=0, high=1)
+        item["severity"] = "high"
+        with self.assertRaisesRegex(ValueError, "High or critical"):
+            audit_js.verify(report, [("tool", "1.2", "high", "GHSA-example")], 1)
 
     def test_codeql_reports_are_required_and_block_on_risky_files(self):
         with tempfile.TemporaryDirectory() as tmp:

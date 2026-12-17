@@ -17,6 +17,6 @@ docker build -t asset-proxy:ci apps/proxy
 docker run -d --name asset-proxy-ci --network host -e PROXY_PORT=18080 \
   -e STORAGE_UPSTREAM="$AWS_S3_ENDPOINT_URL" asset-proxy:ci
 for url in "$AWS_S3_ENDPOINT_URL/minio/health/ready" "$WEB_URL/healthz"; do
-  curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$url" >/dev/null
+  curl --retry 15 --retry-delay 1 --retry-all-errors --max-time 4 --retry-max-time 35 --fail --silent --show-error "$url" >/dev/null
 done
 python ci/suites.py minio

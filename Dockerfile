@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # The split deployment uses the same build stages as the all-in-one image.
 # Build the pinned upstream MinIO source without relying on retired binary URLs.
-FROM golang:1.27-alpine AS proxy-build
+FROM golang:1.27.5-alpine AS proxy-build
 WORKDIR /src
 COPY apps/proxy/go.mod apps/proxy/main.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /plane-proxy .
@@ -12,7 +12,7 @@ USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/plane-proxy"]
 
-FROM golang:1.27-bookworm AS storage-build
+FROM golang:1.27.5-bookworm AS storage-build
 WORKDIR /src
 # RELEASE.2025-10-15T17-29-55Z
 RUN git init -q && git remote add origin https://github.com/minio/minio.git && \

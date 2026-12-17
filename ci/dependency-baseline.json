@@ -1,0 +1,14 @@
+[
+  ["@tiptap/core", "2.1.13", "moderate", "GHSA-cp6q-959q-f8rh"],
+  ["ajv", "6.12.6", "moderate", "GHSA-2g4f-4pwh-qvx6"],
+  ["esbuild", "0.27.7", "low", "GHSA-g7r4-m6w7-qqqr"],
+  ["glob", "7.2.3", "moderate", "GHSA-c6wh-w8c3-cv3g"],
+  ["micromatch", "4.0.5", "moderate", "GHSA-952p-6rrq-rcjv"],
+  ["postcss-selector-parser", "6.0.10", "moderate", "GHSA-rj75-hqrm-r3gf"],
+  ["postcss-selector-parser", "6.0.14", "moderate", "GHSA-rj75-hqrm-r3gf"],
+  ["semver", "6.3.1", "moderate", "GHSA-rfgr-cjwv-66j6"],
+  ["turbo", "1.11.3", "low", "GHSA-3qcw-2rhx-2726"],
+  ["turbo", "1.11.3", "moderate", "GHSA-hcf7-66rw-9f5r"],
+  ["uuid", "9.0.1", "moderate", "GHSA-w5hq-g745-h8pq"],
+  ["yaml", "2.3.4", "moderate", "GHSA-48c2-rrv3-qjmp"]
+]

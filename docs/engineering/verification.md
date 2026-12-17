@@ -32,7 +32,7 @@ Only genuinely unrelated cases may be marked inapplicable. Give a concrete reaso
 
 ## Reproducible local checks
 
-Use Linux for the full suite, Git, Python 3.12, Node 24, pnpm 8.15.9, Go 1.27, Docker with Compose v2 and Helm 3. Use an isolated checkout. All database, object store and restore commands require disposable local instances. Never target an existing deployment.
+Use Linux for the full suite, Git, Python 3.12, Node 24, pnpm 8.15.9, Go 1.27.5, Docker with Compose v2 and Helm 3. Use an isolated checkout. All database, object store and restore commands require disposable local instances. Never target an existing deployment.
 
 ```bash
 git fetch origin main
@@ -46,7 +46,7 @@ pnpm install --frozen-lockfile
 python ci/suites.py policy
 python ci/lint.py "$BASE"
 python ci/suites.py node
-pnpm audit --audit-level high
+python ci/audit_js.py
 NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 pnpm build
 pnpm exec tsc -p apps/web --noEmit
 pnpm exec tsc -p apps/space --noEmit

@@ -31,7 +31,7 @@ For a deployment where Coolify or another ingress terminates TLS, keep the proxy
 
 ## Local verification
 
-Run from this directory with Go 1.26 or newer, Python 3, and OpenSSL:
+Run from this directory with Go 1.27.5 or newer, Python 3, and OpenSSL:
 
 ```sh
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /tmp/plane-proxy .
