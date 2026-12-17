@@ -1,79 +1,105 @@
 # Contributing to Plane
 
-Thank you for showing an interest in contributing to Plane! All kinds of contributions are valuable to us. In this guide, we will cover how you can quickly onboard and make your first contribution.
+Search [existing issues](https://github.com/Sarfia-786/open-source-jira-plane/issues) before opening a [bug report or feature request](https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose). Include versions, a minimal reproduction, expected results and the actual failure. Never include private data. For roadmap work, check the claim instructions in [tracker #1](https://github.com/Sarfia-786/open-source-jira-plane/issues/1).
 
-## Submitting an issue
+Read [standing issue #92](https://github.com/Sarfia-786/open-source-jira-plane/issues/92) and use [the PR template](.github/pull_request_template.md). See [setup](README.md), [configuration](ENV_SETUP.md), [deployments](deployments/README.md) and [quality controls](docs/engineering/controls.md). Edit the canonical guide in `docs/engineering/verification.md` and regenerate the copies here and in AGENTS.md with `python ci/guide.py --write`.
 
-Before submitting a new issue, please search the [issues](https://github.com/Sarfia-786/open-source-jira-plane/issues) tab. Maybe an issue or discussion already exists and might inform you of workarounds. Otherwise, you can give new information.
+<!-- BEGIN mandatory verification -->
 
-While we want to fix all the [issues](https://github.com/Sarfia-786/open-source-jira-plane/issues), before fixing a bug we need to be able to reproduce and confirm it. Please provide us with a minimal reproduction scenario using a repository or [Gist](https://gist.github.com/). Having a live, reproducible scenario gives us the information without asking questions back & forth with additional questions like:
+# Mandatory Feature Implementation, Testing & Verification Guide
 
-- 3rd-party libraries being used and their versions
-- a use-case that fails
+This standing standard applies to every contributor, including automated tools and AI agents. Keep the guide issue open. The version on the default branch is authoritative. The repository contains the [verification guide](https://github.com/Sarfia-786/open-source-jira-plane/blob/main/docs/engineering/verification.md), [incident review](https://github.com/Sarfia-786/open-source-jira-plane/blob/main/docs/engineering/incidents.md) and [required PR template](https://github.com/Sarfia-786/open-source-jira-plane/blob/main/.github/pull_request_template.md).
 
-Without said minimal reproduction, we won't be able to investigate all [issues](https://github.com/Sarfia-786/open-source-jira-plane/issues), and the issue might not be resolved.
+## Required for every change
 
-You can open a new issue with this [issue form](https://github.com/Sarfia-786/open-source-jira-plane/issues/new).
+1. Read the full issue, comments, linked PRs, tracker and acceptance criteria. Respect existing claims. Record every observable requirement, forbidden behavior, dependency and unresolved question. Use one row per criterion in the PR. Resolve material ambiguity before declaring success.
+2. Reproduce the starting behavior. Trace the actual route, user role, state store, service, serializer, authorization, persistence, jobs and deployment path as relevant. Search for alternate API versions, clients and consumers. Identify similar implementations and compatibility constraints.
+3. Write an executable failure case first. Show the old failure and new pass with the same inputs. For new features demonstrate the missing behavior. For documentation or CI, exercise the documented command or a failing fixture. Never weaken an assertion to clear CI.
+4. Implement the entire user journey. Check persisted state after reload, error recovery and downstream effects. Cover permitted and denied actions, empty or malformed data and boundary values. Validate real outputs and side effects. A successful response alone does not prove a write, isolation or delivery.
+5. For every feature add meaningful unit, integration and end-to-end coverage at its actual boundaries. Use a focused unit test for each rule, at least one integration across affected components and a representative end-to-end user or operator task. Each bug needs a regression test. Isolate external providers with realistic contracts, exercise the real adapter and document any untested provider. Verify that the assertion fails when the rule is removed.
+6. Review security, performance, resource use and backward compatibility for every change. Run relevant release builds, dependency audits, lint, formatting, type and static checks. Review all warnings. Verify upgrade, configuration and rollback instructions. Check docs and commands from a clean checkout.
+7. Inspect the final diff against current main. Trace every new button, handler, API, flag, migration, environment key and error branch. Reject production fixture data, fixed success responses, empty handlers, TODO implementations, hidden retries, swallowed exceptions, skipped tests and checks that only assert their mocks. Include tests for the actual feature, not just its scaffolding.
+8. Supply evidence in the PR template. Include the issue number, criteria, exact commands, expected and observed results, counts, machine or CI links, old failure, new pass, exclusions with reasons, remaining risk and rollback. Redact secrets, user data, session cookies and signed URLs. Do not tick a box for work that did not happen. Use a draft while any mandatory item is missing.
+9. Reviewers independently reproduce the critical path and challenge the tests with a bad input or reverted fix. Verify the exact merge candidate, required checks and all acceptance rows. A green workflow alone cannot establish completeness. Block on missing evidence, regressions, conflicts, unexpected skips or unverified requirements.
+10. After merge, check the resulting tree and main checks. Close only completed standalone issues. For a master tracker check only the exact completed feature line, preserve all other entries and verify the resulting diff. Never close a standing tracker or this guide via a closing keyword.
 
-## Projects setup and Architecture
+## Additional requirements by risk
 
-### Requirements
+| Trigger | Required evidence |
+| --- | --- |
+| HTTP, integrations or shared contracts | Verify method, authentication, CSRF, status, headers, types, required fields, redaction, pagination and compatibility for existing consumers. Exercise invalid payloads, provider errors, timeouts and idempotency. Compare legacy and versioned APIs. |
+| Identity, tenant data or private files | Test owner, member, guest, viewer, wrong tenant, revoked membership and anonymous access. Verify direct bucket denial, signature expiry, proxy forwarding and cache policy. Ensure secrets never reach the client or logs. |
+| UI or routing | Exercise production Web and Space at their real base paths. Check keyboard and touch, focus restoration, responsive layouts, refresh, Back, deep links, encoded and repeated filters, fragments, sign-in returns, loading, empty and error states. Fail on browser exceptions. |
+| Database or serialized state | Apply migrations to an empty and existing database. Check drift, data preservation, indexes and compatibility with old readers. Exercise reversal on a disposable copy or demonstrate the restore plan for irreversible changes. |
+| Transactions, caches, parallel requests or async work | Exercise simultaneous claims, conflicting writers, rollbacks, worker redelivery, cancellation and retry. Assert exactly-once effects where required. Use real PostgreSQL and Redis and run Go race detection. |
+| Expensive code, imports, rendering or I/O | Compare identical before/after workloads with sizes and repetitions. Bound query counts, memory, payload, compressed output or throughput as relevant. Record distributions and explain noise. Reject unbounded growth. |
+| Packaging, dependencies or infrastructure | Use a clean frozen install. Test supported OS and runtime versions, shipped images, environment variables, artifact contents, health probes, live browser assets and missing chunks. Back up and restore all stores in both deployment modes and verify private access afterwards. |
+| CI, validation or tests themselves | Supply passing and intentionally failing cases. Verify failed, cancelled, skipped and missing jobs cannot satisfy the aggregate gate. Protect the trusted policy, workflow permissions, test discovery and coverage thresholds. |
 
-- Node.js 24 and pnpm 8.15.9
-- Python version 3.8+
-- Postgres version v14
-- Redis version v6.2.7
+Only genuinely unrelated cases may be marked inapplicable. Give a concrete reason in the PR. Missing tools, a blocked environment or an unrun applicable test are verification gaps.
 
-### Setup the project
+## Reproducible local checks
 
-The project is a monorepo, with backend api and frontend in a single repo.
-
-The backend is a django project which is kept inside apiserver
-
-1. Clone the repo
-
-```bash
-git clone --branch main https://github.com/Sarfia-786/open-source-jira-plane.git [folder-name]
-cd [folder-name]
-chmod +x setup.sh
-```
-
-2. Run setup.sh
-
-```bash
-./setup.sh
-```
-
-3. Start the containers
+Use Linux for the full suite, Git, Python 3.12, Node 24, pnpm 8.15.9, Go 1.27, Docker with Compose v2 and Helm 3. Use an isolated checkout. All database, object store and restore commands require disposable local instances. Never target an existing deployment.
 
 ```bash
-docker compose -f docker-compose-local.yml up
+git fetch origin main
+export BASE="$(git merge-base HEAD origin/main)"
+python3.12 -m venv .venv
+source .venv/bin/activate
+bash ci/install-python.sh
+python -m playwright install --with-deps chromium
+npm install --global pnpm@8.15.9
+pnpm install --frozen-lockfile
+python ci/suites.py policy
+python ci/lint.py "$BASE"
+python ci/suites.py node
+pnpm audit --audit-level high
+NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 pnpm build
+pnpm exec tsc -p apps/web --noEmit
+pnpm exec tsc -p apps/space --noEmit
+python ci/budgets.py bundles
+bash ci/proxy.sh
+python ci/suites.py storage
+helm lint --strict deployments/helm
+python ci/suites.py deploy
 ```
 
+Use the production build above. From the repository root start both apps, PostgreSQL and Redis, then run browser, Django, API and coverage gates.
 
-## Missing a Feature?
+```bash
+export PLANE_TEST_WEB_URL=http://127.0.0.1:3300
+export PLANE_TEST_URL="$PLANE_TEST_WEB_URL"
+export DJANGO_SETTINGS_MODULE=plane.settings.test PSYCOPG_IMPL=binary
+export DATABASE_URL=postgresql://plane:plane@127.0.0.1:5432/plane
+export REDIS_URL=redis://127.0.0.1:6379/0
+docker run --rm -d --name plane-check-db -p 127.0.0.1:5432:5432 -e POSTGRES_USER=plane -e POSTGRES_PASSWORD=plane -e POSTGRES_DB=plane postgres:16-alpine
+docker run --rm -d --name plane-check-cache -p 127.0.0.1:6379:6379 redis:7-alpine
+bash ci/serve.sh
+docker exec plane-check-db pg_isready -U plane
+python ci/suites.py web
+python ci/suites.py intake
+bash ci/api.sh "$BASE"
+bash ci/minio.sh
+docker stop plane-check-web plane-check-db plane-check-cache
+```
 
-If a feature is missing, you can directly _request_ a new one [here](https://github.com/Sarfia-786/open-source-jira-plane/issues/new?assignees=&labels=feature&template=feature_request.yml&title=%F0%9F%9A%80+Feature%3A+). You also can do the same by choosing "🚀 Feature" when raising a [New Issue](https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose) on our GitHub Repository.
-If you would like to _implement_ it, an issue with your proposal must be submitted first, to be sure that we can use it. Please consider the guidelines given below.
+Wait for PostgreSQL readiness before starting the API checks. Use unique names or a fresh runner when ports are occupied. Verify each separate topology and the resolved dependency set.
 
-## Coding guidelines
+```bash
+bash ci/audit-python.sh
+scratch="$(mktemp -d)"
+python -m deployments.tests.docker_roundtrip "$scratch/aio" --aio
+python -m deployments.tests.docker_roundtrip "$scratch/split"
+git diff --check "$BASE"
+```
 
-To ensure consistency throughout the source code, please keep these rules in mind as you are working:
+Commit the proposed changes on a feature branch before checking the candidate diff. Copy the PR template to a file outside the repository, fill in the evidence and run the policy locally.
 
-- All features or bug fixes must be tested by one or more specs (unit-tests).
-- We use [Eslint default rule guide](https://eslint.org/docs/rules/), with minor changes. An automated formatter is available using prettier.
+```bash
+python ci/policy.py "$BASE" ../pr-body.md
+```
 
-## Need help? Questions and suggestions
+The full suite may be distributed across clean CI jobs. Report which steps ran locally and which ran in CI. The reviewer must verify all applicable results before merge. Changes to the verification system itself require independent review against the trusted base, including deliberate failure cases.
 
-Share questions, suggestions, and feedback in [GitHub issues](https://github.com/Sarfia-786/open-source-jira-plane/issues).
-
-## Ways to contribute
-
-- Try Plane Cloud and the self hosting platform and give feedback
-- Add new integrations
-- Help with open [issues](https://github.com/Sarfia-786/open-source-jira-plane/issues) or [create your own](https://github.com/Sarfia-786/open-source-jira-plane/issues/new/choose)
-- Share your thoughts and suggestions with us
-- Help create tutorials and blog posts
-- Request a feature by submitting a proposal
-- Report a bug
-- **Improve documentation** - fix incomplete or missing [docs](https://github.com/Sarfia-786/open-source-jira-plane#readme), bad wording, examples or explanations.
+<!-- END mandatory verification -->

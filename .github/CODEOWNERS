@@ -1,0 +1,9 @@
+# Route changes to verification controls to the repository owner.
+/.github/ @Sarfia-786
+/ci/ @Sarfia-786
+/AGENTS.md @Sarfia-786
+/CONTRIBUTING.md @Sarfia-786
+/docs/engineering/ @Sarfia-786
+**/tests/ @Sarfia-786
+**/*_test.go @Sarfia-786
+**/*.test.mjs @Sarfia-786

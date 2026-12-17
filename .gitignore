@@ -82,3 +82,7 @@ plane.env
 volumes.tar.gz
 # TypeScript incremental compilation
 *.tsbuildinfo
+
+# Local verification output
+apiserver/.coverage*
+.quality/

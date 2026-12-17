@@ -1,7 +1,7 @@
 name: Maintain implementation guide
 on:
   push:
-    branches: [ci/mandatory-verification]
+    branches: [main]
     paths: [docs/engineering/verification.md, .github/workflows/guide.yml]
   workflow_dispatch:
 
@@ -9,7 +9,7 @@ permissions: {}
 
 jobs:
   guide:
-    if: github.repository == 'Sarfia-786/open-source-jira-plane' && github.ref == 'refs/heads/ci/mandatory-verification'
+    if: github.repository == 'Sarfia-786/open-source-jira-plane' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     permissions:
