@@ -4,7 +4,11 @@
 
 Open Source Jira Plane is a self-hosted project management tool for tracking issues, planning cycles, and publishing project boards and roadmaps. The application keeps telemetry and release lookups off unless you configure them.
 
-## Run with Docker Compose
+## New self-hosted installations
+
+From a fresh checkout on Linux with Docker Compose v2 and Python 3.10+, run `python3 deployments/plane.py up` for separate containers or `python3 deployments/plane.py up --aio` for one container. Both bind to `http://localhost:8080` and generate private credentials. See the [deployment and recovery guide](deployments/README.md) for prerequisites, Helm, backups, restores and the security checklist before public use.
+
+## Existing Docker Compose installer
 
 Install Git, Docker Engine or Docker Desktop, and Docker Compose v2.
 

@@ -1,131 +1,100 @@
+# syntax=docker/dockerfile:1
+# The split deployment uses the same build stages as the all-in-one image.
+# Build the pinned upstream MinIO source without relying on retired binary URLs.
 FROM golang:1.27-alpine AS proxy-build
 WORKDIR /src
 COPY apps/proxy/go.mod apps/proxy/main.go ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /plane-proxy .
 
-FROM node:22-alpine AS builder
-RUN apk add --no-cache libc6-compat
-# Set working directory
-WORKDIR /app
-ENV NEXT_PUBLIC_API_BASE_URL=http://NEXT_PUBLIC_API_BASE_URL_PLACEHOLDER
-
-RUN yarn global add turbo
-RUN apk add tree
-COPY . .
-
-RUN turbo prune --scope=app --scope=plane-deploy --docker
-CMD tree -I node_modules/
-
-# Add lockfile and package.json's of isolated subworkspace
-FROM node:22-alpine AS installer
-
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-# First install the dependencies (as they change less often)
-COPY .gitignore .gitignore
-COPY --from=builder /app/out/json/ .
-COPY --from=builder /app/out/yarn.lock ./yarn.lock
-RUN yarn install
-
-# # Build the project
-COPY --from=builder /app/out/full/ .
-COPY turbo.json turbo.json
-COPY replace-env-vars.sh /usr/local/bin/
-USER root
-RUN chmod +x /usr/local/bin/replace-env-vars.sh
-
-ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1
-RUN yarn turbo run build
-
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
-    BUILT_NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
-
-RUN /usr/local/bin/replace-env-vars.sh http://NEXT_PUBLIC_WEBAPP_URL_PLACEHOLDER ${NEXT_PUBLIC_API_BASE_URL}
-
-FROM python:3.11.1-alpine3.17 AS backend
-
-# set environment variables
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
-ENV PIP_DISABLE_PIP_VERSION_CHECK=1 
-
-WORKDIR /code
-
-RUN apk --no-cache add \
-    "libpq~=15" \
-    "libxslt~=1.1" \
-    "nodejs-current~=19" \
-    "xmlsec~=1.2" \
-    "nodejs" \
-    "npm" \
-    "supervisor"
-
-COPY apiserver/requirements.txt ./
-COPY apiserver/requirements ./requirements
-RUN apk add --no-cache libffi-dev
-RUN apk add --no-cache --virtual .build-deps \
-    "bash~=5.2" \
-    "g++~=12.2" \
-    "gcc~=12.2" \
-    "cargo~=1.64" \
-    "git~=2" \
-    "make~=4.3" \
-    "postgresql13-dev~=13" \
-    "libc-dev" \
-    "linux-headers" \
-    && \
-    pip install -r requirements.txt --compile --no-cache-dir \
-    && \
-    apk del .build-deps
-
-# Add in Django deps and generate Django's static files
-COPY apiserver/manage.py manage.py
-COPY apiserver/plane plane/
-COPY apiserver/templates templates/
-
-RUN apk --no-cache add "bash~=5.2"
-COPY apiserver/bin ./bin/
-
-RUN chmod +x ./bin/takeoff ./bin/worker
-RUN chmod -R 777 /code
-
-# Expose container port and run entry point script
-
-WORKDIR /app
-
-# Don't run production as root
-RUN addgroup --system --gid 1001 plane
-RUN adduser --system --uid 1001 captain
-
-COPY --from=installer /app/apps/app/next.config.js .
-COPY --from=installer /app/apps/app/package.json .
-COPY --from=installer /app/apps/space/next.config.js .
-COPY --from=installer /app/apps/space/package.json .
-
-COPY --from=installer --chown=captain:plane /app/apps/app/.next/standalone ./
-
-COPY --from=installer --chown=captain:plane /app/apps/app/.next/static ./apps/app/.next/static
-
-COPY --from=installer --chown=captain:plane /app/apps/space/.next/standalone ./
-COPY --from=installer --chown=captain:plane /app/apps/space/.next ./apps/space/.next
-
-ENV NEXT_TELEMETRY_DISABLED 1
-
+FROM alpine:3.23 AS proxy
 COPY --from=proxy-build /plane-proxy /usr/local/bin/plane-proxy
-COPY apps/proxy/supervisor.conf /code/supervisor.conf
-ENV PROXY_PORT=80 WEB_UPSTREAM=http://127.0.0.1:3000 API_UPSTREAM=http://127.0.0.1:8000 SPACE_UPSTREAM=http://127.0.0.1:4000
+USER 65532:65532
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/plane-proxy"]
 
-ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
-    BUILT_NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+FROM golang:1.27-bookworm AS storage-build
+WORKDIR /src
+# RELEASE.2025-10-15T17-29-55Z
+RUN git init -q && git remote add origin https://github.com/minio/minio.git && \
+    git fetch --depth 1 origin 9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a && \
+    git checkout --detach FETCH_HEAD && \
+    CGO_ENABLED=0 go build -p 2 -trimpath \
+    -ldflags '-s -w -X github.com/minio/minio/cmd.Version=2025-10-15T17:29:55Z -X github.com/minio/minio/cmd.ReleaseTag=RELEASE.2025-10-15T17-29-55Z' -o /minio .
 
+FROM debian:bookworm-slim AS minio
+COPY --from=storage-build /minio /usr/local/bin/minio
+RUN apt-get update && apt-get install -y --no-install-recommends util-linux \
+    && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -m plane
+COPY --chmod=755 deployments/aio/data-user.sh /usr/local/bin/data-user
+ENTRYPOINT ["data-user", "/data", "minio", "server", "/data"]
+
+FROM node:22-bookworm-slim AS node
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+
+FROM node AS frontend
+COPY package.json yarn.lock turbo.json ./
+COPY packages/ packages/
+# Include application workspaces such as @plane/admin when present.
+COPY apps/ apps/
+COPY web/ web/
+COPY space/ space/
+ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 TURBO_TELEMETRY_DISABLED=1
+RUN yarn install --frozen-lockfile --non-interactive --network-timeout 500000 && \
+    yarn build --filter=web --filter=space --concurrency=1
+
+FROM node AS web
+COPY --from=frontend --chown=node:node /app/web/.next/standalone ./
+COPY --from=frontend --chown=node:node /app/web/.next/static ./web/.next/static
+COPY --from=frontend --chown=node:node /app/web/public ./web/public
+ENV NODE_ENV=production HOSTNAME=0.0.0.0
+USER node
+CMD ["node", "web/server.js"]
+
+FROM node AS space
+COPY --from=frontend --chown=node:node /app/space/.next/standalone ./
+COPY --from=frontend --chown=node:node /app/space/.next/static ./space/.next/static
+COPY --from=frontend --chown=node:node /app/space/public ./space/public
+ENV NODE_ENV=production HOSTNAME=0.0.0.0
+USER node
+CMD ["node", "space/server.js"]
+
+FROM python:3.12-slim-bookworm AS api
+ENV PSYCOPG_IMPL=binary PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DJANGO_SETTINGS_MODULE=plane.settings.production POSTGRES_USER=plane POSTGRES_DB=plane \
+    USE_MINIO=1 AWS_S3_BUCKET_NAME=uploads
+WORKDIR /code
+COPY apiserver/requirements.txt .
+COPY apiserver/requirements ./requirements
+RUN sed -i '/^psycopg-c==/d' requirements/base.txt \
+    && pip install --no-cache-dir --compile setuptools==80.9.0 -r requirements.txt \
+    && useradd -u 10001 -m plane
+COPY apiserver/manage.py apiserver/package.json ./
+COPY apiserver/plane ./plane
+COPY apiserver/templates ./templates
+COPY apiserver/bin ./bin
+RUN chmod +x ./bin/takeoff
+COPY deployments/aio/services.py /opt/plane/services.py
+USER plane
+CMD ["python", "/opt/plane/services.py", "api"]
+
+FROM api AS aio
 USER root
-COPY replace-env-vars.sh /usr/local/bin/
-COPY start.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/replace-env-vars.sh
-RUN chmod +x /usr/local/bin/start.sh
-
-EXPOSE 80
-
-CMD ["supervisord","-c","/code/supervisor.conf"]
+RUN mkdir -p /etc/postgresql-common && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.conf \
+    && apt-get update && apt-get install -y --no-install-recommends \
+       postgresql-15 redis-server supervisor libstdc++6 util-linux \
+    && rm -rf /var/lib/apt/lists/*
+ENV PATH="/usr/lib/postgresql/15/bin:${PATH}" PGDATA=/data/pgdata \
+    POSTGRES_HOST=127.0.0.1 AWS_S3_ENDPOINT_URL=http://127.0.0.1:9000 \
+    GUNICORN_HOST=127.0.0.1
+COPY --from=storage-build /minio /usr/local/bin/minio
+COPY --from=proxy-build /plane-proxy /usr/local/bin/plane-proxy
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=web --chown=plane:plane /app /opt/web
+COPY --from=space --chown=plane:plane /app /opt/space
+COPY deployments/aio/ /opt/plane/
+COPY deployments/snapshot.py /opt/plane/snapshot.py
+COPY --chmod=755 deployments/aio/data-user.sh /usr/local/bin/data-user
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=10s --start-period=180s CMD ["python", "/opt/plane/services.py", "check"]
+ENTRYPOINT ["data-user", "/data", "sh", "/opt/plane/start.sh"]

@@ -1,0 +1,21 @@
+image:
+  repository: plane-aio
+  tag: local
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+webUrl: http://localhost:8080
+existingSecret: plane-credentials
+storage:
+  size: 20Gi
+  storageClass: ""
+  existingClaim: ""
+resources:
+  requests:
+    memory: 2Gi
+    cpu: 500m
+ingress:
+  enabled: false
+  className: ""
+  tlsSecret: ""
+# Replace the app with an idle pod for offline backups and fresh restores.
+maintenance: false

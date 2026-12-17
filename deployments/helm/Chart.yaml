@@ -1,0 +1,7 @@
+apiVersion: v2
+name: plane
+description: Single-instance Plane with PostgreSQL, Redis and MinIO on a retained volume
+type: application
+version: 0.1.0
+appVersion: "0.15.0"
+kubeVersion: ">=1.25.0-0"
