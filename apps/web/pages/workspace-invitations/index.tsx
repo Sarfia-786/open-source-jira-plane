@@ -28,11 +28,12 @@ const WorkspaceInvitationPage: PageWithLayout = observer(() => {
   // store hooks
   const { currentUser } = useUser();
 
+  const validLink =
+    typeof invitation_id === "string" && invitation_id.trim() !== "" && typeof slug === "string" && slug.trim() !== "";
+
   const { data: invitationDetail, error } = useSWR(
-    invitation_id && slug && WORKSPACE_INVITATION(invitation_id.toString()),
-    invitation_id && slug
-      ? () => workspaceService.getWorkspaceInvitation(slug.toString(), invitation_id.toString())
-      : null
+    validLink ? [WORKSPACE_INVITATION(invitation_id), slug] : null,
+    validLink ? () => workspaceService.getWorkspaceInvitation(slug, invitation_id) : null
   );
 
   const handleAccept = () => {
@@ -96,7 +97,7 @@ const WorkspaceInvitationPage: PageWithLayout = observer(() => {
             </>
           )}
         </>
-      ) : error ? (
+      ) : error || !validLink ? (
         <EmptySpace
           title="This invitation link is not active anymore."
           description="Your workspace is where you'll create projects, collaborate on your issues, and organize different streams of work in your Plane account."
@@ -107,7 +108,11 @@ const WorkspaceInvitationPage: PageWithLayout = observer(() => {
           ) : (
             <EmptySpaceItem Icon={Boxes} title="Continue to Dashboard" href="/" />
           )}
-          <EmptySpaceItem Icon={Star} title="Star us on GitHub" href="https://github.com/Sarfia-786/open-source-jira-plane" />
+          <EmptySpaceItem
+            Icon={Star}
+            title="Star us on GitHub"
+            href="https://github.com/Sarfia-786/open-source-jira-plane"
+          />
         </EmptySpace>
       ) : (
         <div className="flex h-full w-full items-center justify-center">

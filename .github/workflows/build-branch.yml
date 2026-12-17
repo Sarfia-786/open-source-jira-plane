@@ -42,6 +42,7 @@ jobs:
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
           "$(go env GOPATH)/bin/actionlint"
+          shellcheck ci/*.sh
       - name: Verify policy for the exact proposed diff
         run: |
           git diff --check "$BASE_SHA" HEAD
@@ -136,6 +137,11 @@ jobs:
       - run: |
           python -m pip install -r apps/proxy/tests/requirements.txt
           bash ci/proxy.sh
+      - name: Audit reachable Go vulnerabilities
+        working-directory: apps/proxy
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
 
   api:
     name: Django, live clients and private storage
@@ -178,6 +184,9 @@ jobs:
           path: apps
       - name: Install and audit actual dependencies
         run: |
+          python -m venv "$RUNNER_TEMP/plane-venv"
+          source "$RUNNER_TEMP/plane-venv/bin/activate"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
           bash ci/install-python.sh
           bash ci/audit-python.sh
       - name: Exercise full discovery, API contracts, live browser and coverage

@@ -22,12 +22,19 @@ BUNDLES = {"web": (1650000, 590000), "space": (770000, 455000)}
 
 def changed_lines(diff):
     changed = {}
+    lines = None
     for line in diff.splitlines():
-        if line.startswith("+++ b/apiserver/"):
+        if line.startswith("diff --git ") or line == "+++ /dev/null":
+            lines = None
+        elif line.startswith("+++ b/apiserver/"):
             path = line[len("+++ b/apiserver/") :]
             lines = changed.setdefault(path, set())
         elif match := re.match(r"^@@ -[0-9,]+ \+(\d+)(?:,(\d+))? @@", line):
             start, count = int(match[1]), int(match[2] or 1)
+            if lines is None:
+                if count:
+                    raise ValueError("Cannot map changed Python lines to a file")
+                continue
             lines.update(range(start, start + count))
     return changed
 

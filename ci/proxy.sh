@@ -21,7 +21,7 @@ awk '/^total:/ {ok = $3+0 >= 63} END {exit !ok}' .quality/go-coverage.log
 docker build -t plane-proxy:ci apps/proxy
 docker run -d --name proxy-ci --health-interval=1s plane-proxy:ci
 trap 'docker rm -f proxy-ci' EXIT
-for attempt in {1..15}; do
+for _ in {1..15}; do
     [ "$(docker inspect --format '{{.State.Health.Status}}' proxy-ci)" = healthy ] && break
     sleep 1
 done

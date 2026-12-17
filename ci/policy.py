@@ -9,9 +9,9 @@ from pathlib import Path
 
 TEMPLATE = Path(".github/pull_request_template.md")
 CONTROL = re.compile(
-    r"^(?:\.github/|ci/|AGENTS\.md$|CONTRIBUTING\.md$|docs/engineering/verification\.md$|"
+    r"^(?:\.github/|ci/|packages/(?:eslint-config-custom|tsconfig)/|AGENTS\.md$|CONTRIBUTING\.md$|docs/engineering/verification\.md$|"
     r"(?:.*/)?(?:CODEOWNERS|\.coveragerc|\.gitattributes|\.npmrc|\.prettier.*|\.eslint.*|"
-    r"ruff\.toml|pyproject\.toml|tsconfig.*\.json|turbo\.json|pnpm-workspace\.yaml)$)"
+    r"package\.json|ruff\.toml|pyproject\.toml|tsconfig.*\.json|turbo\.json|pnpm-workspace\.yaml)$)"
 )
 TEST = re.compile(
     r"(^|/)(tests?/|test_[^/]+\.py$|[^/]+_test\.go$|[^/]+\.(?:spec|test)\.[cm]?[jt]sx?$)"

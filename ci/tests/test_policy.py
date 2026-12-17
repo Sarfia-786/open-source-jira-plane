@@ -154,6 +154,32 @@ class Controls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 budgets.coverage(metrics, {})
 
+    def test_coverage_file_deletions_and_unmapped_hunks(self):
+        removed = "+++ /dev/null\n@@ -1,10 +0,0 @@"
+        self.assertEqual(budgets.changed_lines(removed), {})
+        with self.assertRaisesRegex(ValueError, "Cannot map"):
+            budgets.changed_lines(removed + "\n@@ -4,1 +5,1 @@")
+
+    def test_protected_module_and_payload_budgets(self):
+        with patch.object(budgets, "CRITICAL", {"a.py": 95}):
+            metrics = {
+                "totals": {"percent_covered": 99},
+                "files": {"a.py": {"summary": {"percent_covered": 94}}},
+            }
+            with self.assertRaisesRegex(ValueError, "a.py"):
+                budgets.coverage(metrics, {})
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with patch.object(budgets, "BUNDLES", {tmp: (1024, 5)}):
+                with self.assertRaisesRegex(ValueError, "Missing production"):
+                    budgets.bundles()
+                assets = folder / "dist" / "assets"
+                assets.mkdir(parents=True)
+                (folder / "dist" / "index.html").write_text("<html></html>")
+                (assets / "app.js").write_text("console.log(1)")
+                with self.assertRaisesRegex(ValueError, "budget exceeded"):
+                    budgets.bundles()
+
     def test_codeql_reports_are_required_and_block_on_risky_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

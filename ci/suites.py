@@ -92,12 +92,12 @@ def main(suite):
             ROOT / "apiserver",
         )
     suites = {
-        "web": ("apps/web/tests", 18),
+        "web": ("apps/web/tests", 20),
         "intake": ("tests/browser", 5),
         "deploy": ("deployments/tests", 13),
         "proxy": ("apps/proxy/tests", 6),
         "storage": ("apps/storage/tests", 3),
-        "policy": ("ci/tests", 10),
+        "policy": ("ci/tests", 12),
     }
     location, minimum = suites[suite]
     execute(

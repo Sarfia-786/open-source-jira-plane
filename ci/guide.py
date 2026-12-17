@@ -9,6 +9,13 @@ END = "<!-- END mandatory verification -->"
 
 def sync(check):
     guide = Path("docs/engineering/verification.md").read_text().strip()
+    for dependency in (
+        "docs/engineering/incidents.md",
+        "docs/engineering/controls.md",
+        ".github/pull_request_template.md",
+    ):
+        if not Path(dependency).read_text().strip():
+            raise ValueError(f"Empty guide dependency: {dependency}")
     for filename in ("AGENTS.md", "CONTRIBUTING.md"):
         file = Path(filename)
         source = file.read_text()
