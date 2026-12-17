@@ -83,7 +83,7 @@ WORKDIR /code
 COPY apiserver/requirements.txt .
 COPY apiserver/requirements ./requirements
 RUN sed -i '/^psycopg-c==/d' requirements/base.txt \
-    && pip install --no-cache-dir --compile setuptools==80.9.0 -r requirements.txt \
+    && pip install --no-cache-dir --compile -r requirements.txt \
     && useradd -u 10001 -m plane
 COPY apiserver/manage.py apiserver/package.json ./
 COPY apiserver/plane ./plane
