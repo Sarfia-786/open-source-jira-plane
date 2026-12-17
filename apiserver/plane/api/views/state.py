@@ -2,6 +2,7 @@
 from itertools import groupby
 
 # Django imports
+from django.shortcuts import get_object_or_404
 from django.db.models import Q
 
 # Third party imports
@@ -96,7 +97,7 @@ class StateAPIEndpoint(BaseAPIView):
             )
 
         # Check for any issues in the state
-        issue_exist = Issue.issue_objects.filter(state=state_id).exists()
+        issue_exist = Issue.objects.filter(state=state_id).exists()
 
         if issue_exist:
             return Response(
@@ -110,9 +111,7 @@ class StateAPIEndpoint(BaseAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def patch(self, request, slug, project_id, state_id=None):
-        state = State.objects.get(
-            workspace__slug=slug, project_id=project_id, pk=state_id
-        )
+        state = get_object_or_404(self.get_queryset(), pk=state_id)
         serializer = StateSerializer(state, data=request.data, partial=True)
         if serializer.is_valid():
             if (

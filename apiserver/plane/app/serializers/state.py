@@ -1,4 +1,6 @@
 # Module imports
+from rest_framework import serializers
+
 from .base import BaseSerializer
 
 
@@ -6,6 +8,11 @@ from plane.db.models import State
 
 
 class StateSerializer(BaseSerializer):
+    def validate_name(self, value):
+        if value == "Triage":
+            raise serializers.ValidationError("Triage is reserved for Intake.")
+        return value
+
     class Meta:
         model = State
         fields = [

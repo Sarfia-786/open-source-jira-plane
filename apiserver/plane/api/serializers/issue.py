@@ -62,6 +62,10 @@ class IssueSerializer(BaseSerializer):
         ]
 
     def validate(self, data):
+        if data.get("state") and data["state"].name == "Triage":
+            raise serializers.ValidationError(
+                {"state": "Triage is reserved for Intake."}
+            )
         if (
             data.get("start_date", None) is not None
             and data.get("target_date", None) is not None

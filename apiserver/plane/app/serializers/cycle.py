@@ -7,6 +7,7 @@ from .user import UserLiteSerializer
 from .issue import IssueStateSerializer
 from .workspace import WorkspaceLiteSerializer
 from .project import ProjectLiteSerializer
+from plane.utils.board_issues import active_cycle_links
 from plane.db.models import (
     Cycle,
     CycleIssue,
@@ -62,24 +63,19 @@ class CycleSerializer(BaseSerializer):
         return data
 
     def get_assignees(self, obj):
-        members = [
-            {
+        links = getattr(obj, "active_cycle_links", None)
+        if links is None:
+            links = active_cycle_links().filter(cycle=obj)
+        members = {
+            assignee.pk: {
                 "avatar": assignee.avatar,
                 "display_name": assignee.display_name,
-                "id": assignee.id,
+                "id": assignee.pk,
             }
-            for issue_cycle in obj.issue_cycle.prefetch_related(
-                "issue__assignees"
-            ).all()
-            for assignee in issue_cycle.issue.assignees.all()
-        ]
-        # Use a set comprehension to return only the unique objects
-        unique_objects = {frozenset(item.items()) for item in members}
-
-        # Convert the set back to a list of dictionaries
-        unique_list = [dict(item) for item in unique_objects]
-
-        return unique_list
+            for link in links
+            for assignee in link.issue.assignees.all()
+        }
+        return list(members.values())
 
     class Meta:
         model = Cycle

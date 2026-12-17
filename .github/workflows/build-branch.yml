@@ -67,6 +67,25 @@ jobs:
         run: yarn build --filter=web
       - name: Build Space
         run: yarn build --filter=space
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Exercise Intake decisions in the built Web app
+        env:
+          PLANE_TEST_URL: http://127.0.0.1:3300
+        run: |
+          python -m pip install playwright
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          export CHROMIUM_PATH
+          if [ -f apps/web/dist/index.html ]; then
+            (cd apps/web && exec npm run start -- --port 3300 --host 127.0.0.1) &
+          else
+            (cd web && exec npm run start -- -p 3300 -H 127.0.0.1) &
+          fi
+          web_pid=$!
+          trap 'kill "$web_pid" || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$PLANE_TEST_URL" >/dev/null
+          python tests/browser/test_intake.py -v
 
   api:
     name: Smoke test Django API
@@ -195,3 +214,5 @@ jobs:
           assert response.json()['posthog_host'] is None
           print('Redis responded and the configuration API returned the expected defaults.')
           PYTHON
+      - name: Check Intake isolation and board totals
+        run: python manage.py test plane.tests.test_intake

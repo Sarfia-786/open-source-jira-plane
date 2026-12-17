@@ -12,6 +12,7 @@ import { DoubleCircleIcon, StateGroupIcon, UserGroupIcon } from "@plane/ui";
 import { renderFormattedPayloadDate } from "helpers/date-time.helper";
 
 type Props = {
+  accepted: boolean;
   workspaceSlug: string;
   projectId: string;
   issueId: string;
@@ -36,7 +37,7 @@ export const InboxIssueDetailsSidebar: React.FC<Props> = observer((props) => {
   const minDate = issue.start_date ? new Date(issue.start_date) : null;
   minDate?.setDate(minDate.getDate());
 
-  const currentIssueState = projectStates?.find((s) => s.id === issue.state_id);
+  const currentIssueState = props.accepted && projectStates?.find((s) => s.id === issue.state_id);
 
   return (
     <div className="flex h-full w-full flex-col divide-y-2 divide-custom-border-200 overflow-hidden">
@@ -61,18 +62,22 @@ export const InboxIssueDetailsSidebar: React.FC<Props> = observer((props) => {
                 <DoubleCircleIcon className="h-4 w-4 flex-shrink-0" />
                 <span>State</span>
               </div>
-              <StateDropdown
-                value={issue?.state_id ?? undefined}
-                onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { state_id: val })}
-                projectId={projectId?.toString() ?? ""}
-                disabled={!is_editable}
-                buttonVariant="transparent-with-text"
-                className="w-3/5 flex-grow group"
-                buttonContainerClassName="w-full text-left"
-                buttonClassName="text-sm"
-                dropdownArrow
-                dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
-              />
+              {props.accepted ? (
+                <StateDropdown
+                  value={issue?.state_id ?? undefined}
+                  onChange={(val) => issueOperations.update(workspaceSlug, projectId, issueId, { state_id: val })}
+                  projectId={projectId?.toString() ?? ""}
+                  disabled={!is_editable}
+                  buttonVariant="transparent-with-text"
+                  className="w-3/5 flex-grow group"
+                  buttonContainerClassName="w-full text-left"
+                  buttonClassName="text-sm"
+                  dropdownArrow
+                  dropdownArrowClassName="h-3.5 w-3.5 hidden group-hover:inline"
+                />
+              ) : (
+                <span className="text-sm text-custom-text-200">Triage</span>
+              )}
             </div>
             {/* Assignee */}
             <div className="flex items-center gap-2 h-8">

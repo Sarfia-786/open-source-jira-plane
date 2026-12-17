@@ -3,6 +3,7 @@ import json
 from itertools import chain
 
 # Django imports
+from django.shortcuts import get_object_or_404
 from django.db import IntegrityError
 from django.db.models import (
     OuterRef,
@@ -262,8 +263,11 @@ class IssueAPIEndpoint(WebhookMixin, BaseAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def patch(self, request, slug, project_id, pk=None):
-        issue = Issue.objects.get(
-            workspace__slug=slug, project_id=project_id, pk=pk
+        issue = get_object_or_404(
+            Issue.issue_objects.outside_triage(),
+            workspace__slug=slug,
+            project_id=project_id,
+            pk=pk,
         )
         project = Project.objects.get(pk=project_id)
         current_instance = json.dumps(

@@ -29,6 +29,21 @@ class State(ProjectBaseModel):
     external_source = models.CharField(max_length=255, null=True, blank=True)
     external_id = models.CharField(max_length=255, blank=True, null=True)
 
+    @classmethod
+    def triage(cls, project_id):
+        # The unique key is project/name. Reuse existing states even if
+        # their display metadata changed since the inbox was enabled.
+        state, _ = cls.objects.get_or_create(
+            project_id=project_id,
+            name="Triage",
+            defaults={
+                "group": "backlog",
+                "description": "Default state for managing all Inbox Issues",
+                "color": "#ff7700",
+            },
+        )
+        return state
+
     def __str__(self):
         """Return name of the state"""
         return f"{self.name} <{self.project.name}>"
