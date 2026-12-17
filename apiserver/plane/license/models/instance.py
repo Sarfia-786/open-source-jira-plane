@@ -64,6 +64,8 @@ class InstanceConfiguration(BaseModel):
     value = models.TextField(null=True, blank=True, default=None)
     category = models.TextField()
     is_encrypted = models.BooleanField(default=False)
+    # Distinguish explicit God Mode overrides from initial environment seeds.
+    is_managed = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Instance Configuration"

@@ -169,7 +169,7 @@ jobs:
       - name: Apply database migrations
         run: python manage.py migrate --noinput
       - name: Test authentication with PostgreSQL and Redis
-        run: python manage.py test plane.tests.api.test_authentication
+        run: python manage.py test plane.tests.api.test_authentication plane.tests.api.test_sessions plane.tests.test_instance_admin
       - name: Run GitHub, Slack and Jira integration contracts
         run: python manage.py test plane.tests.integrations
       - name: Verify private storage credentials across Compose installations

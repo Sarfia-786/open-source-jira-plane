@@ -20,14 +20,16 @@ from plane.settings.redis import redis_instance
 class LoginTestCase(ConfiguredAPITest):
     def setUp(self):
         super().setUp()
-        for key in (
-            "ENABLE_MAGIC_LINK_LOGIN",
-            "ENABLE_EMAIL_PASSWORD",
-            "EMAIL_HOST_USER",
-            "EMAIL_HOST_PASSWORD",
-        ):
+        for key, value in {
+            "ENABLE_MAGIC_LINK_LOGIN": "1",
+            "ENABLE_EMAIL_PASSWORD": "1",
+            "EMAIL_HOST": "smtp.example.org",
+            "EMAIL_FROM": "sender@example.org",
+            "EMAIL_HOST_USER": "mailer",
+            "EMAIL_HOST_PASSWORD": "test-password",
+        }.items():
             InstanceConfiguration.objects.create(
-                key=key, value="1", category="AUTH"
+                key=key, value=value, category="AUTH"
             )
         send = patch("plane.authentication.magic.magic_link.delay")
         self.send_code = send.start()

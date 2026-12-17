@@ -23,7 +23,14 @@ export const AdminAuthWrapper: FC<IAdminAuthWrapper> = observer(({ children }) =
     "";
 
   // if user does not have admin access to the instance
-  if (isUserInstanceAdmin !== undefined && isUserInstanceAdmin === false) {
+  if (isUserInstanceAdmin === null) {
+    return (
+      <p role="status" className="p-6 text-sm">
+        Checking instance permissions…
+      </p>
+    );
+  }
+  if (!isUserInstanceAdmin) {
     return <InstanceAdminRestriction redirectWorkspaceSlug={redirectWorkspaceSlug} />;
   }
 

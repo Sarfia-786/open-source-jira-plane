@@ -13,12 +13,13 @@ from plane.app.serializers import (
 
 from plane.app.views.base import BaseViewSet, BaseAPIView
 from plane.db.models import User, IssueActivity, WorkspaceMember, ProjectMember
-from plane.license.models import Instance, InstanceAdmin
+from plane.license.models import InstanceAdmin
+from plane.license.api.permissions.instance import can_create_workspace, is_instance_admin
 from plane.utils.paginator import BasePaginator
 
 
 from django.contrib.auth import logout
-from django.db.models import Q, F, Count, Case, When, IntegerField
+from django.db.models import Q, Count, Case, When, IntegerField
 
 
 class UserEndpoint(BaseViewSet):
@@ -40,13 +41,10 @@ class UserEndpoint(BaseViewSet):
         return Response(serialized_data, status=status.HTTP_200_OK)
 
     def retrieve_instance_admin(self, request):
-        instance = Instance.objects.first()
-        is_admin = InstanceAdmin.objects.filter(
-            instance=instance, user=request.user, role=20
-        ).exists()
-        return Response(
-            {"is_instance_admin": is_admin}, status=status.HTTP_200_OK
-        )
+        return Response({
+            "is_instance_admin": is_instance_admin(request.user),
+            "can_create_workspace": can_create_workspace(request.user),
+        })
 
     def deactivate(self, request):
         # Check all workspace user is active

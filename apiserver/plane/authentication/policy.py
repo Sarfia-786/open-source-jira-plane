@@ -8,7 +8,7 @@ from rest_framework import exceptions
 
 from plane.db.models import User
 from plane.license.models import Instance
-from plane.license.utils.instance_value import get_configuration_value
+from plane.license.utils.instance_value import email_codes_enabled, get_configuration_value
 from .invitations import invitations
 
 
@@ -59,11 +59,7 @@ def require_active(user):
 
 
 def magic_enabled():
-    return bool(
-        config("ENABLE_MAGIC_LINK_LOGIN", "0") == "1"
-        and config("EMAIL_HOST_USER")
-        and config("EMAIL_HOST_PASSWORD")
-    )
+    return email_codes_enabled()
 
 
 def verified_user(email, **profile):

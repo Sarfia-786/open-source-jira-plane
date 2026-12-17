@@ -29,18 +29,23 @@ def configuration(key):
 class GithubStateEndpoint(PublicAuthEndpoint):
     def post(self, request):
         require_setup()
-        configuration("GITHUB_CLIENT_ID")
+        client_id = configuration("GITHUB_CLIENT_ID")
         configuration("GITHUB_CLIENT_SECRET")
         state = secrets.token_urlsafe()
-        request.session["github_login"] = [state, time.time()]
+        request.session["github_login"] = [state, time.time(), client_id]
         return Response({"state": state})
 
 
 def github_profile(request, code):
-    expected, issued = request.session.pop("github_login", [None, 0])
+    pending = request.session.pop("github_login", None)
+    # Old sessions and flows started against a previous OAuth app must restart.
+    if not isinstance(pending, list) or len(pending) != 3:
+        raise exceptions.PermissionDenied({"error": "Invalid or expired login state."})
+    expected, issued, client_id = pending
     state = request.data.get("state")
     if (
         not expected
+        or client_id != configuration("GITHUB_CLIENT_ID")
         or time.time() - issued > 600
         or not isinstance(state, str)
         or not constant_time_compare(state, expected)
@@ -52,7 +57,7 @@ def github_profile(request, code):
     response = requests.post(
         "https://github.com/login/oauth/access_token",
         data={
-            "client_id": configuration("GITHUB_CLIENT_ID"),
+            "client_id": client_id,
             "client_secret": configuration("GITHUB_CLIENT_SECRET"),
             "code": code,
         },

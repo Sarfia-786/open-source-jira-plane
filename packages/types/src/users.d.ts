@@ -35,6 +35,7 @@ export interface IUser {
 
 export interface IInstanceAdminStatus {
   is_instance_admin: boolean;
+  can_create_workspace: boolean;
 }
 
 export interface IUserSettings {
