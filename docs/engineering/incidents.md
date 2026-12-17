@@ -63,3 +63,5 @@ The earlier session integration in #79 exposed fixtures that treated workspace m
 | Audits | Go source and binary and Python passed. Twelve existing lower-severity pnpm findings remain tracked in [the inventory](../../ci/dependency-baseline.json). |
 
 The trusted metadata policy starts with subsequent PRs. Branch rules require separate activation and effective-rule verification as described in [the administration steps](controls.md).
+
+The [first PR evidence test](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50132277651) showed why check presence matters. GitHub blocked the original trigger before a job could start. [PR #95](https://github.com/Sarfia-786/open-source-jira-plane/pull/95) retained the repository restriction and separated event identity from trusted verification on main. Verify the actual commit status after both an incomplete and a corrected submission.

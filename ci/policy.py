@@ -168,9 +168,40 @@ def local_files(base):
             }
 
 
+def resolve_request(event, api):
+    # workflow_run comes from GitHub. No candidate-controlled artifact or
+    # branch name is interpreted as an API path or as an executable ref.
+    run = event["workflow_run"]
+    repo_id = event["repository"]["id"]
+    head = run["head_sha"]
+    if (
+        run["event"] not in ("pull_request", "pull_request_review")
+        or run["path"] != ".github/workflows/request-policy.yml"
+        or run["repository"]["id"] != repo_id
+        or run["conclusion"] != "success"
+        or not re.fullmatch(r"[0-9a-f]{40}", head)
+    ):
+        raise ValueError("Invalid or failed policy request")
+    # Fork workflow runs may omit pull_requests. Resolve the association
+    # from GitHub and reject ambiguous or stale matches.
+    candidates = run.get("pull_requests") or api(
+        f"commits/{head}/pulls?per_page=100", True
+    )
+    matches = [
+        int(pr["number"])
+        for pr in candidates
+        if pr.get("state", "open") == "open"
+        and pr["head"]["sha"] == head
+        and pr["base"]["ref"] == "main"
+        and pr["base"]["repo"]["id"] == repo_id
+    ]
+    if len(matches) != 1:
+        raise ValueError("Expected one open PR for this commit into main")
+    return matches[0], head
+
+
 def github():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    number = int(event["number"])
     prefix = f"repos/{os.environ['GITHUB_REPOSITORY']}"
 
     def api(path, pages=False):
@@ -180,10 +211,14 @@ def github():
         result = json.loads(subprocess.check_output(command))
         return [item for page in result for item in page] if pages else result
 
+    number, head = resolve_request(event, api)
     ref = f"pulls/{number}"
     pr = api(ref)
-    head = event["pull_request"]["head"]["sha"]
-    if pr["head"]["sha"] != head or pr["base"]["ref"] != "main":
+    if (
+        pr["state"] != "open"
+        or pr["head"]["sha"] != head
+        or pr["base"]["ref"] != "main"
+    ):
         raise ValueError("Stale head or wrong target")
     files = api(f"{ref}/files?per_page=100", True)
     if len(files) != pr["changed_files"] or len(files) >= 3000:
@@ -213,8 +248,11 @@ def github():
         if linked.get("pull_request") or linked["state"] != "open":
             errors.append("Reference an open issue, not another PR or a closed ticket.")
     current = api(ref)
-    if pr["head"]["sha"] != current["head"]["sha"] or body != (
-        current.get("body") or ""
+    if (
+        current["state"] != "open"
+        or current["base"]["ref"] != "main"
+        or pr["head"]["sha"] != current["head"]["sha"]
+        or body != (current.get("body") or "")
     ):
         errors.append("PR changed during review")
     return errors
