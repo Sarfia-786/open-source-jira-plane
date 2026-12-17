@@ -80,7 +80,8 @@ jobs:
           python ci/budgets.py bundles
       - name: Exercise shipped routing, keyboard, sessions and Intake
         run: |
-          export CHROMIUM_PATH="$(command -v google-chrome)"
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          export CHROMIUM_PATH
           bash ci/serve.sh
           python ci/suites.py web
           python ci/suites.py intake
@@ -181,7 +182,8 @@ jobs:
           bash ci/audit-python.sh
       - name: Exercise full discovery, API contracts, live browser and coverage
         run: |
-          export CHROMIUM_PATH="$(command -v google-chrome)"
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          export CHROMIUM_PATH
           bash ci/serve.sh
           bash ci/api.sh "$BASE_SHA"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

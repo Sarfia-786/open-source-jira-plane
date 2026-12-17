@@ -3,6 +3,7 @@ set -euo pipefail
 # Expose only the two built sites, as in the all-in-one static stage.
 test -s apps/web/dist/index.html
 test -s apps/space/dist/index.html
+mkdir -p apps/web/dist/spaces
 docker run --rm -d --name plane-check-web -p 127.0.0.1:3300:3000 \
     -v "$PWD/apps/web/dist:/srv/plane:ro" \
     -v "$PWD/apps/space/dist:/srv/plane/spaces:ro" \
