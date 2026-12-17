@@ -15,10 +15,10 @@ Install Git, Docker Engine or Docker Desktop, and Docker Compose v2.
 ```sh
 git clone --branch main https://github.com/Sarfia-786/open-source-jira-plane.git
 cd open-source-jira-plane
-cp deploy/selfhost/variables.env .env
+bash setup.sh --selfhost
 ```
 
-Review `.env` and set the site URL, Django secret key, and database and storage credentials for your deployment. Build and start the stack from the repository root.
+Setup requires OpenSSL and creates a private Django signing key and matching MinIO credentials on the first run. Review `.env`, set the site URL and database credentials, and keep the generated keys for upgrades. Build and start the stack from the repository root.
 
 ```sh
 docker compose -f deploy/selfhost/docker-compose.yml --env-file .env up --build -d

@@ -20,7 +20,8 @@ services:
       - redisdata:/data
  
   plane-minio:
-    image: minio/minio
+    build:
+      context: ./apps/storage
     restart: unless-stopped
     networks:
       - dev_env

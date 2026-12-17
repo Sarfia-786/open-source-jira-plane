@@ -114,7 +114,8 @@ services:
 
   plane-minio:
     container_name: plane-minio
-    image: minio/minio
+    build:
+      context: ./apps/storage
     restart: always
     command: server /export --console-address ":9090"
     volumes:

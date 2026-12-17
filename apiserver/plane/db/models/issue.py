@@ -362,6 +362,7 @@ class IssueAttachment(ProjectBaseModel):
         verbose_name = "Issue Attachment"
         verbose_name_plural = "Issue Attachments"
         db_table = "issue_attachments"
+        indexes = [models.Index(fields=["asset"], name="attachment_key_idx")]
         ordering = ("-created_at",)
 
     def __str__(self):

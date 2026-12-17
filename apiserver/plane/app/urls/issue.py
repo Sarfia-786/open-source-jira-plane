@@ -118,12 +118,14 @@ urlpatterns = [
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/issue-attachments/",
-        IssueAttachmentEndpoint.as_view(),
+        IssueAttachmentEndpoint.as_view(
+            http_method_names=["get", "head", "post", "options"]
+        ),
         name="project-issue-attachments",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/issue-attachments/<uuid:pk>/",
-        IssueAttachmentEndpoint.as_view(),
+        IssueAttachmentEndpoint.as_view(http_method_names=["delete", "options"]),
         name="project-issue-attachments",
     ),
     path(

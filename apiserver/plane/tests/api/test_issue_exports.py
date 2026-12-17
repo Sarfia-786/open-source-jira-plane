@@ -66,8 +66,7 @@ def object_store():
             with override_settings(
                 USE_MINIO=True,
                 AWS_S3_ENDPOINT_URL=f"http://{host}",
-                AWS_S3_URL_PROTOCOL="http:",
-                AWS_S3_CUSTOM_DOMAIN=f"{host}/uploads",
+                WEB_URL=f"http://{host}",
                 AWS_STORAGE_BUCKET_NAME="uploads",
                 AWS_REGION="us-east-1",
                 AWS_ACCESS_KEY_ID="test",

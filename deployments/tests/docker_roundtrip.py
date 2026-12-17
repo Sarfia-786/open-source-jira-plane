@@ -12,6 +12,9 @@ from deployments import plane
 PROBE = """
 import os
 import sys
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
 import boto3
 import psycopg
 import redis
@@ -27,6 +30,13 @@ with psycopg.connect(host=env['POSTGRES_HOST'], user='plane', dbname='plane', pa
     assert db.execute('SELECT value FROM recovery_test').fetchone() == (42,)
     assert cache.get('recovery_test') == b'redis'
     assert s3.get_object(Bucket='uploads', Key='recovery_test')['Body'].read() == b'minio'
+# Verify the object remains private both before backup and after restore.
+try:
+    with urlopen(env['AWS_S3_ENDPOINT_URL'] + '/uploads/recovery_test', timeout=10):
+        raise AssertionError('Anonymous read of the recovery object succeeded')
+except HTTPError as error:
+    if error.code != 403:
+        raise
 """
 
 

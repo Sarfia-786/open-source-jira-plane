@@ -2,7 +2,7 @@
 
 These commands target new installations from this checkout. Existing `deploy/selfhost` stacks use different volume names and credentials. Keep using their original configuration until you have a tested migration. The new installer will never adopt or erase those volumes.
 
-**Before public use** complete the Epic 0 security work in [tracker #1](https://github.com/Sarfia-786/open-source-jira-plane/issues/1). This baseline serves uploaded objects by URL. Restrict access to trusted users until private storage is integrated. Both Docker modes bind the gateway to loopback. The PostgreSQL, MinIO and Redis ports stay internal.
+**Before public use** complete the Epic 0 security work in [tracker #1](https://github.com/Sarfia-786/open-source-jira-plane/issues/1). MinIO stores private uploads. Keep the storage endpoint internal and protect signed download URLs until they expire. Both Docker modes bind the gateway to loopback. The PostgreSQL, MinIO and Redis ports stay internal.
 
 ## One-command installation on a Linux VPS
 
