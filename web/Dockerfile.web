@@ -13,7 +13,9 @@ RUN turbo prune web --docker
 FROM tooling AS installer
 COPY .npmrc pnpm-workspace.yaml ./
 COPY --from=builder /app/out/json/ .
-COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+# Turbo 1 can omit optional peer variants such as sharp when pruning.
+# Keep the frozen root lockfile with the pruned workspace manifests.
+COPY pnpm-lock.yaml ./
 ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
 RUN pnpm install --frozen-lockfile
 
