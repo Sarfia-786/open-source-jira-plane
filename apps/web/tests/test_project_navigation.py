@@ -1,6 +1,6 @@
 """Chromium smoke tests for project navigation using local API fixtures.
 
-Start a built Web app with yarn workspace web start. In another shell, install
+Start a built Web app with pnpm --filter web start. In another shell, install
 Playwright for Python, run playwright install chromium and then run
 python apps/web/tests/test_project_navigation.py. Set PLANE_TEST_URL for custom ports.
 """

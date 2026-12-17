@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 // services
 import { WorkspaceService } from "services/workspace.service";
 // hooks
-import { useEventTracker, useWorkspace } from "hooks/store";
+import { useEventTracker, useUser, useWorkspace } from "hooks/store";
 import useToast from "hooks/use-toast";
 // ui
 import { Button, CustomSelect, Input } from "@plane/ui";
@@ -51,6 +51,7 @@ export const CreateWorkspaceForm: FC<Props> = observer((props) => {
   // store hooks
   const { captureWorkspaceEvent } = useEventTracker();
   const { createWorkspace } = useWorkspace();
+  const { canCreateWorkspace } = useUser();
   // toast alert
   const { setToastAlert } = useToast();
   // form info
@@ -87,7 +88,7 @@ export const CreateWorkspaceForm: FC<Props> = observer((props) => {
 
               if (onSubmit) await onSubmit(res);
             })
-            .catch(() => {
+            .catch((error) => {
               captureWorkspaceEvent({
                 eventName: WORKSPACE_CREATED,
                 payload: {
@@ -98,7 +99,7 @@ export const CreateWorkspaceForm: FC<Props> = observer((props) => {
               setToastAlert({
                 type: "error",
                 title: "Error!",
-                message: "Workspace could not be created. Please try again.",
+                message: error?.error ?? "Workspace could not be created. Please try again.",
               });
             });
         } else setSlugError(true);
@@ -119,6 +120,17 @@ export const CreateWorkspaceForm: FC<Props> = observer((props) => {
     },
     [getValues, setDefaultValues]
   );
+
+  if (canCreateWorkspace === false) {
+    return (
+      <div className="space-y-4 text-sm text-custom-text-200">
+        <p>
+          Your instance restricts workspace creation. Ask an instance admin for access or join an existing workspace.
+        </p>
+        {secondaryButton}
+      </div>
+    );
+  }
 
   return (
     <form className="space-y-6 sm:space-y-9" onSubmit={handleSubmit(handleCreateWorkspace)}>

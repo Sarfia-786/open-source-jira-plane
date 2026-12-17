@@ -2,7 +2,6 @@ import { FC, ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { observer } from "mobx-react-lite";
 import useSWR from "swr";
-import useSWRImmutable from "swr/immutable";
 // hooks
 import { useUser, useWorkspace } from "hooks/store";
 // ui
@@ -30,9 +29,11 @@ export const UserAuthWrapper: FC<IUserAuthWrapper> = observer((props) => {
     shouldRetryOnError: false,
   });
   // fetching current user instance admin status
-  useSWRImmutable("CURRENT_USER_INSTANCE_ADMIN_STATUS", () => fetchCurrentUserInstanceAdminStatus(), {
-    shouldRetryOnError: false,
-  });
+  const { error: accessError, mutate: refreshAccess } = useSWR(
+    "CURRENT_USER_INSTANCE_ADMIN_STATUS",
+    () => fetchCurrentUserInstanceAdminStatus(),
+    { revalidateOnFocus: true, shouldRetryOnError: false }
+  );
   // fetching user settings
   useSWR("CURRENT_USER_SETTINGS", () => fetchCurrentUserSettings(), {
     shouldRetryOnError: false,
@@ -54,6 +55,17 @@ export const UserAuthWrapper: FC<IUserAuthWrapper> = observer((props) => {
 
   if (currentUserError) {
     return <Navigate replace to={"/?next_path=" + encodeURIComponent(pathname + search + hash)} />;
+  }
+
+  if (accessError && pathname.startsWith("/god-mode")) {
+    return (
+      <div role="alert" className="p-6 text-sm">
+        Unable to verify instance permissions.{" "}
+        <button className="underline" type="button" onClick={() => void refreshAccess()}>
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return <>{children}</>;

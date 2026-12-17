@@ -1,31 +1,21 @@
 import { IUserLite } from "./users";
 
 export interface IInstance {
-  id: string;
-  created_at: string;
-  updated_at: string;
   instance_name: string;
-  whitelist_emails: string | null;
-  instance_id: string;
   version: string;
-  last_checked_at: string;
-  namespace: string | null;
   is_telemetry_enabled: boolean;
-  is_support_required: boolean;
-  created_by: string | null;
-  updated_by: string | null;
+  telemetry_available: boolean;
   is_activated: boolean;
   is_setup_done: boolean;
+  is_signup_screen_visited: boolean;
 }
 
 export interface IInstanceConfiguration {
-  id: string;
-  created_at: string;
-  updated_at: string;
   key: string;
+  category: string;
   value: string;
-  created_by: string | null;
-  updated_by: string | null;
+  is_encrypted: boolean;
+  configured: boolean;
 }
 
 export interface IFormattedInstanceConfiguration {
@@ -33,13 +23,11 @@ export interface IFormattedInstanceConfiguration {
 }
 
 export interface IInstanceAdmin {
-  created_at: string;
-  created_by: string;
   id: string;
   instance: string;
-  role: string;
-  updated_at: string;
-  updated_by: string;
-  user: string;
-  user_detail: IUserLite;
+  role: number;
+  user: string | null;
+  user_detail:
+    | (Pick<IUserLite, "id" | "display_name"> & { email: string })
+    | null;
 }

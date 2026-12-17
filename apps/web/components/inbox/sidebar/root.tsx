@@ -28,7 +28,7 @@ export const InboxSidebarRoot: FC<TInboxSidebarRoot> = observer((props) => {
           <div className="relative w-6 h-6 flex justify-center items-center rounded bg-custom-background-80">
             <Inbox className="w-4 h-4" />
           </div>
-          <div className="font-medium">Inbox</div>
+          <div className="font-medium">Intake</div>
         </div>
         <div className="z-20">
           <InboxIssueFilterSelection workspaceSlug={workspaceSlug} projectId={projectId} inboxId={inboxId} />

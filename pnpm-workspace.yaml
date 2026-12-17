@@ -1,0 +1,12 @@
+packages:
+  - 'apps/admin'
+  - 'apps/web'
+  - 'apps/space'
+  - 'packages/navigation'
+  - 'packages/session'
+  - 'packages/editor/*'
+  - 'packages/eslint-config-custom'
+  - 'packages/tailwind-config-custom'
+  - 'packages/tsconfig'
+  - 'packages/ui'
+  - 'packages/types'

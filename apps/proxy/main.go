@@ -73,7 +73,12 @@ func handler() (http.Handler, error) {
 		routes[svc.segment] = &httputil.ReverseProxy{
 			Rewrite: func(r *httputil.ProxyRequest) {
 				r.SetURL(target)
-				if svc.segment != bucket {
+				if svc.segment == bucket {
+					// Browser downloads are signed in the query. Keep the storage
+					// Host for SigV4 and keep Plane sessions out of the bucket.
+					r.Out.Header.Del("Cookie")
+					r.Out.Header.Del("X-CSRFToken")
+				} else {
 					r.Out.Host = r.In.Host
 				}
 				r.SetXForwarded()

@@ -67,15 +67,18 @@ package-lock.json
 
 # lock files
 package-lock.json
-pnpm-lock.yaml
-pnpm-workspace.yaml
 
 .npmrc
+!/.npmrc
+.pnpm-store/
 .secrets
 tmp/
 ## packages
 dist
 .temp/
 
+# Local deployment credentials and cold snapshots
+plane.env
+volumes.tar.gz
 # TypeScript incremental compilation
 *.tsbuildinfo

@@ -36,7 +36,9 @@ import { MODULE_STATUS } from "constants/module";
 import { EUserProjectRoles } from "constants/project";
 import { MODULE_LINK_CREATED, MODULE_LINK_DELETED, MODULE_LINK_UPDATED, MODULE_UPDATED } from "constants/event-tracker";
 
-const defaultValues: Partial<IModule> = {
+type ModuleFields = Pick<IModule, "lead" | "members" | "start_date" | "target_date" | "status">;
+
+const defaultValues: ModuleFields = {
   lead: "",
   members: [],
   start_date: null,
@@ -72,7 +74,7 @@ export const ModuleDetailsSidebar: React.FC<Props> = observer((props) => {
 
   const { setToastAlert } = useToast();
 
-  const { setValue, watch, reset, control } = useForm({
+  const { setValue, watch, reset, control } = useForm<ModuleFields>({
     defaultValues,
   });
 

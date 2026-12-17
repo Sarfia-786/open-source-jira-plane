@@ -1,3 +1,3 @@
-# Deployment
+# Kubernetes deployment
 
-See the [self-hosting guide](../selfhost/README.md) for the Docker Compose configuration maintained in this repository.
+See the [Helm installation and recovery guide](../../deployments/README.md#kubernetes-with-helm-3) and the [chart values](../../deployments/helm/values.yaml). The chart deploys a single persistent Plane instance with PostgreSQL, Redis and MinIO.

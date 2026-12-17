@@ -2,6 +2,7 @@
 from itertools import groupby
 
 # Django imports
+from django.shortcuts import get_object_or_404
 from django.db.models import Q
 
 # Third party imports
@@ -59,7 +60,8 @@ class StateViewSet(BaseViewSet):
         return Response(states, status=status.HTTP_200_OK)
 
     def mark_as_default(self, request, slug, project_id, pk):
-        # Select all the states which are marked as default
+        # Validate the target before clearing the current default.
+        get_object_or_404(self.get_queryset(), pk=pk)
         _ = State.objects.filter(
             workspace__slug=slug, project_id=project_id, default=True
         ).update(default=False)
@@ -83,7 +85,7 @@ class StateViewSet(BaseViewSet):
             )
 
         # Check for any issues in the state
-        issue_exist = Issue.issue_objects.filter(state=pk).exists()
+        issue_exist = Issue.objects.filter(state=pk).exists()
 
         if issue_exist:
             return Response(

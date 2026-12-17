@@ -4,10 +4,14 @@ import { test } from "node:test";
 import { matchRoutes } from "react-router";
 import { destination, pagePath, routeQuery } from "./routes.ts";
 
-for (const [app, count, base] of [["web", 64, "/"], ["space", 7, "/spaces/"]]) {
+for (const [app, count, base] of [["web", 66, "/"], ["space", 7, "/spaces/"]]) {
   test(app + " pages round-trip through React Router, including nested index routes", () => {
     const files = globSync("pages/**/*.tsx", { cwd: "apps/" + app });
     assert.equal(files.length, count);
+    if (app === "web") {
+      assert.ok(files.includes("pages/god-mode/workspaces.tsx"));
+      assert.ok(files.includes("pages/god-mode/environment.tsx"));
+    }
     const routes = files.map(file => ({ ...pagePath("./" + file), id: file }));
     for (const route of routes) {
       const sample = route.pattern.replace(/\[(\w+)\]/g, "test-$1");
@@ -42,8 +46,8 @@ test("login returns retain query and hash and reject external destinations", () 
 });
 
 test("the workspace dependency graph has no Next.js runtime", () => {
-  const lock = readFileSync("yarn.lock", "utf8");
-  assert.doesNotMatch(lock, /^"?(?:next|@next\/[^@]+|@sentry\/nextjs|next-pwa)@/m);
+  const lock = readFileSync("pnpm-lock.yaml", "utf8");
+  assert.doesNotMatch(lock, /^\s*["']?\/?(?:next|@next\/[^@]+|@sentry\/nextjs|next-pwa)@/m);
   for (const app of ["web", "space"]) {
     const {dependencies} = JSON.parse(readFileSync("apps/" + app + "/package.json", "utf8"));
     assert.match(dependencies.react, /^19\./);

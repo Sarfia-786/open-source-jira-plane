@@ -48,7 +48,9 @@ type Props = {
   handleClose: () => void;
 };
 
-const defaultValues: Partial<ICycle> = {
+type CycleDateFields = Pick<ICycle, "start_date" | "end_date">;
+
+const defaultValues: CycleDateFields = {
   start_date: null,
   end_date: null,
 };
@@ -80,7 +82,7 @@ export const CycleDetailsSidebar: React.FC<Props> = observer((props) => {
 
   const { setToastAlert } = useToast();
 
-  const { setValue, reset, watch } = useForm({
+  const { setValue, reset, watch } = useForm<CycleDateFields>({
     defaultValues,
   });
 

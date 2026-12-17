@@ -1,222 +1,76 @@
-# Python imports
 import os
 
-# Django imports
-from django.conf import settings
-
-# Third party imports
 from rest_framework.permissions import AllowAny
-from rest_framework import status
 from rest_framework.response import Response
 
-# Module imports
+from plane.license.utils.instance_value import get_posthog_configuration
+from plane.utils.instance_config_variables import SETTINGS, resolve
+from plane.utils.instance_config_variables.validation import smtp_ready
+
 from .base import BaseAPIView
-from plane.license.utils.instance_value import (
-    get_configuration_value,
-    get_posthog_configuration,
-)
+
+
+def public_config(*, mobile=False):
+    # Request fields by name rather than serializing configuration rows. The
+    # client needs only a presence check for credentials, never their contents.
+    keys = (
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_SERVER_CLIENT_ID",
+        "GOOGLE_IOS_CLIENT_ID",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+        "GITHUB_APP_NAME",
+        "EMAIL_HOST",
+        "EMAIL_HOST_USER",
+        "EMAIL_HOST_PASSWORD",
+        "EMAIL_FROM",
+        "ENABLE_MAGIC_LINK_LOGIN",
+        "ENABLE_EMAIL_PASSWORD",
+        "SLACK_CLIENT_ID",
+        "UNSPLASH_ACCESS_KEY",
+        "OPENAI_API_KEY",
+    )
+    values = resolve({key: SETTINGS[key].default for key in keys}, reveal=False)
+    smtp = smtp_ready(values)
+    api_key, host = get_posthog_configuration()
+    data = {
+        "google_client_id": values["GOOGLE_CLIENT_ID"]
+        if values["GOOGLE_CLIENT_ID"] not in ("", '""')
+        else None,
+        "magic_login": smtp and values["ENABLE_MAGIC_LINK_LOGIN"] == "1",
+        "email_password_login": values["ENABLE_EMAIL_PASSWORD"] == "1",
+        "is_smtp_configured": smtp,
+        "posthog_api_key": api_key,
+        "posthog_host": host,
+        "has_unsplash_configured": bool(values["UNSPLASH_ACCESS_KEY"]),
+        "has_openai_configured": bool(values["OPENAI_API_KEY"]),
+        "file_size_limit": float(os.environ.get("FILE_SIZE_LIMIT", "5242880")),
+    }
+    if mobile:
+        data["google_server_client_id"] = values["GOOGLE_SERVER_CLIENT_ID"] or None
+        data["google_ios_client_id"] = (values["GOOGLE_IOS_CLIENT_ID"] or "")[
+            ::-1
+        ] or None
+    else:
+        data["github_client_id"] = (
+            (values["GITHUB_CLIENT_ID"] or None)
+            if values["GITHUB_CLIENT_SECRET"]
+            else None
+        )
+        data["github_app_name"] = values["GITHUB_APP_NAME"] or None
+        data["slack_client_id"] = values["SLACK_CLIENT_ID"] or None
+    return data
 
 
 class ConfigurationEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
+    permission_classes = (AllowAny,)
+    mobile = False
 
     def get(self, request):
-        # Get all the configuration
-        (
-            GOOGLE_CLIENT_ID,
-            GITHUB_CLIENT_ID,
-            GITHUB_APP_NAME,
-            EMAIL_HOST_USER,
-            EMAIL_HOST_PASSWORD,
-            ENABLE_MAGIC_LINK_LOGIN,
-            ENABLE_EMAIL_PASSWORD,
-            SLACK_CLIENT_ID,
-            UNSPLASH_ACCESS_KEY,
-            OPENAI_API_KEY,
-        ) = get_configuration_value(
-            [
-                {
-                    "key": "GOOGLE_CLIENT_ID",
-                    "default": os.environ.get("GOOGLE_CLIENT_ID", None),
-                },
-                {
-                    "key": "GITHUB_CLIENT_ID",
-                    "default": os.environ.get("GITHUB_CLIENT_ID", None),
-                },
-                {
-                    "key": "GITHUB_APP_NAME",
-                    "default": os.environ.get("GITHUB_APP_NAME", None),
-                },
-                {
-                    "key": "EMAIL_HOST_USER",
-                    "default": os.environ.get("EMAIL_HOST_USER", None),
-                },
-                {
-                    "key": "EMAIL_HOST_PASSWORD",
-                    "default": os.environ.get("EMAIL_HOST_PASSWORD", None),
-                },
-                {
-                    "key": "ENABLE_MAGIC_LINK_LOGIN",
-                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "0"),
-                },
-                {
-                    "key": "ENABLE_EMAIL_PASSWORD",
-                    "default": os.environ.get("ENABLE_EMAIL_PASSWORD", "1"),
-                },
-                {
-                    "key": "SLACK_CLIENT_ID",
-                    "default": os.environ.get("SLACK_CLIENT_ID", "1"),
-                },
-                {
-                    "key": "UNSPLASH_ACCESS_KEY",
-                    "default": os.environ.get("UNSPLASH_ACCESS_KEY", "1"),
-                },
-                {
-                    "key": "OPENAI_API_KEY",
-                    "default": os.environ.get("OPENAI_API_KEY", "1"),
-                },
-            ]
+        return Response(
+            public_config(mobile=self.mobile), headers={"Cache-Control": "no-store"}
         )
 
-        data = {}
-        # Authentication
-        data["google_client_id"] = (
-            GOOGLE_CLIENT_ID
-            if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID != '""'
-            else None
-        )
-        data["github_client_id"] = (
-            GITHUB_CLIENT_ID
-            if GITHUB_CLIENT_ID and GITHUB_CLIENT_ID != '""'
-            else None
-        )
-        data["github_app_name"] = GITHUB_APP_NAME
-        data["magic_login"] = (
-            bool(EMAIL_HOST_USER) and bool(EMAIL_HOST_PASSWORD)
-        ) and ENABLE_MAGIC_LINK_LOGIN == "1"
 
-        data["email_password_login"] = ENABLE_EMAIL_PASSWORD == "1"
-        # Slack client
-        data["slack_client_id"] = SLACK_CLIENT_ID
-
-        data["posthog_api_key"], data["posthog_host"] = get_posthog_configuration()
-
-        # Unsplash
-        data["has_unsplash_configured"] = bool(UNSPLASH_ACCESS_KEY)
-
-        # Open AI settings
-        data["has_openai_configured"] = bool(OPENAI_API_KEY)
-
-        # File size settings
-        data["file_size_limit"] = float(
-            os.environ.get("FILE_SIZE_LIMIT", 5242880)
-        )
-
-        # is smtp configured
-        data["is_smtp_configured"] = bool(EMAIL_HOST_USER) and bool(
-            EMAIL_HOST_PASSWORD
-        )
-
-        return Response(data, status=status.HTTP_200_OK)
-
-
-class MobileConfigurationEndpoint(BaseAPIView):
-    permission_classes = [
-        AllowAny,
-    ]
-
-    def get(self, request):
-        (
-            GOOGLE_CLIENT_ID,
-            GOOGLE_SERVER_CLIENT_ID,
-            GOOGLE_IOS_CLIENT_ID,
-            EMAIL_HOST_USER,
-            EMAIL_HOST_PASSWORD,
-            ENABLE_MAGIC_LINK_LOGIN,
-            ENABLE_EMAIL_PASSWORD,
-            UNSPLASH_ACCESS_KEY,
-            OPENAI_API_KEY,
-        ) = get_configuration_value(
-            [
-                {
-                    "key": "GOOGLE_CLIENT_ID",
-                    "default": os.environ.get("GOOGLE_CLIENT_ID", None),
-                },
-                {
-                    "key": "GOOGLE_SERVER_CLIENT_ID",
-                    "default": os.environ.get("GOOGLE_SERVER_CLIENT_ID", None),
-                },
-                {
-                    "key": "GOOGLE_IOS_CLIENT_ID",
-                    "default": os.environ.get("GOOGLE_IOS_CLIENT_ID", None),
-                },
-                {
-                    "key": "EMAIL_HOST_USER",
-                    "default": os.environ.get("EMAIL_HOST_USER", None),
-                },
-                {
-                    "key": "EMAIL_HOST_PASSWORD",
-                    "default": os.environ.get("EMAIL_HOST_PASSWORD", None),
-                },
-                {
-                    "key": "ENABLE_MAGIC_LINK_LOGIN",
-                    "default": os.environ.get("ENABLE_MAGIC_LINK_LOGIN", "0"),
-                },
-                {
-                    "key": "ENABLE_EMAIL_PASSWORD",
-                    "default": os.environ.get("ENABLE_EMAIL_PASSWORD", "1"),
-                },
-                {
-                    "key": "UNSPLASH_ACCESS_KEY",
-                    "default": os.environ.get("UNSPLASH_ACCESS_KEY", "1"),
-                },
-                {
-                    "key": "OPENAI_API_KEY",
-                    "default": os.environ.get("OPENAI_API_KEY", "1"),
-                },
-            ]
-        )
-        data = {}
-        # Authentication
-        data["google_client_id"] = (
-            GOOGLE_CLIENT_ID
-            if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID != '""'
-            else None
-        )
-        data["google_server_client_id"] = (
-            GOOGLE_SERVER_CLIENT_ID
-            if GOOGLE_SERVER_CLIENT_ID and GOOGLE_SERVER_CLIENT_ID != '""'
-            else None
-        )
-        data["google_ios_client_id"] = (
-            (GOOGLE_IOS_CLIENT_ID)[::-1]
-            if GOOGLE_IOS_CLIENT_ID is not None
-            else None
-        )
-        data["magic_login"] = (
-            bool(EMAIL_HOST_USER) and bool(EMAIL_HOST_PASSWORD)
-        ) and ENABLE_MAGIC_LINK_LOGIN == "1"
-
-        data["email_password_login"] = ENABLE_EMAIL_PASSWORD == "1"
-
-        data["posthog_api_key"], data["posthog_host"] = get_posthog_configuration()
-
-        # Unsplash
-        data["has_unsplash_configured"] = bool(UNSPLASH_ACCESS_KEY)
-
-        # Open AI settings
-        data["has_openai_configured"] = bool(OPENAI_API_KEY)
-
-        # File size settings
-        data["file_size_limit"] = float(
-            os.environ.get("FILE_SIZE_LIMIT", 5242880)
-        )
-
-        # is smtp configured
-        data["is_smtp_configured"] = not (
-            bool(EMAIL_HOST_USER) and bool(EMAIL_HOST_PASSWORD)
-        )
-
-        return Response(data, status=status.HTTP_200_OK)
+class MobileConfigurationEndpoint(ConfigurationEndpoint):
+    mobile = True

@@ -1,4 +1,4 @@
-import { FC, ReactNode, useEffect } from "react";
+import { FC, ReactNode, useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
@@ -21,18 +21,31 @@ export interface IPosthogWrapper {
 
 const PostHogProvider: FC<IPosthogWrapper> = (props) => {
   const { children, user, workspaceRole, currentWorkspaceId, projectRole, posthogAPIKey, posthogHost } = props;
-  const apiKey = import.meta.env.NEXT_PUBLIC_POSTHOG_ENABLED === "1" ? posthogAPIKey?.trim() : undefined;
-  const host = posthogHost?.trim();
   const location = useLocation();
+  const enabled = useRef(false);
+  const apiKey =
+    import.meta.env.NEXT_PUBLIC_POSTHOG_ENABLED === "1" && !location.pathname.startsWith("/god-mode")
+      ? posthogAPIKey?.trim()
+      : undefined;
+  const host = posthogHost?.trim();
 
   useEffect(() => {
     if (!apiKey || !host) return;
 
+    enabled.current = true;
     posthog.init(apiKey, {
       api_host: host,
       autocapture: false,
       capture_pageview: false,
+      capture_pageleave: false,
+      disable_session_recording: true,
+      // Other stores use the shared client directly, even after a configuration refresh.
+      before_send: (event) => (enabled.current ? event : null),
     });
+
+    return () => {
+      enabled.current = false;
+    };
   }, [apiKey, host]);
 
   useEffect(() => {

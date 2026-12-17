@@ -79,7 +79,12 @@ export const OAuthOptions: React.FC<Props> = observer((props) => {
       <div className={`mx-auto mt-7 grid gap-4 overflow-hidden sm:w-96 ${areBothOAuthEnabled ? "grid-cols-2" : ""}`}>
         {envConfig?.google_client_id && (
           <div className="h-[42px] flex items-center !overflow-hidden">
-            <GoogleSignInButton clientId={envConfig?.google_client_id} handleSignIn={handleGoogleSignIn} type={type} />
+            <GoogleSignInButton
+              key={envConfig.google_client_id}
+              clientId={envConfig.google_client_id}
+              handleSignIn={handleGoogleSignIn}
+              type={type}
+            />
           </div>
         )}
         {envConfig?.github_client_id && (

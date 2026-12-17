@@ -1,6 +1,7 @@
 import { FC, useMemo } from "react";
 import { useRouter } from "@plane/navigation";
 import useSWR from "swr";
+import { observer } from "mobx-react-lite";
 // components
 import { InboxIssueMainContent } from "./main-content";
 import { InboxIssueDetailsSidebar } from "./sidebar";
@@ -11,7 +12,7 @@ import useToast from "hooks/use-toast";
 import { TIssue } from "@plane/types";
 import { TIssueOperations } from "../root";
 // constants
-import { EUserProjectRoles } from "constants/project";
+import { canTriageIssue } from "helpers/user.helper";
 
 export type TInboxIssueDetailRoot = {
   workspaceSlug: string;
@@ -20,13 +21,13 @@ export type TInboxIssueDetailRoot = {
   issueId: string;
 };
 
-export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
+export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = observer((props) => {
   const { workspaceSlug, projectId, inboxId, issueId } = props;
   // router
   const router = useRouter();
   // hooks
   const {
-    issues: { fetchInboxIssueById, updateInboxIssue, removeInboxIssue },
+    issues: { getInboxIssueByIssueId, fetchInboxIssueById, updateInboxIssue, removeInboxIssue },
   } = useInboxIssues();
   const {
     issue: { getIssueById },
@@ -34,7 +35,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
   const { captureIssueEvent } = useEventTracker();
   const { setToastAlert } = useToast();
   const {
-    membership: { currentProjectRole },
+    membership: { currentProjectRole, currentWorkspaceRole },
   } = useUser();
 
   const issueOperations: TIssueOperations = useMemo(
@@ -130,7 +131,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
   );
 
   // checking if issue is editable, based on user role
-  const is_editable = !!currentProjectRole && currentProjectRole >= EUserProjectRoles.MEMBER;
+  const is_editable = canTriageIssue(currentWorkspaceRole, currentProjectRole);
 
   // issue details
   const issue = getIssueById(issueId);
@@ -150,6 +151,7 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
       </div>
       <div className="h-full w-1/3 space-y-5 overflow-hidden border-l border-custom-border-300 py-5">
         <InboxIssueDetailsSidebar
+          accepted={getInboxIssueByIssueId(inboxId, issueId)?.status === 1}
           workspaceSlug={workspaceSlug}
           projectId={projectId}
           issueId={issueId}
@@ -159,4 +161,4 @@ export const InboxIssueDetailRoot: FC<TInboxIssueDetailRoot> = (props) => {
       </div>
     </div>
   );
-};
+});

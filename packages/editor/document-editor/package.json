@@ -29,9 +29,9 @@
   "dependencies": {
     "@blueprintjs/core": "6.24.0",
     "@floating-ui/react": "^0.26.4",
-    "@plane/editor-core": "*",
-    "@plane/editor-extensions": "*",
-    "@plane/ui": "*",
+    "@plane/editor-core": "workspace:*",
+    "@plane/editor-extensions": "workspace:*",
+    "@plane/ui": "workspace:*",
     "@tippyjs/react": "^4.2.6",
     "@tiptap/core": "^2.1.13",
     "@tiptap/extension-placeholder": "^2.1.13",
@@ -48,8 +48,8 @@
     "@types/react-dom": "19.3.0",
     "eslint": "8.57.1",
     "postcss": "^8.4.29",
-    "tailwind-config-custom": "*",
-    "tsconfig": "*",
+    "tailwind-config-custom": "workspace:*",
+    "tsconfig": "workspace:*",
     "tsup": "8.5.1",
     "typescript": "5.9.3"
   },

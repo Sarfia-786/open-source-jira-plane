@@ -81,17 +81,23 @@ def get_default_display_properties():
 # TODO: Handle identifiers for Bulk Inserts - nk
 class IssueManager(models.Manager):
     def get_queryset(self):
+        return self.outside_triage().filter(
+            archived_at__isnull=True, is_draft=False
+        )
+
+    def outside_triage(self):
+        from .inbox import InboxIssue
+
+        # Check every link, including legacy requests stored in Cancelled.
+        # A second, unresolved link must never be masked by an accepted one.
+        unaccepted = InboxIssue.objects.filter(
+            issue_id=models.OuterRef("pk")
+        ).exclude(status=InboxIssue.Status.ACCEPTED)
         return (
             super()
             .get_queryset()
-            .filter(
-                models.Q(issue_inbox__status=1)
-                | models.Q(issue_inbox__status=-1)
-                | models.Q(issue_inbox__status=2)
-                | models.Q(issue_inbox__isnull=True)
-            )
-            .exclude(archived_at__isnull=False)
-            .exclude(is_draft=True)
+            .filter(~models.Exists(unaccepted))
+            .exclude(state__name="Triage")
         )
 
 
@@ -362,6 +368,7 @@ class IssueAttachment(ProjectBaseModel):
         verbose_name = "Issue Attachment"
         verbose_name_plural = "Issue Attachments"
         db_table = "issue_attachments"
+        indexes = [models.Index(fields=["asset"], name="attachment_key_idx")]
         ordering = ("-created_at",)
 
     def __str__(self):

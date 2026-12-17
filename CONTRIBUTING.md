@@ -19,7 +19,7 @@ You can open a new issue with this [issue form](https://github.com/Sarfia-786/op
 
 ### Requirements
 
-- Node.js 24 and Yarn 1.22.19
+- Node.js 24 and pnpm 8.15.9
 - Python version 3.8+
 - Postgres version v14
 - Redis version v6.2.7

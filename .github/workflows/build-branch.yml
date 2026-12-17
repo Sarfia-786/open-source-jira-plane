@@ -48,35 +48,37 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - name: Install the pinned Yarn version
-        run: |
-          npm install --global --prefix "$RUNNER_TEMP/plane-yarn" yarn@1.22.19
-          echo "$RUNNER_TEMP/plane-yarn/bin" >> "$GITHUB_PATH"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
       - name: Install frontend dependencies
-        run: yarn install --frozen-lockfile --non-interactive
-      - name: Audit installed frontend dependencies
-        run: |
-          cp yarn.lock "$RUNNER_TEMP/pre-audit-yarn.lock"
-          trap 'mv "$RUNNER_TEMP/pre-audit-yarn.lock" yarn.lock && rm -f npm-shrinkwrap.json' EXIT
-          npm shrinkwrap --offline --ignore-scripts
-          npm audit --audit-level=high
+        run: pnpm install --frozen-lockfile
+      - name: Audit resolved frontend dependencies
+        run: pnpm audit --audit-level high
+      - name: Restore Turbo build cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/turbo
+          key: frontend-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            frontend-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Check routes and browser dependencies
         run: |
           node --test packages/navigation/routes.test.mjs
           NODE_PATH=apps/web node --test apps/web/tests/*.test.cjs
       - name: Build both static apps
-        run: yarn build --filter=web --filter=space
+        run: pnpm build
       - name: Check frontend types
         run: |
-          yarn tsc -p apps/web --noEmit
-          yarn tsc -p apps/space --noEmit
+          pnpm exec tsc -p apps/web --noEmit
+          pnpm exec tsc -p apps/space --noEmit
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Verify navigation, keyboard actions and session redirects in Chromium
+      - name: Verify Intake, navigation and session redirects in Chromium
         env:
           PLANE_TEST_URL: http://127.0.0.1:3000
         run: |
@@ -87,11 +89,12 @@ jobs:
           trap 'kill "$preview_pid" || true' EXIT
           curl --retry 12 --retry-connrefused --retry-delay 1 --fail -sS "$PLANE_TEST_URL" >/dev/null
           python -m unittest discover -s apps/web/tests -p 'test_*.py' -v
+          python tests/browser/test_intake.py -v
 
   api:
     name: Smoke test Django API
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apiserver
@@ -170,9 +173,35 @@ jobs:
       - name: Apply database migrations
         run: python manage.py migrate --noinput
       - name: Test authentication with PostgreSQL and Redis
-        run: python manage.py test plane.tests.api.test_authentication
+        run: python manage.py test plane.tests.api.test_authentication plane.tests.api.test_sessions plane.tests.test_instance_admin
       - name: Run GitHub, Slack and Jira integration contracts
         run: python manage.py test plane.tests.integrations
+      - name: Verify private storage credentials across Compose installations
+        run: python ../apps/storage/tests/test_setup.py -v
+      - name: Test private asset permissions and signatures
+        run: python manage.py test plane.tests.api.test_asset
+      - name: Verify private downloads through the shipping proxy and MinIO
+        env:
+          AWS_ACCESS_KEY_ID: plane-ci
+          AWS_S3_ENDPOINT_URL: http://127.0.0.1:19000
+          AWS_S3_BUCKET_NAME: uploads
+          AWS_REGION: us-east-1
+          WEB_URL: http://127.0.0.1:18080
+          USE_MINIO: '1'
+        run: |
+          export AWS_SECRET_ACCESS_KEY="$(openssl rand -hex 24)"
+          trap 'docker rm -f storage-ci asset-proxy-ci >/dev/null 2>&1 || true' EXIT
+          docker build -t plane-storage:ci ../apps/storage
+          docker run -d --name storage-ci -p 127.0.0.1:19000:9000 \
+            -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" \
+            plane-storage:ci server /data
+          docker build -t asset-proxy:ci ../apps/proxy
+          docker run -d --name asset-proxy-ci --network host -e PROXY_PORT=18080 \
+            -e STORAGE_UPSTREAM="$AWS_S3_ENDPOINT_URL" asset-proxy:ci
+          for url in "$AWS_S3_ENDPOINT_URL/minio/health/ready" "$WEB_URL/healthz"; do
+            curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error "$url" >/dev/null
+          done
+          python manage.py test plane.tests.minio
       - name: Run asynchronous issue export contracts
         run: python manage.py test plane.tests.api.test_issue_exports
       - name: Check the configuration endpoint and Redis
@@ -189,3 +218,5 @@ jobs:
           assert response.json()['posthog_host'] is None
           print('Redis responded and the configuration API returned the expected defaults.')
           PYTHON
+      - name: Check Intake isolation and board totals
+        run: python manage.py test plane.tests.test_intake

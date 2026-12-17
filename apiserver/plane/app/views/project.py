@@ -1,10 +1,10 @@
 # Python imports
 import jwt
-import boto3
 from datetime import datetime
 
 # Django imports
 from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.db.models import (
     Prefetch,
@@ -334,14 +334,7 @@ class ProjectViewSet(WebhookMixin, BaseViewSet):
                         is_default=True,
                     )
 
-                    # Create the triage state in Backlog group
-                    State.objects.get_or_create(
-                        name="Triage",
-                        group="backlog",
-                        description="Default state for managing all Inbox Issues",
-                        project_id=pk,
-                        color="#ff7700",
-                    )
+                    State.triage(pk)
 
                 project = (
                     self.get_queryset()
@@ -938,11 +931,7 @@ class ProjectPublicCoverImagesEndpoint(BaseAPIView):
 
     def get(self, request):
         files = []
-        s3 = boto3.client(
-            "s3",
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-        )
+        s3 = default_storage.connection.meta.client
         params = {
             "Bucket": settings.AWS_STORAGE_BUCKET_NAME,
             "Prefix": "static/project-cover/",
@@ -955,9 +944,7 @@ class ProjectPublicCoverImagesEndpoint(BaseAPIView):
                 if not content["Key"].endswith(
                     "/"
                 ):  # This line ensures we're only getting files, not "sub-folders"
-                    files.append(
-                        f"https://{settings.AWS_STORAGE_BUCKET_NAME}.s3.{settings.AWS_REGION}.amazonaws.com/{content['Key']}"
-                    )
+                    files.append(default_storage.url(content["Key"]))
 
         return Response(files, status=status.HTTP_200_OK)
 
