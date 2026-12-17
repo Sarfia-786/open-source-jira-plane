@@ -12,20 +12,21 @@ interface Props {
   instance: IInstance;
   client: AdminClient;
   section: Section;
-  signOut: () => Promise<void>;
 }
 
 function General({ client, instance }: Pick<Props, "instance" | "client">) {
   const [admins, setAdmins] = useState<IInstanceAdmin[]>([]);
   const [saved, setSaved] = useState(instance);
-  const [name, setName] = useState(instance.instance_name);
-  const [telemetry, setTelemetry] = useState(instance.is_telemetry_enabled);
+  const [name, setName] = useState(instance.instance_name ?? "");
+  const [telemetry, setTelemetry] = useState(
+    instance.is_telemetry_enabled ?? false,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const dirty =
-    saved.instance_name !== name.trim() ||
-    saved.is_telemetry_enabled !== telemetry;
+    (saved.instance_name ?? "") !== name.trim() ||
+    (saved.is_telemetry_enabled ?? false) !== telemetry;
 
   useEffect(() => {
     client
@@ -118,12 +119,23 @@ function General({ client, instance }: Pick<Props, "instance" | "client">) {
   );
 }
 
-export function AdminApp({ client, instance, section, signOut }: Props) {
+export function AdminNavigation({
+  instance,
+  section,
+  collapsed,
+  signOut,
+}: Pick<Props, "instance" | "section"> & {
+  collapsed: boolean;
+  signOut: () => Promise<void>;
+}) {
   const [error, setError] = useState("");
-  const page = pages.find(({ id }) => id === section);
+  const labelClass = collapsed ? "sr-only" : undefined;
+  const actions = `flex items-center gap-2 hover:text-custom-primary-100 ${
+    collapsed ? "justify-center" : ""
+  }`;
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-custom-background-90 text-custom-text-100 md:flex-row md:overflow-hidden">
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-custom-border-200 bg-custom-background-100 p-4 md:w-64 md:overflow-y-auto md:border-b-0 md:border-r md:p-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+      {!collapsed && (
         <div className="flex items-center gap-2 px-2 font-semibold">
           <ShieldCheck
             className="text-custom-primary-100"
@@ -135,64 +147,68 @@ export function AdminApp({ client, instance, section, signOut }: Props) {
             {instance.version}
           </span>
         </div>
-        <nav
-          aria-label="Instance settings"
-          className="flex gap-1 overflow-x-auto pb-1 md:mt-4 md:flex-col"
-        >
-          {pages.map(({ id, icon: Icon, title }) => (
-            <a
-              key={id}
-              href={id ? `/god-mode/${id}` : "/god-mode"}
-              aria-current={section === id ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
-                section === id
-                  ? "bg-custom-primary-100/10 text-custom-primary-100"
-                  : "text-custom-text-200 hover:bg-custom-background-90"
-              }`}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {title}
-            </a>
-          ))}
-        </nav>
-        <div className="mt-auto flex flex-wrap gap-4 border-t border-custom-border-100 px-2 pt-4 text-sm text-custom-text-200 md:flex-col">
+      )}
+      <nav aria-label="Instance settings" className="flex flex-col gap-1">
+        {pages.map(({ id, icon: Icon, title }) => (
           <a
-            href="/"
-            className="flex items-center gap-2 hover:text-custom-primary-100"
+            key={id}
+            href={id ? `/god-mode/${id}` : "/god-mode"}
+            aria-current={section === id ? "page" : undefined}
+            title={collapsed ? title : undefined}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${
+              collapsed ? "justify-center" : ""
+            } ${
+              section === id
+                ? "bg-custom-primary-100/10 text-custom-primary-100"
+                : "text-custom-text-200 hover:bg-custom-background-90"
+            }`}
           >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to Plane
+            <Icon size={16} aria-hidden="true" />
+            <span className={labelClass}>{title}</span>
           </a>
-          <button
-            type="button"
-            className="flex items-center gap-2 hover:text-custom-primary-100"
-            onClick={() =>
-              signOut().catch(() => setError("Sign out failed. Please retry."))
-            }
-          >
-            <LogOut size={16} aria-hidden="true" />
-            Sign out
-          </button>
-          <Notice error={error} />
-        </div>
-      </aside>
-      <main className="min-w-0 flex-1 px-4 pb-6 pt-7 sm:px-8 md:overflow-y-auto md:pt-12">
-        <div className="mx-auto max-w-2xl space-y-6">
-          <header>
-            <p className="mb-1 text-xs font-medium uppercase tracking-wider text-custom-text-300">
-              Instance settings
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {page?.title}
-            </h1>
-          </header>
-          {section === "" ? (
-            <General client={client} instance={instance} />
-          ) : (
-            <Configuration key={section} client={client} section={section} />
-          )}
-        </div>
-      </main>
+        ))}
+      </nav>
+      <div className="mt-auto flex flex-col gap-4 border-t border-custom-border-100 px-2 pt-4 text-sm text-custom-text-200">
+        <a href="/" title="Back to Plane" className={actions}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span className={labelClass}>Back to Plane</span>
+        </a>
+        <button
+          type="button"
+          title="Sign out"
+          className={actions}
+          onClick={() =>
+            signOut().catch(() => setError("Sign out failed. Please retry."))
+          }
+        >
+          <LogOut size={16} aria-hidden="true" />
+          <span className={labelClass}>Sign out</span>
+        </button>
+        <Notice error={error} />
+      </div>
     </div>
+  );
+}
+
+export function AdminApp({ client, instance, section }: Props) {
+  const page = pages.find(({ id }) => id === section);
+  return (
+    <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-7 sm:px-8 md:pt-12">
+      <div className="mx-auto max-w-2xl space-y-6">
+        <header>
+          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-custom-text-300">
+            Instance settings
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {page?.title}
+          </h1>
+        </header>
+        {section === "" ? (
+          <General client={client} instance={instance} />
+        ) : (
+          <Configuration key={section} client={client} section={section} />
+        )}
+      </div>
+    </main>
   );
 }

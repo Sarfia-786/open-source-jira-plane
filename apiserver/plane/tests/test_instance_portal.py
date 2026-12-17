@@ -98,6 +98,11 @@ class PortalTests(LiveServerTestCase):
                 return page.get_by_role("button", name=label, exact=True)
 
             def navigate(label):
+                if page.viewport_size["width"] < 768:
+                    button("Open sidebar").click()
+                    expect(
+                        page.get_by_role("dialog", name="Instance navigation")
+                    ).to_be_visible()
                 page.get_by_role("link", name=label, exact=True).click()
                 expect(page.get_by_role("heading", level=1, name=label)).to_be_visible()
 
@@ -113,6 +118,19 @@ class PortalTests(LiveServerTestCase):
             page.get_by_label("Allow usage analytics").uncheck()
             save()
             expect(page.get_by_text("operator@example.org")).to_be_visible()
+
+            button("Collapse sidebar").click()
+            expect(button("Expand sidebar")).to_be_visible()
+            page.set_viewport_size({"width": 360, "height": 800})
+            button("Open sidebar").click()
+            drawer = page.get_by_role("dialog", name="Instance navigation")
+            expect(
+                drawer.get_by_role("link", name="Email", exact=True)
+            ).to_be_visible()
+            button("Close sidebar").click()
+            expect(drawer).to_be_hidden()
+            page.set_viewport_size({"width": 1280, "height": 800})
+            button("Expand sidebar").click()
 
             navigate("Email")
             page.get_by_label("SMTP host").fill("127.0.0.1")
