@@ -97,7 +97,7 @@ def main(suite):
         "deploy": ("deployments/tests", 13),
         "proxy": ("apps/proxy/tests", 6),
         "storage": ("apps/storage/tests", 3),
-        "policy": ("ci/tests", 13),
+        "policy": ("ci/tests", 17),
     }
     location, minimum = suites[suite]
     execute(
