@@ -8,7 +8,7 @@ These commands target new installations from this checkout. Existing `deploy/sel
 
 The split and all-in-one images both run the repository’s Go reverse proxy. Only its HTTP port is published. Both images build MinIO from the same pinned upstream Git commit.
 
-Use a local Docker Engine with BuildKit and Compose v2.24 or newer, Git and Python 3.10+. Run these commands in the repository root as the same Docker-enabled user each time. Allow room for the Go and Node builds, all volumes and at least one extra copy of the data. The first build requires access to image registries, GitHub, Go modules, Yarn, Debian and PyPI.
+Use a local Docker Engine with BuildKit and Compose v2.24 or newer, Git and Python 3.10+. Run these commands in the repository root as the same Docker-enabled user each time. Allow room for the Go and Node builds, all volumes and at least one extra copy of the data. The first build requires access to image registries, GitHub, Go modules, pnpm, Debian and PyPI.
 
 For separate Web, Space, API, worker, scheduler, gateway and storage containers, run
 

@@ -28,20 +28,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends util-linux \
 COPY --chmod=755 deployments/aio/data-user.sh /usr/local/bin/data-user
 ENTRYPOINT ["data-user", "/data", "minio", "server", "/data"]
 
-FROM node:22-bookworm-slim AS node
+FROM node:22.23.5-bookworm-slim AS node
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 FROM node AS frontend
-COPY package.json yarn.lock turbo.json ./
+RUN npm install --global pnpm@8.15.9
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc turbo.json ./
 COPY packages/ packages/
 # Include application workspaces such as @plane/admin when present.
 COPY apps/ apps/
 COPY web/ web/
 COPY space/ space/
 ENV NEXT_PUBLIC_DEPLOY_WITH_NGINX=1 TURBO_TELEMETRY_DISABLED=1
-RUN yarn install --frozen-lockfile --non-interactive --network-timeout 500000 && \
-    yarn build --filter=web --filter=space --concurrency=1
+ARG SENTRYCLI_CDNURL=https://github.com/getsentry/sentry-cli/releases/download
+RUN pnpm install --frozen-lockfile && pnpm exec turbo run build --filter=web --filter=space --concurrency=1
 
 FROM node AS web
 COPY --from=frontend --chown=node:node /app/web/.next/standalone ./

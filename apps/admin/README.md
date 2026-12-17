@@ -4,7 +4,7 @@ Open `/god-mode` on the Web origin. The `@plane/admin` workspace provides the se
 
 ## Install or upgrade
 
-1. Build from the repository root with `yarn install --frozen-lockfile` and `yarn build --filter=web`. Turbo builds the admin workspace before Web. For local development, run `yarn workspace @plane/admin dev` to watch admin changes while running Web.
+1. Build from the repository root with `pnpm install --frozen-lockfile` and `pnpm exec turbo run build --filter=web`. Turbo builds the admin workspace before Web. For local development, run `pnpm --filter @plane/admin dev` to watch admin changes while running Web.
 2. Run the normal database migrator before starting this version of the API and workers. For a manual install, run `python manage.py migrate` in `apiserver`. The additive `license.0002` migration distinguishes settings saved in the portal from startup defaults. Keep `SECRET_KEY` stable so existing encrypted credentials can be read.
 3. The API startup script runs `register_instance` and `configure_instance`. When starting Django manually, run `python manage.py register_instance local` and `python manage.py configure_instance` after migration. These commands preserve existing settings.
 4. On a new installation, keep access private until the first administrator completes setup at `/god-mode`. The first successful registration reserves the admin role. An existing account must provide its current password. After setup, sign in through Web to return to the portal.
