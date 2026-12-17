@@ -42,7 +42,13 @@ python ci/policy.py "$BASE" ../pr-body.md
 
 To verify a negative case without modifying tracked files run `RESULTS='{"api":{"result":"skipped"}}' python ci/gate.py`. Expect a nonzero result. The policy tests also supply a complete dependency set and change one status at a time. Keep deliberate failures on drafts and remove only the temporary fault. Link red and corrected runs in the PR.
 
-The local policy command checks the shape of the evidence and the diff. Only the trusted GitHub job checks actual issue and approval metadata. It reads the base revision by SHA, treats PR strings as data and posts `Plane policy` against the head. The job has no reason to execute PR code. A control change or replacement of existing assertions requires a maintainer with write access other than the PR author to approve the latest commit. After approval rerun the trusted policy job or update the PR evidence to trigger a fresh evaluation. A new push invalidates prior approvals. A pending or absent status must never be accepted manually.
+The local policy command checks the shape of the evidence and the diff. Only the trusted GitHub job checks actual issue and approval metadata. It reads the trusted default branch by SHA, treats PR strings as data and posts `Plane policy` against the head. The job has no reason to execute PR code. A control change or replacement of existing assertions requires a maintainer with write access other than the PR author to approve the latest commit. New reviews, dismissals, updates and evidence edits trigger a fresh evaluation. A new push invalidates prior approvals. A pending or absent status must never be accepted manually.
+
+### Why the policy uses two events
+
+The [initial metadata run](https://github.com/Sarfia-786/open-source-jira-plane/actions/runs/50132277651) was blocked by the public repository's default restriction on `pull_request_target`. A blocked trigger can produce zero check runs. Verify that the commit status itself exists on the current head. Leave the GitHub restriction in place.
+
+The unprivileged `PR policy request` workflow validates the event identity on PR and review changes. It has no repository permissions and checks out no code. A separate `workflow_run` on main reads GitHub's run metadata, verifies the workflow path, repository, result and commit, then resolves the matching open PR into main. Absent fork associations use GitHub's commits API. Ambiguous matches fail. Only this trusted workflow can write the policy status among these jobs. It never consumes candidate artifacts, caches or scripts. Rerun the request after a transient error or update the evidence. For any new workflow deployment check the live status before relying on the rule.
 
 ## Activate the ruleset on main
 

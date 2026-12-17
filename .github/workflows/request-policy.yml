@@ -1,0 +1,29 @@
+name: PR policy request
+
+# Only a read-only event bridge. No checkout, secrets, caches or artifacts.
+# The trusted reader on main independently looks up the revision and PR.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions: {}
+
+jobs:
+  request:
+    name: Verify PR event identity
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check GitHub supplied a current PR and commit
+        run: |
+          jq -e '
+            .pull_request as $pr |
+            $pr.state == "open" and $pr.base.ref == "main" and
+            $pr.base.repo.id == .repository.id and
+            ($pr.number | type == "number" and . > 0) and
+            ($pr.head.sha | test("^[0-9a-f]{40}$"))
+          ' "$GITHUB_EVENT_PATH"
