@@ -137,34 +137,42 @@ const R40_BATCH_CARDS: readonly R40BatchCard[] = [
   },
   {
     id: "batch-13",
+    batchLabel: "Batch 13",
+    range: "R40-F61..R40-F65",
     title: "R40 Batch 13 — Governance, Compliance & Audit (F61–F65)",
-    pathSuffix: "r40-batch13",
+    pathSegment: "r40-batch13",
     features: ["R40-F61", "R40-F62", "R40-F63", "R40-F64", "R40-F65"],
-    summary:
+    description:
       "Multi-stage transition approval & dual-signoff, SOC2/ISO-27001 change-management evidence exporter, external agency vendor sub-workspace, R&D capitalization (ASC 350-40) & SR&ED ledger, and immutable WORM audit log.",
   },
   {
     id: "batch-14",
+    batchLabel: "Batch 14",
+    range: "R40-F66..R40-F70",
     title: "R40 Batch 14 — Migration, Sovereign & Access Control (F66–F70)",
-    pathSuffix: "r40-batch14",
+    pathSegment: "r40-batch14",
     features: ["R40-F66", "R40-F67", "R40-F68", "R40-F69", "R40-F70"],
-    summary:
+    description:
       "Shadow-sync migrator, custom work-item state machine, air-gapped sovereign Helm/Postgres partitioning, public intake voting portal, and ReBAC issue/field ACLs.",
   },
   {
     id: "batch-15",
+    batchLabel: "Batch 15",
+    range: "R40-F71..R40-F75",
     title: "R40 Batch 15 — MCP Vault, Support, Offline & OKRs (F71–F75)",
-    pathSuffix: "r40-batch15",
+    pathSegment: "r40-batch15",
     features: ["R40-F71", "R40-F72", "R40-F73", "R40-F74", "R40-F75"],
-    summary:
+    description:
       "Native engineering MCP server & scoped token vault, bidirectional Chatwoot bridge, local-first IndexedDB+CRDT offline sync, Git preview badges, and executive portfolio OKR rollup.",
   },
   {
     id: "batch-16",
+    batchLabel: "Batch 16",
+    range: "R40-F76..R40-F80",
     title: "R40 Batch 16 — Automation, Benchmarks & Autonomous AI (F76–F80)",
-    pathSuffix: "r40-batch16",
+    pathSegment: "r40-batch16",
     features: ["R40-F76", "R40-F77", "R40-F78", "R40-F79", "R40-F80"],
-    summary:
+    description:
       "Event-driven R03 webhook/DLQ bus, tech-debt & code-churn hotspot overlay, k-anonymized DORA benchmarks, open-weight AI model research router, and autonomous NL AI execution.",
   },
 ] as const;
