@@ -46,7 +46,7 @@ jobs:
         env:
           PYTHONPATH: apiserver:apiserver/tests/core_auth
           DJANGO_SETTINGS_MODULE: foundation_settings
-          PLANE_FOUNDATION_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/15
+          PLANE_FOUNDATION_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/15
         run: |
           python -m pytest apiserver/tests/core_auth -q --junitxml="$RUNNER_TEMP/plane-foundation.xml"
           python scripts/ci/junit_to_foundation_report.py "$RUNNER_TEMP/plane-foundation.xml" > "$RUNNER_TEMP/plane-foundation.json"
