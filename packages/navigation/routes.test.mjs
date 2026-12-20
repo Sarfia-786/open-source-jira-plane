@@ -5,7 +5,7 @@ import { matchRoutes } from "react-router";
 import { destination, pagePath, routeQuery, setQueryParam } from "./routes.ts";
 
 for (const [app, count, base] of [
-  ["web", 66, "/"],
+  ["web", 67, "/"],
   ["space", 7, "/spaces/"],
 ]) {
   test(
@@ -19,6 +19,7 @@ for (const [app, count, base] of [
       if (app === "web") {
         assert.ok(files.includes("pages/god-mode/workspaces.tsx"));
         assert.ok(files.includes("pages/god-mode/environment.tsx"));
+        assert.ok(files.includes("pages/[workspaceSlug]/r40-hub/index.tsx"));
       }
       const routes = files.map((file) => ({
         ...pagePath("./" + file),
