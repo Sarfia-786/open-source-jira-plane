@@ -3,38 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-# Bootstrap Django settings cleanly for standalone L1 execution
-APISERVER_DIR = Path(__file__).resolve().parents[2]
-if str(APISERVER_DIR) not in sys.path:
-    sys.path.insert(0, str(APISERVER_DIR))
-
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "plane.settings.test")
-os.environ.setdefault(
-    "SECRET_KEY", "test-only-plane-core-auth-secret-32-chars"
-)
-os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
-
-import django  # noqa: E402
-from django.conf import settings  # noqa: E402
-
-if not settings.configured:
-    django.setup()
-else:
-    try:
-        django.setup()
-    except RuntimeError:
-        pass
-
-from plane.core_auth.guard import (  # noqa: E402
-    AuthError,
+from plane.core_auth.guard import (
     AuthenticatedPrincipal,
+    AuthError,
     DjangoAuthResolver,
     enforce_auth_guard,
     issue_signed_bearer_token,
@@ -186,9 +160,7 @@ def test_api_key_lookup_and_session_lookup_resolution():
         auth_method="api_key",
     )
     resolver = DjangoAuthResolver(
-        api_key_lookup=lambda k: (
-            expected if k == "plane_live_valid_key" else None
-        ),
+        api_key_lookup=lambda k: expected if k == "plane_live_valid_key" else None,
         session_lookup=lambda _r: None,
         signing_secret=TEST_SECRET,
     )

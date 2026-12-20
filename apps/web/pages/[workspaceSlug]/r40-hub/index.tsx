@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowRight, Layers, Search } from "lucide-react";
 
+const workspaceRouteModules = import.meta.glob("../*/index.tsx");
+
 interface R40BatchCard {
   readonly id: string;
   readonly batchLabel: string;
@@ -146,21 +148,24 @@ const R40_BATCH_CARDS: readonly R40BatchCard[] = [
     title: "R40 Batch 14 — Migration, Sovereign & Access Control (F66–F70)",
     pathSuffix: "r40-batch14",
     features: ["R40-F66", "R40-F67", "R40-F68", "R40-F69", "R40-F70"],
-    summary: "Shadow-sync migrator, custom work-item state machine, air-gapped sovereign Helm/Postgres partitioning, public intake voting portal, and ReBAC issue/field ACLs.",
+    summary:
+      "Shadow-sync migrator, custom work-item state machine, air-gapped sovereign Helm/Postgres partitioning, public intake voting portal, and ReBAC issue/field ACLs.",
   },
   {
     id: "batch-15",
     title: "R40 Batch 15 — MCP Vault, Support, Offline & OKRs (F71–F75)",
     pathSuffix: "r40-batch15",
     features: ["R40-F71", "R40-F72", "R40-F73", "R40-F74", "R40-F75"],
-    summary: "Native engineering MCP server & scoped token vault, bidirectional Chatwoot bridge, local-first IndexedDB+CRDT offline sync, Git preview badges, and executive portfolio OKR rollup.",
+    summary:
+      "Native engineering MCP server & scoped token vault, bidirectional Chatwoot bridge, local-first IndexedDB+CRDT offline sync, Git preview badges, and executive portfolio OKR rollup.",
   },
   {
     id: "batch-16",
     title: "R40 Batch 16 — Automation, Benchmarks & Autonomous AI (F76–F80)",
     pathSuffix: "r40-batch16",
     features: ["R40-F76", "R40-F77", "R40-F78", "R40-F79", "R40-F80"],
-    summary: "Event-driven R03 webhook/DLQ bus, tech-debt & code-churn hotspot overlay, k-anonymized DORA benchmarks, open-weight AI model research router, and autonomous NL AI execution.",
+    summary:
+      "Event-driven R03 webhook/DLQ bus, tech-debt & code-churn hotspot overlay, k-anonymized DORA benchmarks, open-weight AI model research router, and autonomous NL AI execution.",
   },
 ] as const;
 
@@ -201,7 +206,7 @@ export default function WorkspaceR40HubPage() {
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">R40 Control Planes Hub</h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Navigate directly to all 12 mounted R40 control planes covering R40-F01 through R40-F60.
+              Browse the R40 roadmap. A batch is linked only after its workspace route ships.
             </p>
           </div>
           <div className="relative w-full sm:w-72">
@@ -225,11 +230,11 @@ export default function WorkspaceR40HubPage() {
           <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredBatches.map((batch) => {
               const targetHref = `${basePath}/${batch.pathSegment}`;
+              const available = workspaceSlug && `../${batch.pathSegment}/index.tsx` in workspaceRouteModules;
               return (
-                <Link
+                <article
                   key={batch.id}
-                  to={targetHref}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500"
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -254,10 +259,19 @@ export default function WorkspaceR40HubPage() {
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <span className="truncate font-mono">{targetHref}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600 transition-transform group-hover:translate-x-0.5 dark:text-indigo-400" />
+                    {available ? (
+                      <Link
+                        to={targetHref}
+                        className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400"
+                      >
+                        Open {batch.batchLabel}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </Link>
+                    ) : (
+                      <span>Not available in this deployment</span>
+                    )}
                   </div>
-                </Link>
+                </article>
               );
             })}
           </section>

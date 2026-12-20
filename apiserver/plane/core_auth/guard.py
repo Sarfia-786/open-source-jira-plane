@@ -97,9 +97,7 @@ class AuthenticatedPrincipal:
         return max(self.roles, key=lambda r: ROLE_RANK.get(r, 0))
 
 
-def no_store_json_response(
-    payload: dict[str, Any], status: int = 200
-) -> JsonResponse:
+def no_store_json_response(payload: dict[str, Any], status: int = 200) -> JsonResponse:
     """Return JSON response with mandatory Cache-Control: no-store header."""
     resp = JsonResponse(payload, status=status)
     resp["Cache-Control"] = "no-store"
@@ -160,14 +158,10 @@ def issue_signed_bearer_token(
     if workspace_slug:
         payload["wslug"] = workspace_slug
     h_b64 = _b64url_encode(
-        json.dumps(header, separators=(",", ":"), sort_keys=True).encode(
-            "utf-8"
-        )
+        json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
     )
     p_b64 = _b64url_encode(
-        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode(
-            "utf-8"
-        )
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
     )
     signing_input = f"{h_b64}.{p_b64}".encode("ascii")
     sig = hmac.new(secret, signing_input, hashlib.sha256).digest()
@@ -252,6 +246,7 @@ def _lookup_django_api_key(raw_key: str) -> Optional[AuthenticatedPrincipal]:
     """Resolve an X-Api-Key against Plane's real APIToken + WorkspaceMember tables."""
     from django.db.models import Q
     from django.utils import timezone
+
     from plane.db.models import APIToken, WorkspaceMember
 
     token_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
@@ -352,9 +347,7 @@ class DjangoAuthResolver:
 
     def resolve(self, request: Any) -> AuthenticatedPrincipal:
         headers = getattr(request, "headers", {}) or {}
-        api_key = (
-            headers.get("X-Api-Key") or headers.get("x-api-key") or ""
-        ).strip()
+        api_key = (headers.get("X-Api-Key") or headers.get("x-api-key") or "").strip()
         auth_header = (
             headers.get("Authorization") or headers.get("authorization") or ""
         ).strip()
@@ -409,10 +402,7 @@ def enforce_auth_guard(
     active_resolver = resolver or DjangoAuthResolver()
     principal = active_resolver.resolve(request)
 
-    if (
-        resource_tenant_id is not None
-        and resource_tenant_id != principal.tenant_id
-    ):
+    if resource_tenant_id is not None and resource_tenant_id != principal.tenant_id:
         raise AuthError(
             code="TENANT_MISMATCH",
             message="Cross-tenant resource access is forbidden.",

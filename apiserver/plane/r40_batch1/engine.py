@@ -10,13 +10,10 @@
 from __future__ import annotations
 
 import base64
-import collections
 import hashlib
 import hmac
 import json
 import os
-import threading
-import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional, Sequence
@@ -24,6 +21,12 @@ from typing import Any, Optional, Sequence
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from plane.core_auth.guard import get_validated_signing_secret
+from plane.r40_batch1.resilience import (
+    PerTenantCircuitBreakerRegistry as PerTenantCircuitBreakerRegistry,
+)
+from plane.r40_batch1.resilience import (
+    PerTenantTokenBucketLimiter as PerTenantTokenBucketLimiter,
+)
 
 
 def utc_now_iso() -> str:
@@ -88,9 +91,7 @@ def encrypt_aes_256_gcm(
     """Encrypt payload using AES-256-GCM with 32-byte SHA-256 derived key."""
     key = hashlib.sha256(get_validated_signing_secret(signing_secret)).digest()
     nonce = os.urandom(12)
-    raw = (
-        plaintext.encode("utf-8") if isinstance(plaintext, str) else plaintext
-    )
+    raw = plaintext.encode("utf-8") if isinstance(plaintext, str) else plaintext
     ct = AESGCM(key).encrypt(nonce, raw, aad)
     return {
         "alg": "AES-256-GCM",
@@ -143,9 +144,7 @@ def validate_dag_kahn(
             if dep == nid:
                 raise ValueError(f"Self-loop detected on node '{nid}'.")
             if dep not in seen:
-                raise ValueError(
-                    f"Node '{nid}' depends on unknown node '{dep}'."
-                )
+                raise ValueError(f"Node '{nid}' depends on unknown node '{dep}'.")
             indegree[nid] += 1
             children[dep].append(nid)
 
@@ -174,98 +173,6 @@ def validate_dag_kahn(
         "node_count": len(node_ids),
         "depth": len(layers),
     }
-
-
-class PerTenantCircuitBreakerRegistry:
-    """Strictly per-tenant sliding-window circuit breaker (5 fails / 30s)."""
-
-    def __init__(
-        self, *, failure_threshold: int = 5, window_seconds: float = 30.0
-    ) -> None:
-        self.failure_threshold = failure_threshold
-        self.window_seconds = window_seconds
-        self._lock = threading.Lock()
-        self._failures: dict[str, collections.deque[float]] = {}
-        self._opened_at: dict[str, float] = {}
-
-    def _prune(self, tenant_id: str, now: float) -> collections.deque[float]:
-        q = self._failures.setdefault(tenant_id, collections.deque())
-        cutoff = now - self.window_seconds
-        while q and q[0] < cutoff:
-            q.popleft()
-        return q
-
-    def is_open(self, tenant_id: str) -> bool:
-        now = time.monotonic()
-        with self._lock:
-            opened = self._opened_at.get(tenant_id)
-            if opened is None:
-                return False
-            if now - opened >= self.window_seconds:
-                self._opened_at.pop(tenant_id, None)
-                return False
-            return True
-
-    def record_failure(self, tenant_id: str) -> bool:
-        now = time.monotonic()
-        with self._lock:
-            q = self._prune(tenant_id, now)
-            q.append(now)
-            if len(q) >= self.failure_threshold:
-                self._opened_at[tenant_id] = now
-                return True
-            return False
-
-    def record_success(self, tenant_id: str) -> None:
-        with self._lock:
-            self._failures.pop(tenant_id, None)
-            self._opened_at.pop(tenant_id, None)
-
-    def status(self, tenant_id: str) -> dict[str, Any]:
-        is_open = self.is_open(tenant_id)
-        with self._lock:
-            recent = len(self._prune(tenant_id, time.monotonic()))
-        return {
-            "tenant_id": tenant_id,
-            "state": "OPEN" if is_open else "CLOSED",
-            "recent_failures": recent,
-            "failure_threshold": self.failure_threshold,
-            "window_seconds": self.window_seconds,
-        }
-
-
-class PerTenantTokenBucketLimiter:
-    """Per-tenant adaptive token-bucket rate limiter returning 429 on exhaust."""
-
-    def __init__(
-        self, *, capacity: int = 120, refill_per_second: float = 10.0
-    ) -> None:
-        self.capacity = float(capacity)
-        self.refill_per_second = float(refill_per_second)
-        self._lock = threading.Lock()
-        self._buckets: dict[tuple[str, str], tuple[float, float]] = {}
-
-    def allow(
-        self, tenant_id: str, feature_id: str, cost: float = 1.0
-    ) -> tuple[bool, int]:
-        now = time.monotonic()
-        key = (tenant_id, feature_id)
-        with self._lock:
-            tokens, last_ts = self._buckets.get(key, (self.capacity, now))
-            elapsed = max(0.0, now - last_ts)
-            tokens = min(
-                self.capacity, tokens + elapsed * self.refill_per_second
-            )
-            if tokens < cost:
-                self._buckets[key] = (tokens, now)
-                return False, 0
-            tokens -= cost
-            self._buckets[key] = (tokens, now)
-            return True, int(tokens)
-
-    def reset(self) -> None:
-        with self._lock:
-            self._buckets.clear()
 
 
 def build_cloud_event(
