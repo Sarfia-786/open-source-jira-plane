@@ -1,0 +1,121 @@
+name: Plane Verification Gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plane-verification-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    name: Plane Policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@ec9f2d5744a09debf3a187a3f9f6705e4095e5c2 # v2.10.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "20"
+
+      - name: Run PR evidence validator unit tests
+        run: node --test scripts/ci/verify-pr-evidence.test.mjs
+
+      - name: Validate diff against policy gate
+        run: |
+          BASE_REF="${{ github.base_ref || 'main' }}"
+          git diff "origin/${BASE_REF}...HEAD" > /tmp/pr.diff || git diff HEAD~1...HEAD > /tmp/pr.diff
+          node scripts/ci/verify-pr-evidence.mjs --diff /tmp/pr.diff
+
+  verification-gate:
+    name: Plane Verification Gate
+    needs: [policy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Fail if Plane Policy job did not succeed
+        if: needs.policy.result != 'success'
+        run: |
+          echo "Plane Policy job result: ${{ needs.policy.result }}"
+          exit 1
+
+      - name: Harden Runner
+        uses: step-security/harden-runner@ec9f2d5744a09debf3a187a3f9f6705e4095e5c2 # v2.10.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "20"
+
+      - name: Install Python test dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools==80.9.0 wheel
+          grep -v "^psycopg-c==" apiserver/requirements/base.txt > /tmp/base-req.txt
+          pip install -r /tmp/base-req.txt pytest==7.4.4 pytest-django==4.8.0 coverage==7.6.1 jsonschema==4.23.0 black==24.8.0
+
+      - name: Run Black format check
+        run: black --check --line-length 79 apiserver/plane/core_auth apiserver/tests/core_auth
+
+      - name: Run auth guard & CI tests with JSON report
+        run: |
+          python - << 'EOF'
+          import json, subprocess, sys
+          proc = subprocess.run(
+              [sys.executable, "-m", "pytest", "apiserver/tests/core_auth", "-q"],
+              capture_output=True, text=True,
+          )
+          print(proc.stdout)
+          print(proc.stderr, file=sys.stderr)
+          passed = 0
+          failed = 0
+          skipped = 0
+          import re
+          for m in re.finditer(r"(\d+)\s+(passed|failed|skipped|error)", proc.stdout):
+              val, kind = int(m.group(1)), m.group(2)
+              if kind == "passed": passed = val
+              elif kind in ("failed", "error"): failed += val
+              elif kind == "skipped": skipped = val
+          report = {"total": passed + failed + skipped, "passed": passed, "failed": failed, "skipped": skipped}
+          with open("/tmp/plane-gate-report.json", "w") as f:
+              json.dump(report, f, indent=2)
+          sys.exit(proc.returncode)
+          EOF
+
+      - name: Verify JSON test report via evidence gate
+        run: node scripts/ci/verify-pr-evidence.mjs --test-report /tmp/plane-gate-report.json
