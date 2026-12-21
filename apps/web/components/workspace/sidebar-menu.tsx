@@ -8,12 +8,13 @@ import { useApplication, useEventTracker, useUser } from "hooks/store";
 import { NotificationPopover } from "components/notifications";
 // ui
 import { Tooltip } from "@plane/ui";
-import { Crown } from "lucide-react";
+import { Crown, Layers } from "lucide-react";
 // constants
 import { EUserWorkspaceRoles } from "constants/workspace";
 import { SIDEBAR_MENU_ITEMS } from "constants/dashboard";
 import { SIDEBAR_CLICKED } from "constants/event-tracker";
 // helper
+import { useFeatureAccess } from "components/r40-features/registry";
 import { cn } from "helpers/common.helper";
 
 export const WorkspaceSidebarMenu = observer(() => {
@@ -28,6 +29,11 @@ export const WorkspaceSidebarMenu = observer(() => {
   const { workspaceSlug } = router.query;
   // computed
   const workspaceMemberInfo = currentWorkspaceRole || EUserWorkspaceRoles.GUEST;
+
+  const { features } = useFeatureAccess(
+    workspaceMemberInfo >= EUserWorkspaceRoles.MEMBER && typeof workspaceSlug === "string" ? workspaceSlug : "",
+    true
+  );
 
   const handleLinkClick = (itemKey: string) => {
     if (themeStore.isMobileSidebar) {
@@ -81,6 +87,19 @@ export const WorkspaceSidebarMenu = observer(() => {
             </Link>
           )
       )}
+      {features.map(({ id, slug }) => (
+        <Link
+          key={id}
+          aria-label={slug}
+          title={slug}
+          to={`/${workspaceSlug}/r40-hub?feature=${id}`}
+          className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm hover:bg-custom-sidebar-background-80"
+          onClick={() => handleLinkClick(id)}
+        >
+          <Layers className="h-4 w-4 shrink-0" />
+          {!themeStore?.sidebarCollapsed && <span className="truncate">{slug.replace(/-/g, " ")}</span>}
+        </Link>
+      ))}
       <NotificationPopover />
     </div>
   );

@@ -96,7 +96,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="aiprovidersetting",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(("user__isnull", True), ("workspace__isnull", False)),
                     models.Q(("user__isnull", False), ("workspace__isnull", True)),
                     _connector="OR",

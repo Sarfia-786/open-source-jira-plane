@@ -14,6 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 from plane.db.models import User, Workspace, WorkspaceMember
 from plane.db.models.workspace import WorkspaceRole
 from plane.license.models import Instance
+from plane.r40_isolated.registry import PLUGINS
 
 
 class RoadmapBrowserTests(LiveServerTestCase):
@@ -98,7 +99,19 @@ class RoadmapBrowserTests(LiveServerTestCase):
             page.get_by_role("button", name="Try again").click()
             cards = page.get_by_role("article")
             expect(cards).to_have_count(16, timeout=12000)
-            expect(cards.get_by_role("link")).to_have_count(0)
+            expected = [
+                p.manifest.feature_id
+                for p in PLUGINS
+                if p.enabled and set(p.roles).intersection({"owner", "admin"})
+            ]
+            expect(cards.get_by_role("link")).to_have_count(len(expected))
+            for identifier in expected:
+                expect(cards.get_by_role("link", name=identifier)).to_be_visible()
+            page.goto(web + "/roadmap/r40-hub/?feature=unknown")
+            expect(
+                page.get_by_text("This feature is unavailable in this workspace.")
+            ).to_be_visible()
+            page.get_by_role("link", name="Back to roadmap").click()
             box = page.get_by_role("searchbox", name="Search planned features")
             box.fill(" R40-f80 ")
             expect(cards).to_have_count(1)

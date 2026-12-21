@@ -26,7 +26,7 @@ class AIProviderSetting(BaseModel):
         db_table = "ai_provider_settings"
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(workspace__isnull=False, user__isnull=True)
                     | models.Q(workspace__isnull=True, user__isnull=False)
                 ),

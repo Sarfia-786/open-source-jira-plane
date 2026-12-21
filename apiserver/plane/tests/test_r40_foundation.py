@@ -195,9 +195,11 @@ class FoundationWorkerTests(SimpleTestCase):
                 "Cycle detected",
             ),
         ):
-            with self.subTest(nodes=nodes, limits=limits):
-                with self.assertRaisesMessage(ValueError, error):
-                    validate_dag_kahn(nodes, **limits)
+            with (
+                self.subTest(nodes=nodes, limits=limits),
+                self.assertRaisesMessage(ValueError, error),
+            ):
+                validate_dag_kahn(nodes, **limits)
 
     def test_cloud_event_serializes_as_a_single_sse_frame(self):
         data = {"tenant": "workspace", "status": "ready"}

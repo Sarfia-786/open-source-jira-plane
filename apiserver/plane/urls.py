@@ -5,8 +5,10 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from plane.core_auth.hub import workspace_hub
+from plane.r40_isolated.registry import urlpatterns as feature_urls
 
 urlpatterns = [
+    *feature_urls(),
     path(
         "api/workspaces/<slug:slug>/r40-hub/", workspace_hub, name="workspace-r40-hub"
     ),

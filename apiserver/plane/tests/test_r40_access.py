@@ -9,6 +9,7 @@ from plane.core_auth.guard import (
 )
 from plane.db.models import APIActivityLog, APIToken, User, Workspace, WorkspaceMember
 from plane.db.models.workspace import WorkspaceRole
+from plane.r40_isolated.registry import PLUGINS
 
 
 class WorkspaceScopeTests(TestCase):
@@ -49,7 +50,18 @@ class WorkspaceScopeTests(TestCase):
         self.client.force_login(self.user)
         result = self.client.get(self.url)
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json(), {"workspace": "second", "role": "member"})
+        self.assertEqual(
+            result.json(),
+            {
+                "workspace": "second",
+                "role": "member",
+                "features": [
+                    {"id": plugin.manifest.feature_id, "slug": plugin.manifest.slug}
+                    for plugin in PLUGINS
+                    if plugin.enabled and "member" in plugin.roles
+                ],
+            },
+        )
         self.assertIn("no-store", result["Cache-Control"])
         self.assertEqual(self.client.post(self.url).status_code, 405)
         self.assertEqual(

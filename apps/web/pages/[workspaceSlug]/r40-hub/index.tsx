@@ -1,9 +1,9 @@
-import { ReactElement, useEffect, useMemo, useState } from "react";
+import { Component, ReactElement, Suspense, useMemo, useState } from "react";
 import { AppLayout } from "layouts/app-layout";
 import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
-import { API_BASE_URL } from "helpers/common.helper";
+import { panelFor, useFeatureAccess } from "components/r40-features/registry";
 import { PageWithLayout } from "lib/types";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Layers, Search } from "lucide-react";
 
 const workspaceRouteModules = import.meta.glob("../*/index.tsx");
@@ -181,7 +181,24 @@ const R40_BATCH_CARDS: readonly R40BatchCard[] = [
   },
 ] as const;
 
-type Access = "loading" | "denied" | "error" | "member" | "admin" | "owner";
+class PanelBoundary extends Component<{ children: ReactElement }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p role="alert">
+        This feature could not load.{" "}
+        <button type="button" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
 
 const WorkspaceR40HubPage: PageWithLayout = () => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
@@ -203,42 +220,10 @@ WorkspaceR40HubPage.getLayout = (page: ReactElement) => (
 export default WorkspaceR40HubPage;
 
 function Roadmap({ slug }: { slug: string }) {
-  const [access, setAccess] = useState<Access>("loading");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 15000);
-    let active = true;
-    async function load() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/workspaces/${encodeURIComponent(slug)}/r40-hub/`, {
-          credentials: "include",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (response.status === 403 || response.status === 401) {
-          if (active) setAccess("denied");
-          return;
-        }
-        if (!response.ok) throw new Error("Roadmap unavailable");
-        const data = await response.json();
-        if (data?.workspace !== slug || !["member", "admin", "owner"].includes(data.role)) {
-          throw new Error("Invalid workspace scope");
-        }
-        if (active) setAccess(data.role);
-      } catch {
-        if (active) setAccess("error");
-      } finally {
-        window.clearTimeout(timer);
-      }
-    }
-    void load();
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [slug, attempt]);
+  const { access, features, retry } = useFeatureAccess(slug);
+  const [params] = useSearchParams();
+  const selected = params.get("feature");
+  const Panel = selected && panelFor(selected, features);
   const [query, setQuery] = useState("");
 
   const filteredBatches = useMemo(() => {
@@ -278,14 +263,7 @@ function Roadmap({ slug }: { slug: string }) {
     return (
       <div className="space-y-3 p-6" role="alert">
         <p>Could not load the roadmap.</p>
-        <button
-          type="button"
-          className="rounded bg-custom-primary-100 px-4 py-2 text-white"
-          onClick={() => {
-            setAccess("loading");
-            setAttempt((value) => value + 1);
-          }}
-        >
+        <button type="button" className="rounded bg-custom-primary-100 px-4 py-2 text-white" onClick={retry}>
           Try again
         </button>
       </div>
@@ -320,6 +298,20 @@ function Roadmap({ slug }: { slug: string }) {
           </div>
         </header>
 
+        {selected && (
+          <section className="space-y-3 rounded-xl bg-custom-background-100 p-5">
+            <Link to={basePath + "/r40-hub"}>Back to roadmap</Link>
+            {Panel ? (
+              <PanelBoundary key={selected}>
+                <Suspense fallback={<p role="status">Loading feature…</p>}>
+                  <Panel workspaceSlug={slug} />
+                </Suspense>
+              </PanelBoundary>
+            ) : (
+              <p role="alert">This feature is unavailable in this workspace.</p>
+            )}
+          </section>
+        )}
         {filteredBatches.length === 0 ? (
           <section
             role="status"
@@ -349,14 +341,20 @@ function Roadmap({ slug }: { slug: string }) {
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-400">{batch.description}</p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {batch.features.map((featureCode) => (
-                        <span
-                          key={featureCode}
-                          className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
-                        >
-                          {featureCode}
-                        </span>
-                      ))}
+                      {batch.features.map((featureCode) =>
+                        panelFor(featureCode, features) ? (
+                          <Link key={featureCode} className="underline" to={`?feature=${featureCode}`}>
+                            {featureCode}
+                          </Link>
+                        ) : (
+                          <span
+                            key={featureCode}
+                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                          >
+                            {featureCode}
+                          </span>
+                        )
+                      )}
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
