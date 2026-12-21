@@ -31,7 +31,9 @@ def test_bearer_token_roundtrip_and_rbac_pass():
         roles=["member"],
         signing_secret=TEST_SECRET,
     )
-    resolver = DjangoAuthResolver(signing_secret=TEST_SECRET)
+    resolver = DjangoAuthResolver(
+        signing_secret=TEST_SECRET, bearer_lookup=lambda claims: claims
+    )
     req = _fake_request(headers={"Authorization": f"Bearer {token}"})
     principal = enforce_auth_guard(
         req,
@@ -102,7 +104,9 @@ def test_tenant_header_mismatch_fails_403():
         roles=["admin"],
         signing_secret=TEST_SECRET,
     )
-    resolver = DjangoAuthResolver(signing_secret=TEST_SECRET)
+    resolver = DjangoAuthResolver(
+        signing_secret=TEST_SECRET, bearer_lookup=lambda claims: claims
+    )
     req = _fake_request(
         headers={
             "Authorization": f"Bearer {token}",
@@ -122,7 +126,9 @@ def test_cross_tenant_resource_access_fails_403():
         roles=["owner"],
         signing_secret=TEST_SECRET,
     )
-    resolver = DjangoAuthResolver(signing_secret=TEST_SECRET)
+    resolver = DjangoAuthResolver(
+        signing_secret=TEST_SECRET, bearer_lookup=lambda claims: claims
+    )
     req = _fake_request(headers={"Authorization": f"Bearer {token}"})
     with pytest.raises(AuthError) as exc_info:
         enforce_auth_guard(
@@ -135,7 +141,9 @@ def test_cross_tenant_resource_access_fails_403():
 
 
 def test_empty_roles_or_insufficient_role_fails_403():
-    resolver = DjangoAuthResolver(signing_secret=TEST_SECRET)
+    resolver = DjangoAuthResolver(
+        signing_secret=TEST_SECRET, bearer_lookup=lambda claims: claims
+    )
     for roles in ([], ["guest"], ["viewer"]):
         token = issue_signed_bearer_token(
             tenant_id="tenant-alpha",

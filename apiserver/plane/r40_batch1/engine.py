@@ -128,14 +128,25 @@ def validate_dag_kahn(
     seen: set[str] = set()
     deps_map: dict[str, list[str]] = {}
     for n in nodes:
-        nid = str(n.get("node_id") or "").strip()
+        if not isinstance(n, dict) or not isinstance(n.get("node_id", ""), str):
+            raise ValueError("A DAG node must have a string node_id")
+        nid = n.get("node_id", "").strip()
         if not nid:
             raise ValueError("Every DAG node requires a non-empty node_id.")
         if nid in seen:
             raise ValueError(f"Duplicate DAG node_id: {nid}")
         seen.add(nid)
         node_ids.append(nid)
-        deps_map[nid] = [str(d).strip() for d in (n.get("depends_on") or [])]
+        deps = n.get("depends_on", [])
+        if (
+            not isinstance(deps, (list, tuple))
+            or len(deps) > len(nodes)
+            or not all(isinstance(dep, str) and dep.strip() for dep in deps)
+        ):
+            raise ValueError("Expected a list of dependency identifiers")
+        deps_map[nid] = [dep.strip() for dep in deps]
+        if len(set(deps_map[nid])) != len(deps):
+            raise ValueError("Duplicate dependency")
 
     indegree: dict[str, int] = {nid: 0 for nid in node_ids}
     children: dict[str, list[str]] = {nid: [] for nid in node_ids}
@@ -197,6 +208,13 @@ def build_cloud_event(
 def format_sse_frame(
     event_name: str, data: dict[str, Any], event_id: Optional[str] = None
 ) -> str:
+    for value in (event_name, event_id):
+        if value is not None and (
+            not isinstance(value, str) or any(char in value for char in "\0\r\n")
+        ):
+            raise ValueError("SSE metadata must be a single line")
+    if not event_name:
+        raise ValueError("An event name is required")
     lines: list[str] = []
     if event_id:
         lines.append(f"id: {event_id}")

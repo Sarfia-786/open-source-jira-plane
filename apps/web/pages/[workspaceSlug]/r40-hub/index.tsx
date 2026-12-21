@@ -1,4 +1,8 @@
-import { useMemo, useState } from "react";
+import { ReactElement, useEffect, useMemo, useState } from "react";
+import { AppLayout } from "layouts/app-layout";
+import { SidebarHamburgerToggle } from "components/core/sidebar/sidebar-menu-hamburger-toggle";
+import { API_BASE_URL } from "helpers/common.helper";
+import { PageWithLayout } from "lib/types";
 import { Link, useParams } from "react-router";
 import { ArrowRight, Layers, Search } from "lucide-react";
 
@@ -177,8 +181,64 @@ const R40_BATCH_CARDS: readonly R40BatchCard[] = [
   },
 ] as const;
 
-export default function WorkspaceR40HubPage() {
+type Access = "loading" | "denied" | "error" | "member" | "admin" | "owner";
+
+const WorkspaceR40HubPage: PageWithLayout = () => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
+  return workspaceSlug ? <Roadmap key={workspaceSlug} slug={workspaceSlug} /> : null;
+};
+
+WorkspaceR40HubPage.getLayout = (page: ReactElement) => (
+  <AppLayout
+    header={
+      <div className="flex items-center gap-3 border-b border-custom-border-200 p-4">
+        <SidebarHamburgerToggle /> Feature roadmap
+      </div>
+    }
+  >
+    {page}
+  </AppLayout>
+);
+
+export default WorkspaceR40HubPage;
+
+function Roadmap({ slug }: { slug: string }) {
+  const [access, setAccess] = useState<Access>("loading");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/workspaces/${encodeURIComponent(slug)}/r40-hub/`, {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (response.status === 403 || response.status === 401) {
+          if (active) setAccess("denied");
+          return;
+        }
+        if (!response.ok) throw new Error("Roadmap unavailable");
+        const data = await response.json();
+        if (data?.workspace !== slug || !["member", "admin", "owner"].includes(data.role)) {
+          throw new Error("Invalid workspace scope");
+        }
+        if (active) setAccess(data.role);
+      } catch {
+        if (active) setAccess("error");
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [slug, attempt]);
   const [query, setQuery] = useState("");
 
   const filteredBatches = useMemo(() => {
@@ -201,20 +261,50 @@ export default function WorkspaceR40HubPage() {
     });
   }, [query]);
 
-  const basePath = workspaceSlug ? `/${workspaceSlug}` : "";
+  const basePath = `/${encodeURIComponent(slug)}`;
+  if (access === "loading")
+    return (
+      <p className="p-6" role="status">
+        Checking workspace access…
+      </p>
+    );
+  if (access === "denied")
+    return (
+      <p className="p-6" role="alert">
+        Only members of this workspace can view the roadmap.
+      </p>
+    );
+  if (access === "error")
+    return (
+      <div className="space-y-3 p-6" role="alert">
+        <p>Could not load the roadmap.</p>
+        <button
+          type="button"
+          className="rounded bg-custom-primary-100 px-4 py-2 text-white"
+          onClick={() => {
+            setAccess("loading");
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-full bg-slate-50 px-6 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
               <Layers className="h-4 w-4" />
-              <span>Workspace Operations</span>
+              <span>
+                {slug} · {access}
+              </span>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight">R40 Control Planes Hub</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Feature roadmap</h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Browse the R40 roadmap. A batch is linked only after its workspace route ships.
+              Search all 80 planned features. You can open a group once it is available in this workspace.
             </p>
           </div>
           <div className="relative w-full sm:w-72">
@@ -224,21 +314,24 @@ export default function WorkspaceR40HubPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter batch or feature (e.g. F14)..."
-              aria-label="Filter R40 control plane batches"
+              aria-label="Search planned features"
               className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
         </header>
 
         {filteredBatches.length === 0 ? (
-          <section className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-            No R40 control plane batches match &ldquo;{query.trim()}&rdquo;.
+          <section
+            role="status"
+            className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+          >
+            No features match &ldquo;{query.trim()}&rdquo;.
           </section>
         ) : (
           <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredBatches.map((batch) => {
               const targetHref = `${basePath}/${batch.pathSegment}`;
-              const available = workspaceSlug && `../${batch.pathSegment}/index.tsx` in workspaceRouteModules;
+              const available = `../${batch.pathSegment}/index.tsx` in workspaceRouteModules;
               return (
                 <article
                   key={batch.id}
@@ -285,6 +378,6 @@ export default function WorkspaceR40HubPage() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

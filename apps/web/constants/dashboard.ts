@@ -12,7 +12,7 @@ import { Props } from "components/icons/types";
 // constants
 import { EUserWorkspaceRoles } from "./workspace";
 // icons
-import { BarChart2, Briefcase, CheckCircle, LayoutGrid } from "lucide-react";
+import { BarChart2, Briefcase, CheckCircle, Layers, LayoutGrid } from "lucide-react";
 import { ContrastIcon } from "@plane/ui";
 
 // gradients for issues by priority widget graph bars
@@ -250,6 +250,14 @@ export const SIDEBAR_MENU_ITEMS: {
     access: EUserWorkspaceRoles.GUEST,
     highlight: (pathname: string, baseUrl: string) => pathname === `${baseUrl}`,
     Icon: LayoutGrid,
+  },
+  {
+    key: "r40-hub",
+    label: "Feature roadmap",
+    href: "/r40-hub",
+    access: EUserWorkspaceRoles.MEMBER,
+    highlight: (pathname, baseUrl) => pathname.split(/[?#]/)[0].replace(/\/$/, "") === `${baseUrl}/r40-hub`,
+    Icon: Layers,
   },
   {
     key: "analytics",
