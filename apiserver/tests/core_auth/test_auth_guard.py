@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
-from types import SimpleNamespace
+import sys
+from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from plane.core_auth.guard import (
@@ -171,4 +173,41 @@ def test_api_key_lookup_and_session_lookup_resolution():
     bad_req = _fake_request(headers={"X-Api-Key": "plane_live_invalid_key"})
     with pytest.raises(AuthError) as exc_info:
         enforce_auth_guard(bad_req, resolver=resolver)
+    assert exc_info.value.http_status == 401
+
+
+def test_default_api_key_lookup_preserves_exact_active_plane_token(monkeypatch):
+    key = "plane_api_test_token"
+    workspace = SimpleNamespace(id="tenant-alpha", slug="alpha")
+    user = SimpleNamespace(id="user-1")
+    api_tokens = Mock()
+    token_query = api_tokens.objects.select_related.return_value.filter
+    token_query.return_value.first.return_value = SimpleNamespace(
+        user=user, workspace=workspace
+    )
+    memberships = Mock()
+    member_query = memberships.objects.filter
+    member_query.return_value.first.return_value = SimpleNamespace(role=15)
+    models = ModuleType("plane.db.models")
+    models.APIToken = api_tokens
+    models.WorkspaceMember = memberships
+    monkeypatch.setitem(sys.modules, models.__name__, models)
+
+    principal = enforce_auth_guard(_fake_request(headers={"X-Api-Key": key}))
+
+    assert principal == AuthenticatedPrincipal(
+        tenant_id=workspace.id,
+        actor_id=user.id,
+        roles=("member",),
+        auth_method="api_key",
+        workspace_slug=workspace.slug,
+    )
+    assert token_query.call_args.kwargs == {"token": key, "is_active": True}
+    member_query.assert_called_once_with(
+        workspace=workspace, member=user, is_active=True
+    )
+
+    member_query.return_value.first.return_value = None
+    with pytest.raises(AuthError) as exc_info:
+        enforce_auth_guard(_fake_request(headers={"X-Api-Key": key}))
     assert exc_info.value.http_status == 401

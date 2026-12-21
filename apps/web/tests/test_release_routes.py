@@ -96,10 +96,12 @@ class ReleaseRouting(unittest.TestCase):
                     else None
                 ),
             )
-            for app, base, count in (("web", "", 66), ("space", "/spaces", 7)):
+            for app, base, count in (("web", "", 67), ("space", "/spaces", 7)):
                 pages = APPS / app / "pages"
                 files = sorted(pages.rglob("*.tsx"))
                 self.assertEqual(len(files), count)
+                if app == "web":
+                    self.assertIn(pages / "[workspaceSlug]/r40-hub/index.tsx", files)
                 for file in files:
                     label = "/" + file.relative_to(pages).with_suffix("").as_posix()
                     route = (

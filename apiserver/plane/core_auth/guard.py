@@ -1,7 +1,7 @@
 """Centralized fail-closed server-side auth, tenant isolation & RBAC guard.
 
 Enforces:
-- Real credential extraction ONLY: API key (SHA-256/DB lookup), signed Bearer
+- Real credential extraction ONLY: API key (exact Plane token lookup), signed Bearer
   HMAC-SHA256 token (using validated env/settings secret), or authenticated
   Django session + WorkspaceMember DB membership.
 - Never trusts raw spoofable identity/role headers (x-tenant-id, x-actor-id,
@@ -249,12 +249,11 @@ def _lookup_django_api_key(raw_key: str) -> Optional[AuthenticatedPrincipal]:
 
     from plane.db.models import APIToken, WorkspaceMember
 
-    token_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     api_token = (
         APIToken.objects.select_related("user", "workspace")
         .filter(
             Q(expired_at__gt=timezone.now()) | Q(expired_at__isnull=True),
-            Q(token=raw_key) | Q(token=token_hash),
+            token=raw_key,
             is_active=True,
         )
         .first()
