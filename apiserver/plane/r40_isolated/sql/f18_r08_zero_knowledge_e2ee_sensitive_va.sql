@@ -1,0 +1,22 @@
+-- Isolated PostgreSQL DDL for R40-F18 (r08-zero-knowledge-e2ee-sensitive-vault-mode)
+
+CREATE TABLE IF NOT EXISTS open_source_jira_plane_security_audit_ledger_f18 (
+    id UUID PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'COMPLETED',
+    version INTEGER NOT NULL DEFAULT 1,
+    payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    result_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    audit_checksum VARCHAR(64) NOT NULL,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (tenant_id, idempotency_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_r40_f18_tenant_updated
+    ON open_source_jira_plane_security_audit_ledger_f18 (tenant_id, is_deleted, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_r40_f18_tenant_status
+    ON open_source_jira_plane_security_audit_ledger_f18 (tenant_id, status);
