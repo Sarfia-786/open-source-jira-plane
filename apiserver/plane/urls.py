@@ -1,14 +1,17 @@
-"""plane URL Configuration
-
-"""
-
-from django.urls import path, include
-from django.views.generic import TemplateView
+"""Plane URL configuration."""
 
 from django.conf import settings
+from django.urls import include, path
+from django.views.generic import TemplateView
 
+from plane.core_auth.hub import workspace_hub
+from plane.r40_isolated.registry import urlpatterns as feature_urls
 
 urlpatterns = [
+    *feature_urls(),
+    path(
+        "api/workspaces/<slug:slug>/r40-hub/", workspace_hub, name="workspace-r40-hub"
+    ),
     path("", TemplateView.as_view(template_name="index.html")),
     path("api/", include("plane.app.urls")),
     path("api/public/", include("plane.space.urls")),

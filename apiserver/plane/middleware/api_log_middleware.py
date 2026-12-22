@@ -1,4 +1,13 @@
-from plane.db.models import APIToken, APIActivityLog
+"""Retain operational API-key metadata without logging credentials or payloads."""
+
+import logging
+
+from django.db import DatabaseError, transaction
+from django.utils.crypto import salted_hmac
+
+from plane.db.models import APIActivityLog
+
+logger = logging.getLogger(__name__)
 
 
 class APITokenLogMiddleware:
@@ -6,42 +15,32 @@ class APITokenLogMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        # Credentials, prompts and generated text must stay out of activity logs.
-        if request.path_info.rstrip("/").endswith(("/ai-provider", "/ai-assistant")):
-            return self.get_response(request)
-        request_body = request.body
         response = self.get_response(request)
-        self.process_request(request, response, request_body)
-        return response
+        key = request.headers.get("X-Api-Key")
+        match = request.resolver_match
+        if (
+            not key
+            or match is None
+            or request.path_info.rstrip("/").endswith(
+                ("/ai-provider", "/ai-assistant", "/r40-hub")
+            )
+        ):
+            return response
 
-    def process_request(self, request, response, request_body):
-        api_key_header = "X-Api-Key"
-        api_key = request.headers.get(api_key_header)
-        # If the API key is present, log the request
-        if api_key:
-            try:
+        # Route templates contain no path parameters supplied by the user.
+        # Omit request/response bodies, query strings, user agents and headers.
+        fingerprint = salted_hmac("plane.api.activity", key, algorithm="sha256")
+        try:
+            with transaction.atomic():
                 APIActivityLog.objects.create(
-                    token_identifier=api_key,
-                    path=request.path,
-                    method=request.method,
-                    query_params=request.META.get("QUERY_STRING", ""),
-                    headers=str(request.headers),
-                    body=(
-                        request_body.decode("utf-8") if request_body else None
-                    ),
-                    response_body=(
-                        response.content.decode("utf-8")
-                        if response.content
-                        else None
-                    ),
+                    token_identifier=fingerprint.hexdigest(),
+                    path=match.route[:255],
+                    method=request.method[:10],
                     response_code=response.status_code,
-                    ip_address=request.META.get("REMOTE_ADDR", None),
-                    user_agent=request.META.get("HTTP_USER_AGENT", None),
+                    ip_address=request.META.get("REMOTE_ADDR"),
                 )
-
-            except Exception as e:
-                print(e)
-                # If the token does not exist, you can decide whether to log this as an invalid attempt
-                pass
-
-        return None
+        except DatabaseError:
+            # Keep the already completed request's semantics. Database error
+            # messages can contain row values, so emit only a fixed diagnostic.
+            logger.error("Unable to persist API activity metadata")
+        return response

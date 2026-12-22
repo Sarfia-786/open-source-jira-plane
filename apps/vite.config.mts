@@ -13,6 +13,36 @@ export function frontend(app: "web" | "space") {
       base: app === "space" && env.NEXT_PUBLIC_DEPLOY_WITH_NGINX === "1" ? "/spaces/" : "/",
       envPrefix: "NEXT_PUBLIC_",
       plugins: [react()],
+      // Keep route-specific modules lazy and preserve initialization order when
+      // splitting the shared editors and dashboard dependencies across chunks.
+      build: {
+        rolldownOptions: {
+          output: {
+            strictExecutionOrder: true,
+            codeSplitting: {
+              groups: [
+                {
+                  name: "vendor",
+                  test: /node_modules/,
+                  entriesAware: true,
+                  entriesAwareMergeThreshold: 48_000,
+                  maxSize: 535_000,
+                  includeDependenciesRecursively: false,
+                },
+                {
+                  name: "workspace",
+                  test: /\/(apps|packages)\//,
+                  entriesAware: true,
+                  entriesAwareMergeThreshold: 48_000,
+                  minSize: 80_000,
+                  maxSize: 535_000,
+                  includeDependenciesRecursively: false,
+                },
+              ],
+            },
+          },
+        },
+      },
       server: { port, strictPort: true, headers },
       preview: { port, strictPort: true, headers },
       resolve: {

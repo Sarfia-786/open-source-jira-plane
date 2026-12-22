@@ -1,0 +1,7 @@
+# Keep Django aligned with the API runtime.
+Django==5.2.20
+pytest==8.4.2
+celery[redis]==5.7.0
+cryptography==51.0.1
+django-redis==5.4.0
+redis==6.4.0
